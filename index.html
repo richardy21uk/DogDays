@@ -747,11 +747,11 @@ const DOGS = [
 const TEAM_COLORS = [0x3498db, 0xe74c3c], TEAM_NAMES = ['Blue', 'Red'], TEAM_HEX = ['#5dade2', '#ec7063'];
 
 const WEAPONS = {
-  blaster: { name: 'Bark Blaster', icon: '📢', rate: 26, reload: 66, mag: 8, reserve: Infinity, speed: 0.62, dmg: 18, spread: 0.03, count: 1, life: 70, color: 0xfff27a },
-  kibble: { name: 'Kibble Cannon', icon: '🥣', rate: 58, reload: 84, mag: 4, reserve: 12, speed: 0.55, dmg: 8, spread: 0.42, count: 7, life: 34, color: 0x8d5524 },
-  tennis: { name: 'Tennis Launcher', icon: '🎾', rate: 20, reload: 70, mag: 6, reserve: 18, speed: 0.7, dmg: 16, spread: 0.05, count: 1, life: 115, bounces: 3, color: 0xd4ff3a },
-  squeaky: { name: 'Squeaky Seeker', icon: '🦆', rate: 52, reload: 90, mag: 3, reserve: 6, speed: 0.36, dmg: 32, spread: 0, count: 1, life: 210, homing: 0.055, color: 0xffd23f },
-  bone: { name: 'Bone-merang', icon: '🦴', rate: 40, reload: 60, mag: 2, reserve: 8, speed: 0.62, dmg: 28, spread: 0, count: 1, life: 130, color: 0xf5f0e1 },
+  blaster: { name: 'Bark Blaster', icon: '📢', rate: 24, reload: 62, mag: 8, reserve: Infinity, speed: 0.64, dmg: 17, spread: 0.03, count: 1, life: 70, color: 0xfff27a },
+  kibble: { name: 'Kibble Cannon', icon: '🥣', rate: 56, reload: 84, mag: 4, reserve: 12, speed: 0.58, dmg: 7, spread: 0.38, count: 8, life: 30, color: 0x8d5524 },
+  tennis: { name: 'Tennis Launcher', icon: '🎾', rate: 22, reload: 70, mag: 6, reserve: 18, speed: 0.7, dmg: 15, spread: 0.05, count: 1, life: 115, bounces: 3, color: 0xd4ff3a },
+  squeaky: { name: 'Squeaky Seeker', icon: '🦆', rate: 56, reload: 90, mag: 3, reserve: 6, speed: 0.38, dmg: 28, spread: 0, count: 1, life: 190, homing: 0.045, color: 0xffd23f },
+  bone: { name: 'Bone-merang', icon: '🦴', rate: 38, reload: 56, mag: 2, reserve: 10, speed: 0.66, dmg: 32, spread: 0, count: 1, life: 130, color: 0xf5f0e1 },
 };
 const PROJ = [...Object.keys(WEAPONS), 'bomb'];
 const PICKUP_INFO = {
@@ -789,10 +789,10 @@ const THEME_KEYS = Object.keys(THEMES);
 //     cosmetics, match settings and local settings
 // ---------------------------------------------------------------------
 Object.assign(WEAPONS, {
-  frisbee: { name: 'Frisbee Disc', icon: '🥏', rate: 34, reload: 70, mag: 3, reserve: 9, speed: 0.55, dmg: 24, spread: 0, count: 1, life: 120, bounces: 2, curve: 0.014, pierce: true, color: 0xff5252 },
-  flea: { name: 'Flea Flicker', icon: '🪲', rate: 6, reload: 96, mag: 40, reserve: 80, speed: 0.95, dmg: 5, spread: 0.14, count: 1, life: 40, color: 0x8d6e63 },
-  hose: { name: 'Hydrant Hose', icon: '💦', rate: 3, reload: 80, mag: 90, reserve: 180, speed: 0.6, dmg: 2.2, spread: 0.18, count: 1, life: 20, knock: 0.12, slow: true, color: 0x4fc3f7 },
-  sniper: { name: 'Acorn Sniper', icon: '🌰', rate: 85, reload: 120, mag: 3, reserve: 9, speed: 1.6, dmg: 60, spread: 0, count: 1, life: 40, laser: true, color: 0xff7043 },
+  frisbee: { name: 'Frisbee Disc', icon: '🥏', rate: 36, reload: 70, mag: 3, reserve: 9, speed: 0.55, dmg: 21, spread: 0, count: 1, life: 120, bounces: 2, curve: 0.014, pierce: true, color: 0xff5252 },
+  flea: { name: 'Flea Flicker', icon: '🪲', rate: 6, reload: 100, mag: 36, reserve: 72, speed: 0.95, dmg: 4.2, spread: 0.16, count: 1, life: 40, color: 0x8d6e63 },
+  hose: { name: 'Hydrant Hose', icon: '💦', rate: 3, reload: 80, mag: 80, reserve: 160, speed: 0.6, dmg: 1.9, spread: 0.18, count: 1, life: 20, knock: 0.08, slow: true, color: 0x4fc3f7 },
+  sniper: { name: 'Acorn Sniper', icon: '🌰', rate: 90, reload: 120, mag: 3, reserve: 6, speed: 1.6, dmg: 55, spread: 0, count: 1, life: 40, laser: true, color: 0xff7043 },
 });
 const THROWABLES = {
   bomb: { name: 'Chew-Toy Bomb', icon: '💣', radius: 5.2 },
@@ -821,10 +821,10 @@ Object.assign(VERBS, { frisbee: 'sliced', flea: 'infested', hose: 'hosed down', 
 PROJ.length = 0;
 PROJ.push(...Object.keys(WEAPONS), 'bomb', 'stink', 'cluster', 'bomblet', 'hairball');
 const SPECIALS = [
-  { id: 'slide', name: 'Loaf Slide', icon: '🍞', desc: 'slide flat under incoming fire' },
-  { id: 'blink', name: 'Doge Blink', icon: '✨', desc: 'teleport a short hop' },
-  { id: 'snort', name: 'Snort Stun', icon: '💨', desc: 'stun everyone close by' },
-  { id: 'charge', name: 'Fetch Charge', icon: '💥', desc: 'charge and bowl dogs over' },
+  { id: 'slide', name: 'Loaf Slide', icon: '🍞', desc: 'belly-slide under fire, bowl dogs over and reload on the way', cd: 420 },
+  { id: 'blink', name: 'Doge Blink', icon: '✨', desc: 'teleport a short hop', cd: 480 },
+  { id: 'snort', name: 'Snort Stun', icon: '💨', desc: 'briefly stun dogs right next to you', cd: 600 },
+  { id: 'charge', name: 'Fetch Charge', icon: '💥', desc: 'charge and bowl dogs over', cd: 540 },
 ];
 const SPECIAL_CD = 480;
 const MODES = {
@@ -1223,114 +1223,118 @@ function buildPickupModel(type) {
 //     objectives and hazards
 // ---------------------------------------------------------------------
 function buildDog(cfg, collarColor) {
+  // chibi proportions: big round head, big glossy eyes, small button snout, soft round body
   const g = new THREE.Group();
   const ft = furTex(cfg);
-  const fur = new THREE.MeshStandardMaterial({ map: ft.map, normalMap: ft.normalMap, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.88 });
-  const belly = new THREE.MeshStandardMaterial({ color: cfg.belly, normalMap: ft.normalMap, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.9 });
-  const mask = cfg.mask ? new THREE.MeshStandardMaterial({ color: 0x2b2019, roughness: 0.8 }) : belly;
-  const dark = DARK(), eyeW = stdM(0xffffff, { roughness: 0.12 }), pink = stdM(0xff8fa8, { roughness: 0.45 });
-  const iris = stdM({ Corgi: 0x5d3a1a, Shiba: 0x8a5a12, Pug: 0x3b2614, Golden: 0x6d4320 }[cfg.name] || 0x4a3020, { roughness: 0.15 });
+  const fur = new THREE.MeshStandardMaterial({ map: ft.map, normalMap: ft.normalMap, normalScale: new THREE.Vector2(0.2, 0.2), roughness: 0.85 });
+  const belly = new THREE.MeshStandardMaterial({ color: cfg.belly, normalMap: ft.normalMap, normalScale: new THREE.Vector2(0.1, 0.1), roughness: 0.88 });
+  const mask = cfg.mask ? new THREE.MeshStandardMaterial({ color: 0x3a2a20, roughness: 0.8 }) : belly;
+  const dark = stdM(0x2a1a14, { roughness: 0.5 }), eyeW = stdM(0xffffff, { roughness: 0.1 }), pink = stdM(0xff8fab, { roughness: 0.45 });
+  const blushM = new THREE.MeshBasicMaterial({ color: 0xff7aa2, transparent: true, opacity: 0.38, depthWrite: false });
+  const padM = stdM(0xf48fb1, { roughness: 0.5 });
+  const iris = stdM({ Corgi: 0x4a2c14, Shiba: 0x6b4210, Pug: 0x2e1d12, Golden: 0x5a3518 }[cfg.name] || 0x3a2416, { roughness: 0.08 });
   const L = cfg.leg, hipY = L + 0.25, name = cfg.name;
   const parts = { ears: [] };
 
   parts.legs = [-1, 1].map(s => {
-    const piv = new THREE.Group(); piv.position.set(0.3 * s, hipY, 0); g.add(piv);
-    mk(capG(0.19, Math.max(0.05, L - 0.25), 5, 14), fur, 0, -L / 2 + 0.05, 0, piv);
-    const paw = mk(sphG(0.24, 16), belly, 0, -L - 0.1, 0.07, piv); paw.scale.set(1, 0.55, 1.3);
-    for (const tx of [-0.1, 0, 0.1]) mk(sphG(0.07, 10), belly, tx, -L - 0.12, 0.33, piv);
+    const piv = new THREE.Group(); piv.position.set(0.32 * s, hipY, 0); g.add(piv);
+    mk(capG(0.22, Math.max(0.04, L - 0.3), 10, 24), fur, 0, -L / 2 + 0.05, 0, piv);
+    const paw = mk(sphG(0.27, 32), belly, 0, -L - 0.08, 0.08, piv); paw.scale.set(1.05, 0.62, 1.25);
+    for (const tx of [-0.11, 0, 0.11]) mk(sphG(0.075, 16), belly, tx, -L - 0.1, 0.36, piv);
+    const pad = mk(sphG(0.1, 16), padM, 0, -L - 0.25, 0.1, piv, false); pad.scale.set(1.2, 0.3, 1.2);
     return piv;
   });
   const torso = new THREE.Group(); torso.position.y = hipY; g.add(torso);
-  const body = mk(capG(0.5, 0.45, 8, 20), fur, 0, 0.55, 0, torso); body.scale.set(1.05, 1, 0.85);
-  const chest = mk(sphG(0.42, 20), belly, 0, 0.62, 0.28, torso); chest.scale.set(0.78, 1.0, 0.45);
-  if (name === 'Golden' || name === 'Corgi') for (let i = 0; i < 5; i++) { const t = mk(coneG(0.09, 0.28, 8), belly, (i - 2) * 0.12, 0.75 - Math.abs(i - 2) * 0.04, 0.42, torso); t.rotation.x = 2.6; }
-  const collar = mk(torG(0.37, 0.07, 24), stdM(collarColor, { roughness: 0.35, metalness: 0.2 }), 0, 1.13, 0.02, torso); collar.rotation.x = Math.PI / 2;
-  const tag = mk(cylG(0.09, 0.09, 0.03, 14), GOLD(), 0, 1.0, 0.38, torso); tag.rotation.x = Math.PI / 2;
+  const body = mk(capG(0.56, 0.34, 16, 36), fur, 0, 0.52, 0, torso); body.scale.set(1.08, 1, 0.92);
+  const chest = mk(sphG(0.44, 36), belly, 0, 0.58, 0.3, torso); chest.scale.set(0.8, 0.95, 0.5);
+  if (name === 'Golden' || name === 'Corgi') for (let i = 0; i < 5; i++) { const t = mk(sphG(0.1, 14), belly, (i - 2) * 0.12, 0.82 - Math.abs(i - 2) * 0.04, 0.44, torso); t.scale.set(1, 1.3, 0.6); }
+  const collar = mk(torG(0.39, 0.075, 40), stdM(collarColor, { roughness: 0.35, metalness: 0.2 }), 0, 1.06, 0.02, torso); collar.rotation.x = Math.PI / 2;
+  const tag = mk(cylG(0.1, 0.1, 0.035, 28), GOLD(), 0, 0.93, 0.4, torso); tag.rotation.x = Math.PI / 2;
   parts.torso = torso;
 
-  // ---- head: shared base, then breed details ----
-  const head = new THREE.Group(); head.position.set(0, hipY + 1.72, 0.02); g.add(head);
-  const skull = mk(sphG(0.5, 28), fur, 0, 0, 0, head); skull.scale.set(1, 0.9, 0.95);
-  const muzLen = { Golden: 1.4, Pug: 0.7, Shiba: 1.15, Corgi: 1.2 }[name] || 1.2;
-  for (const sx of [-1, 1]) { const ch = mk(sphG(0.24, 18), belly, sx * 0.2, -0.16, 0.3, head); ch.scale.set(1, 0.85, 0.9); }
-  const muzzle = mk(sphG(0.26, 22), mask, 0, -0.15, 0.44 + 0.06 * muzLen, head); muzzle.scale.set(1.05, 0.72, 1.2 * muzLen);
-  const noseZ = 0.62 + 0.17 * muzLen;
-  const nose = mk(sphG(0.1, 16), stdM(0x111111, { roughness: 0.1 }), 0, -0.05, noseZ, head); nose.scale.set(1.35, 0.85, 0.9);
-  for (const sx of [-1, 1]) mk(sphG(0.022, 6), stdM(0x000000), sx * 0.045, -0.07, noseZ + 0.08, head, false);
-  const smile = mk(new THREE.TorusGeometry(0.1, 0.018, 6, 14, Math.PI), dark, 0, -0.27, noseZ - 0.12, head, false); smile.rotation.set(0, 0, Math.PI);
-  parts.mouth = new THREE.Group(); parts.mouth.position.set(0, -0.3, noseZ - 0.12); head.add(parts.mouth);
-  const openMouth = name === 'Golden' || name === 'Pug';
-  if (openMouth) { const mo = mk(sphG(0.11, 12), stdM(0x3a0d12), 0, 0, 0, parts.mouth, false); mo.scale.set(1.1, 0.6, 0.6); }
-  const tongue = mk(capG(0.07, 0.12, 4, 8), pink, 0.03, openMouth ? -0.1 : -0.04, 0.04, parts.mouth); tongue.rotation.x = 1.3; tongue.scale.set(1.25, 1, 0.5);
-  if (name === 'Pug') for (const sx of [-1, 1]) mk(boxG(0.035, 0.05, 0.03), stdM(0xffffff), sx * 0.05, 0.03, 0.06, parts.mouth, false);
+  // ---- head ----
+  const head = new THREE.Group(); head.position.set(0, hipY + 1.74, 0.04); g.add(head);
+  const skull = mk(sphG(0.6, 56), fur, 0, 0, 0, head); skull.scale.set(1.04, 0.93, 0.95);
+  const muzLen = { Golden: 1.15, Pug: 0.55, Shiba: 1.0, Corgi: 1.0, Dachshund: 1.25, Husky: 1.05, Bulldog: 0.6, Poodle: 1.0 }[name] || 1.0;
+  for (const sx of [-1, 1]) { const ch = mk(sphG(0.24, 32), belly, sx * 0.17, -0.22, 0.38, head); ch.scale.set(1, 0.85, 0.85); }
+  const muzzle = mk(sphG(0.24, 40), mask, 0, -0.2, 0.46 + 0.04 * muzLen, head); muzzle.scale.set(1.15, 0.78, 0.9 * muzLen);
+  const noseZ = 0.62 + 0.13 * muzLen;
+  const nose = mk(sphG(0.085, 28), stdM(0x1a1210, { roughness: 0.08 }), 0, -0.1, noseZ, head); nose.scale.set(1.45, 0.95, 0.85);
+  mk(sphG(0.025, 10), basicM(0xffffff), 0.035, -0.07, noseZ + 0.07, head, false);
+  // little "w" mouth
+  for (const sx of [-1, 1]) { const m = mk(new THREE.TorusGeometry(0.045, 0.013, 8, 20, Math.PI), dark, sx * 0.045, -0.23, noseZ - 0.06, head, false); m.rotation.set(-0.3, 0, Math.PI); }
+  parts.mouth = new THREE.Group(); parts.mouth.position.set(0, -0.27, noseZ - 0.08); head.add(parts.mouth);
+  const tongueOut = name === 'Golden' || name === 'Pug' || name === 'Husky' || name === 'Bulldog';
+  const tongue = mk(capG(0.06, 0.07, 8, 16), pink, 0, tongueOut ? -0.06 : -0.02, 0.03, parts.mouth); tongue.rotation.x = 1.35; tongue.scale.set(1.25, tongueOut ? 1 : 0.55, 0.5);
+  for (const sx of [-1, 1]) { const b = mk(new THREE.CircleGeometry(0.1, 24), blushM, sx * 0.36, -0.13, 0.43, head, false); b.rotation.y = sx * 0.62; b.scale.y = 0.62; }
 
   parts.eyes = []; parts.brows = [];
-  const eyeScale = name === 'Pug' ? 1.35 : 1, eyeZ = name === 'Pug' ? 0.4 : 0.38;
+  const eyeScale = name === 'Pug' || name === 'Bulldog' ? 1.08 : 1;
   for (const sx of [-1, 1]) {
-    const eg = new THREE.Group(); eg.position.set(sx * 0.2, 0.08, eyeZ); head.add(eg);
-    if (name === 'Shiba') { eg.scale.set(1.25, 0.78, 1); eg.rotation.z = sx * -0.25; }
-    eg.scale.multiplyScalar(eyeScale);
-    mk(sphG(0.11, 16), eyeW, 0, 0, 0, eg, false);
-    mk(sphG(0.075, 14), iris, sx * 0.01, 0, 0.06, eg, false);
-    mk(sphG(0.045, 12), stdM(0x050505, { roughness: 0.1 }), sx * 0.012, 0, 0.1, eg, false);
-    mk(sphG(0.022, 6), basicM(0xffffff), sx * -0.02, 0.035, 0.12, eg, false);
+    const eg = new THREE.Group(); eg.position.set(sx * 0.23, 0.02, 0.5); eg.rotation.y = sx * 0.32; head.add(eg);
+    if (name === 'Shiba') eg.rotation.z = sx * -0.12;
+    eg.scale.set(eyeScale, eyeScale * 1.08, eyeScale * 0.55);
+    mk(sphG(0.135, 40), eyeW, 0, 0, 0, eg, false);
+    mk(sphG(0.122, 40), iris, 0, -0.005, 0.035, eg, false);
+    mk(sphG(0.078, 32), stdM(0x080404, { roughness: 0.05 }), 0, -0.01, 0.07, eg, false);
+    mk(sphG(0.042, 16), basicM(0xffffff), sx * -0.035, 0.045, 0.125, eg, false);
+    mk(sphG(0.018, 12), basicM(0xffffff), sx * 0.04, -0.045, 0.125, eg, false);
     parts.eyes.push(eg);
-    const brow = mk(capG(0.028, 0.11, 3, 6), stdM(name === 'Shiba' ? 0xffffff : 0x3b2a20), sx * 0.2, 0.24, 0.42, head, false);
-    brow.rotation.z = Math.PI / 2 + sx * 0.25; parts.brows.push(brow);
-    if (name === 'Shiba') mk(sphG(0.05, 10), stdM(0xffffff), sx * 0.2, 0.25, 0.43, head, false);
+    const brow = mk(sphG(0.05, 16), stdM(name === 'Shiba' || name === 'Husky' ? 0xffffff : cfg.patch ? new THREE.Color(cfg.patch).getHex() : 0x5a4030), sx * 0.22, 0.24, 0.5, head, false);
+    brow.scale.set(1.5, 0.75, 0.5); brow.rotation.z = sx * -0.15; parts.brows.push(brow);
     let ear;
-    if (cfg.ears === 'tall') { ear = new THREE.Group(); ear.position.set(sx * 0.3, 0.55, -0.04); ear.rotation.z = -sx * 0.22; mk(coneG(0.2, 0.62, 18), fur, 0, 0, 0, ear); mk(coneG(0.13, 0.45, 14), pink, 0, -0.03, 0.06, ear); }
-    else if (cfg.ears === 'pointy') { ear = new THREE.Group(); ear.position.set(sx * 0.29, 0.5, -0.02); ear.rotation.z = -sx * 0.35; mk(coneG(0.17, 0.46, 18), fur, 0, 0, 0, ear); mk(coneG(0.1, 0.32, 14), stdM(0xfdebd0), 0, -0.03, 0.05, ear); }
-    else if (cfg.ears === 'button') { ear = mk(sphG(0.17, 16), mask, sx * 0.42, 0.3, 0.06, head); ear.scale.set(1, 0.55, 0.9); ear.rotation.z = sx * 0.9; }
+    if (cfg.ears === 'tall') { ear = new THREE.Group(); ear.position.set(sx * 0.34, 0.5, -0.05); ear.rotation.z = -sx * 0.32; const e = mk(coneG(0.23, 0.58, 32), fur, 0, 0, 0, ear); e.scale.z = 0.7; const inr = mk(coneG(0.15, 0.4, 24), pink, 0, -0.04, 0.07, ear); inr.scale.z = 0.5; mk(sphG(0.09, 16), fur, 0, 0.27, 0, ear); }
+    else if (cfg.ears === 'pointy') { ear = new THREE.Group(); ear.position.set(sx * 0.33, 0.47, -0.04); ear.rotation.z = -sx * 0.42; const e = mk(coneG(0.2, 0.44, 32), fur, 0, 0, 0, ear); e.scale.z = 0.7; const inr = mk(coneG(0.12, 0.3, 24), stdM(0xfde4ec), 0, -0.04, 0.06, ear); inr.scale.z = 0.5; mk(sphG(0.075, 16), fur, 0, 0.2, 0, ear); }
+    else if (cfg.ears === 'button') { ear = mk(sphG(0.2, 32), mask, sx * 0.46, 0.3, 0.04, head); ear.scale.set(1, 0.55, 0.85); ear.rotation.z = sx * 0.8; }
     else {
-      ear = new THREE.Group(); ear.position.set(sx * 0.47, -0.02, 0); ear.rotation.z = sx * 0.22;
-      const em = stdM(0xc2932a, { roughness: 0.9 });
-      const e1 = mk(capG(0.15, 0.4, 5, 12), em, 0, 0, 0, ear); e1.scale.z = 0.5;
-      for (let k = 0; k < 3; k++) mk(sphG(0.07, 8), em, sx * 0.03, -0.25 - k * 0.04, (k - 1) * 0.06, ear);
+      ear = new THREE.Group(); ear.position.set(sx * 0.55, 0.04, -0.02); ear.rotation.z = sx * 0.28;
+      const em = stdM(new THREE.Color(cfg.patch || '#c2932a').getHex(), { roughness: 0.9 });
+      const e1 = mk(sphG(0.22, 32), em, 0, -0.2, 0, ear); e1.scale.set(0.75, 1.35, 0.45);
     }
     if (ear.parent !== head) head.add(ear);
     parts.ears.push(ear);
   }
-  if (name === 'Corgi') { const blaze = mk(capG(0.06, 0.3, 4, 8), belly, 0, 0.2, 0.43, head, false); blaze.rotation.x = -0.35; }
-  if (name === 'Pug') for (let i = 0; i < 3; i++) { const w = mk(new THREE.TorusGeometry(0.16 - i * 0.03, 0.012, 5, 14, Math.PI), stdM(0x5c4430), 0, 0.2 + i * 0.07, 0.44 - i * 0.02, head, false); w.rotation.x = -0.4; }
-  if (name === 'Golden') { const tuft = mk(sphG(0.18, 12), fur, 0, 0.36, 0.05, head); tuft.scale.set(1.3, 0.5, 1); }
+  if (name === 'Corgi') { const blaze = mk(sphG(0.12, 24), belly, 0, 0.26, 0.47, head, false); blaze.scale.set(0.7, 1.6, 0.4); blaze.rotation.x = -0.4; }
+  if (name === 'Pug') { const w = mk(new THREE.TorusGeometry(0.1, 0.012, 8, 20, Math.PI), stdM(0x6b5040), 0, 0.3, 0.5, head, false); w.rotation.x = -0.4; }
+  if (name === 'Golden') { const tuft = mk(sphG(0.2, 24), fur, 0, 0.47, 0.05, head); tuft.scale.set(1.3, 0.5, 1); }
+  if (name === 'Shiba') for (const sx of [-1, 1]) { const m = mk(sphG(0.2, 24), belly, sx * 0.26, -0.18, 0.3, head); m.scale.set(1, 0.9, 0.8); }
   parts.head = head;
-  parts.cos = new THREE.Group(); head.add(parts.cos);
-  parts.neckCos = new THREE.Group(); parts.neckCos.position.y = hipY + 1.13; g.add(parts.neckCos);
+  parts.cos = new THREE.Group(); parts.cos.position.y = 0.06; parts.cos.scale.setScalar(1.12); head.add(parts.cos);
+  parts.neckCos = new THREE.Group(); parts.neckCos.position.y = hipY + 1.06; g.add(parts.neckCos);
 
   parts.arms = [-1, 1].map(s => {
-    const piv = new THREE.Group(); piv.position.set(0.56 * s, hipY + 1.0, 0.05); g.add(piv);
-    mk(capG(0.14, 0.5, 5, 12), fur, 0, -0.38, 0, piv);
-    mk(sphG(0.17, 14), belly, 0, -0.82, 0, piv);
+    const piv = new THREE.Group(); piv.position.set(0.58 * s, hipY + 0.95, 0.05); g.add(piv);
+    mk(capG(0.16, 0.42, 10, 24), fur, 0, -0.34, 0, piv);
+    mk(sphG(0.2, 28), belly, 0, -0.76, 0, piv);
     return piv;
   });
-  const holder = new THREE.Group(); holder.position.set(0, hipY + 0.75, 0.5); g.add(holder);
+  const holder = new THREE.Group(); holder.position.set(0, hipY + 0.72, 0.52); g.add(holder);
   parts.holder = holder;
   const bombHand = buildBomb(0.75); bombHand.visible = false; g.add(bombHand); parts.bombHand = bombHand;
 
-  const tail = new THREE.Group(); tail.position.set(0, hipY + 0.35, -0.42); g.add(tail);
-  if (name === 'Pug') { const t = mk(new THREE.TorusGeometry(0.14, 0.07, 10, 18, Math.PI * 1.6), fur, 0, 0.1, -0.1, tail); t.rotation.y = Math.PI / 2; }
-  else if (name === 'Shiba') { const t = mk(new THREE.TorusGeometry(0.22, 0.1, 10, 20, Math.PI * 1.5), fur, 0, 0.32, -0.05, tail); t.rotation.set(0, Math.PI / 2, 0.4); mk(sphG(0.1, 10), belly, 0, 0.55, 0.05, tail); }
+  const tail = new THREE.Group(); tail.position.set(0, hipY + 0.35, -0.46); g.add(tail);
+  if (name === 'Pug') { const t = mk(new THREE.TorusGeometry(0.14, 0.075, 16, 32, Math.PI * 1.6), fur, 0, 0.1, -0.1, tail); t.rotation.y = Math.PI / 2; }
+  else if (name === 'Shiba') { const t = mk(new THREE.TorusGeometry(0.22, 0.11, 16, 36, Math.PI * 1.5), fur, 0, 0.32, -0.05, tail); t.rotation.set(0, Math.PI / 2, 0.4); mk(sphG(0.11, 20), belly, 0, 0.55, 0.05, tail); }
   else {
     let parent = tail; const segs = name === 'Golden' ? 4 : 3, segLen = cfg.tail / segs + 0.08;
     for (let i = 0; i < segs; i++) {
       const seg = new THREE.Group(); seg.position.z = i ? -segLen : 0; seg.rotation.x = i ? 0.28 : 0.55; parent.add(seg);
-      const r = (name === 'Golden' ? 0.14 : 0.11) * (1 - i * 0.12);
-      const m = mk(capG(r, segLen * 0.7, 4, 10), fur, 0, 0, -segLen / 2, seg); m.rotation.x = Math.PI / 2;
-      if (name === 'Golden') mk(coneG(0.08, 0.25, 6), belly, 0, -r, -segLen / 2, seg).rotation.x = Math.PI;
+      const r = (name === 'Golden' ? 0.15 : 0.12) * (1 - i * 0.1);
+      const m = mk(capG(r, segLen * 0.7, 8, 18), fur, 0, 0, -segLen / 2, seg); m.rotation.x = Math.PI / 2;
+      if (i === segs - 1) mk(sphG(r * 1.15, 18), name === 'Golden' || name === 'Husky' ? belly : fur, 0, 0, -segLen, seg);
       parent = seg;
     }
   }
   parts.tail = tail;
 
-  const ring = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.5, 40), new THREE.MeshBasicMaterial({ color: cfg.color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.5, 48), new THREE.MeshBasicMaterial({ color: cfg.color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04;
   g.add(ring);
   const ptr = mk(coneG(0.3, 0.6, 4), basicM(0xffffff), 0, 0.06, 1.85, g, false);
   ptr.rotation.x = Math.PI / 2;
   const base = cfg.scale * 1.15;
   g.scale.setScalar(base);
-  return { group: g, parts, mats: [fur, belly], ring, ptr, hipY, armLen: 0.85, baseScale: base, blinkT: rand(60, 240) };
+  return { group: g, parts, mats: [fur, belly], ring, ptr, hipY, armLen: 0.8, baseScale: base, blinkT: rand(60, 240) };
 }
 
 // ---- cosmetics ----
@@ -2136,7 +2140,7 @@ function damage(t, amt, attacker, dx, dz, cause) {
   if (attacker && attacker.st && attacker !== t) { attacker.st.dmg += amt; attacker.st.hits++; }
   const kb = cause === 'bite' ? 0.5 : cause === 'charge' ? 0.9 : Math.min(0.35, amt * 0.014) + ((WEAPONS[cause] && WEAPONS[cause].knock) || 0);
   t.kx += dx / L * kb; t.kz += dz / L * kb;
-  if (cause === 'hose') t.slowT = Math.max(t.slowT, 40);
+  if (cause === 'hose') t.slowT = Math.max(t.slowT, 25);
   if (t.yelpCd <= 0) { fx('yelp', t.id); fx('hit'); t.yelpCd = 10; }
   if (cause !== 'hose' || Math.random() < 0.15) bleed(t.x, t.z, dx / L, dz / L, false);
   addShake(localHuman(attacker) || localHuman(t) ? 0.25 : 0.06);
@@ -3214,7 +3218,7 @@ function specialFx(kind, x, z) {
 function moveDir(p) { const dl = Math.hypot(p.vx, p.vz); return dl > 0.03 ? [p.vx / dl, p.vz / dl] : [Math.sin(p.angle), Math.cos(p.angle)]; }
 function useSpecial(p) {
   if (p.specCd > 0 || !p.alive || p.stunT > 0 || state !== 'playing') return;
-  const sp = SPECIALS[p.id].id; p.specCd = SPECIAL_CD; if (p.st) p.st.specials++;
+  const sp = SPECIALS[p.id].id; p.specCd = SPECIALS[p.id].cd || SPECIAL_CD; if (p.st) p.st.specials++;
   if (sp === 'slide') { const [dx, dz] = moveDir(p); p.dashX = dx; p.dashZ = dz; p.dashT = 24; p.lowT = 30; fx('whoosh'); puff(p.x, p.z, 10); }
   else if (sp === 'blink') {
     const [dx, dz] = moveDir(p); let d = 7.5;
@@ -3224,15 +3228,15 @@ function useSpecial(p) {
     p.invuln = Math.max(p.invuln, 12); specialFx(0, p.x, p.z);
   } else if (sp === 'snort') {
     specialFx(1, p.x, p.z);
-    for (const t of enemiesOf(p)) { const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz); if (d < 4.8) { damage(t, 10, p, dx, dz, 'snort'); t.stunT = 90; t.kx += dx / (d || 1) * 0.4; t.kz += dz / (d || 1) * 0.4; } }
-    for (const n of npcEnemies(p)) { const dx = n.x - n.x, d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 4.8) { hitNpc(n, 10, p, n.x - p.x, n.z - p.z); n.stunT = 120; } }
+    for (const t of enemiesOf(p)) { const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz); if (d < 4.0) { damage(t, 8, p, dx, dz, 'snort'); t.stunT = Math.max(t.stunT, 42); t.kx += dx / (d || 1) * 0.4; t.kz += dz / (d || 1) * 0.4; } }
+    for (const n of npcEnemies(p)) { const dx = n.x - n.x, d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 4.0) { hitNpc(n, 10, p, n.x - p.x, n.z - p.z); n.stunT = 80; } }
   } else if (sp === 'charge') { p.chargeT = 24; p.chargeHit = new Set(); specialFx(2, p.x, p.z); sfx.bark(p.id, 'kibble'); }
 }
 function chargeHits(p) {
   for (const t of enemiesOf(p)) {
     if (p.chargeHit.has(t)) continue;
     const dx = t.x - p.x, dz = t.z - p.z;
-    if (Math.hypot(dx, dz) < p.r + t.r + 0.3) { p.chargeHit.add(t); damage(t, 30, p, dx, dz, 'charge'); t.stunT = Math.max(t.stunT, 30); }
+    if (Math.hypot(dx, dz) < p.r + t.r + 0.3) { p.chargeHit.add(t); damage(t, 22, p, dx, dz, 'charge'); t.stunT = Math.max(t.stunT, 18); }
   }
   for (const n of npcEnemies(p)) { if (p.chargeHit.has(n)) continue; if (Math.hypot(n.x - p.x, n.z - p.z) < p.r + n.r + 0.3) { p.chargeHit.add(n); hitNpc(n, 40, p, n.x - p.x, n.z - p.z); } }
 }
@@ -4518,10 +4522,10 @@ ALL_PLAYERS.forEach(p => { if (!p.st) p.st = newStats(); if (!p.cos) p.cos = ran
 
 // ---------- new breed faces ----------
 SPECIALS.push(
-  { id: 'tunnel', name: 'Wiener Tunnel', icon: '🕳️', desc: 'burrow underground, then pop up under dogs' },
-  { id: 'frenzy', name: 'Howl Frenzy', icon: '🌕', desc: 'howl for a burst of speed and double fire' },
-  { id: 'bounce', name: 'Belly Flop', icon: '💢', desc: 'body-slam that knocks everyone back' },
-  { id: 'twirl', name: 'Fancy Twirl', icon: '🎀', desc: 'spin, shrugging off hits and slapping nearby dogs' },
+  { id: 'tunnel', name: 'Wiener Tunnel', icon: '🕳️', desc: 'burrow underground, then pop up under dogs', cd: 660 },
+  { id: 'frenzy', name: 'Howl Frenzy', icon: '🌕', desc: 'howl for a short burst of speed and fire rate', cd: 660 },
+  { id: 'bounce', name: 'Belly Flop', icon: '💢', desc: 'body-slam that knocks nearby dogs back', cd: 600 },
+  { id: 'twirl', name: 'Fancy Twirl', icon: '🎀', desc: 'spin, shrugging off hits and slapping nearby dogs', cd: 600 },
 );
 {
   const baseBuildDog = buildDog;
@@ -4535,36 +4539,30 @@ SPECIALS.push(
       P.tail.position.z -= 0.45;
       recolorEars(stdM(0x5c2e14, { roughness: 0.9 })); P.ears.forEach(e => e.scale.set(1.05, 1.5, 1));
       setIris(0x3b2010);
-      const bridge = mk(capG(0.13, 0.32, 4, 12), fur, 0, -0.08, 0.62, H); bridge.rotation.x = Math.PI / 2;
-      for (const sx of [-1, 1]) mk(sphG(0.07, 10), stdM(0x5c2e14), sx * 0.2, 0.26, 0.4, H, false);
+      const bridge = mk(capG(0.13, 0.22, 8, 24), fur, 0, -0.1, 0.56, H); bridge.rotation.x = Math.PI / 2;
     } else if (n === 'Husky') {
       setIris(0x4fc3f7);
       const w = stdM(0xf4f7fb, { roughness: 0.9 });
-      for (const sx of [-1, 1]) { const m = mk(sphG(0.17, 14), w, sx * 0.19, 0.12, 0.36, H, false); m.scale.set(1.1, 0.8, 0.5); }
-      const peak = mk(coneG(0.11, 0.42, 10), stdM(0x3d4a5c, { roughness: 0.9 }), 0, 0.22, 0.43, H, false); peak.rotation.x = Math.PI + 0.35;
-      for (let i = 0; i < 7; i++) { const a = (i / 6 - 0.5) * 2.4, t = mk(coneG(0.1, 0.32, 8), belly, Math.sin(a) * 0.42, 1.12, Math.cos(a) * 0.3, P.torso); t.rotation.set(1.9, a, 0); }
+      for (const sx of [-1, 1]) { const m = mk(sphG(0.2, 32), w, sx * 0.24, -0.02, 0.42, H, false); m.scale.set(1.1, 1.1, 0.5); }
+      const peak = mk(sphG(0.12, 24), stdM(0x3d4a5c, { roughness: 0.9 }), 0, 0.3, 0.5, H, false); peak.scale.set(0.6, 1.3, 0.4);
+      for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2.6, t = mk(sphG(0.13, 20), belly, Math.sin(a) * 0.44, 1.08, Math.cos(a) * 0.32, P.torso); t.scale.set(1, 1.2, 0.7); }
       P.tail.rotation.x = -0.9;
     } else if (n === 'Bulldog') {
       setIris(0x3b2614);
       H.scale.set(1.18, 1, 1);
       P.torso.scale.set(1.22, 0.95, 1.05);
-      for (const sx of [-1, 1]) { const j = mk(sphG(0.2, 14), belly, sx * 0.2, -0.3, 0.52, H); j.scale.set(1, 0.9, 0.8); }
-      const teethM = stdM(0xfffbe8, { roughness: 0.3 });
-      for (const sx of [-1, 1]) { const t = mk(coneG(0.035, 0.1, 6), teethM, sx * 0.1, -0.24, 0.66, H, false); }
-      for (let i = 0; i < 3; i++) { const w = mk(new THREE.TorusGeometry(0.2 - i * 0.03, 0.014, 5, 14, Math.PI), stdM(0x7d5a3c), 0, 0.18 + i * 0.07, 0.44 - i * 0.02, H, false); w.rotation.x = -0.4; }
-      P.brows.forEach((b, i) => { b.rotation.z += (i ? -1 : 1) * 0.45; b.position.y -= 0.03; });
-      P.eyes.forEach(e => e.scale.multiplyScalar(0.82));
+      for (const sx of [-1, 1]) { const j = mk(sphG(0.2, 32), belly, sx * 0.17, -0.3, 0.46, H); j.scale.set(1.05, 0.85, 0.8); }
+      const w = mk(new THREE.TorusGeometry(0.11, 0.012, 8, 20, Math.PI), stdM(0x9c7a5a), 0, 0.31, 0.5, H, false); w.rotation.x = -0.4;
     } else if (n === 'Poodle') {
       setIris(0x2b1a14);
       const pom = stdM(0xf7c6d9, { normalMap: fur.normalMap, roughness: 1 });
-      const top = mk(sphG(0.42, 18), pom, 0, 0.42, -0.05, H); top.scale.set(1.05, 0.85, 1);
-      for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; mk(sphG(0.15, 10), pom, Math.cos(a) * 0.32, 0.5 + Math.sin(i * 2.3) * 0.06, Math.sin(a) * 0.3 - 0.05, H); }
+      const top = mk(sphG(0.44, 40), pom, 0, 0.52, -0.06, H); top.scale.set(1.05, 0.8, 1);
+      for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28; mk(sphG(0.15, 24), pom, Math.cos(a) * 0.38, 0.58 + Math.sin(i * 2.3) * 0.05, Math.sin(a) * 0.34 - 0.06, H); }
       recolorEars(pom); P.ears.forEach(e => e.scale.set(1.25, 1.2, 1.25));
-      P.legs.forEach(l => { const b = mk(sphG(0.27, 14), pom, 0, -cfg.leg + 0.12, 0.02, l); b.scale.y = 0.85; });
-      P.arms.forEach(a => mk(sphG(0.22, 12), pom, 0, -0.66, 0, a));
-      mk(sphG(0.24, 14), pom, 0, 0.42, -0.42, P.tail);
-      const chestPom = mk(sphG(0.45, 16), pom, 0, 0.75, 0.12, P.torso); chestPom.scale.set(1.05, 0.7, 0.8);
-      for (const sx of [-1, 1]) mk(sphG(0.025, 6), dark, sx * 0.24, 0.17, 0.44, H, false);
+      P.legs.forEach(l => { const b = mk(sphG(0.29, 32), pom, 0, -cfg.leg + 0.14, 0.02, l); b.scale.y = 0.85; });
+      P.arms.forEach(a => mk(sphG(0.23, 28), pom, 0, -0.6, 0, a));
+      mk(sphG(0.26, 32), pom, 0, 0.42, -0.42, P.tail);
+      const chestPom = mk(sphG(0.47, 40), pom, 0, 0.72, 0.12, P.torso); chestPom.scale.set(1.05, 0.7, 0.8);
     }
     return d;
   };
@@ -4573,34 +4571,49 @@ SPECIALS.push(
   const baseUse = useSpecial;
   useSpecial = function (p) {
     const sp = SPECIALS[p.id] && SPECIALS[p.id].id;
-    if (!['tunnel', 'frenzy', 'bounce', 'twirl'].includes(sp)) return baseUse(p);
+    if (!['tunnel', 'frenzy', 'bounce', 'twirl', 'slide'].includes(sp)) return baseUse(p);
     if (p.specCd > 0 || !p.alive || p.stunT > 0 || state !== 'playing') return;
-    p.specCd = SPECIAL_CD; if (p.st) p.st.specials++;
-    if (sp === 'tunnel') { p.tunnelT = 75; p.invuln = Math.max(p.invuln, 78); puff(p.x, p.z, 14); fx('whoosh'); }
-    else if (sp === 'frenzy') { p.pw.zoom = Math.max(p.pw.zoom, 300); p.pw.double = Math.max(p.pw.double, 300); fx('howl', p.id); shockRing(p.x, p.z, 0x90caf9, 2, 9); }
+    p.specCd = SPECIALS[p.id].cd || SPECIAL_CD; if (p.st) p.st.specials++;
+    if (sp === 'slide') { const [dx, dz] = moveDir(p); p.dashX = dx; p.dashZ = dz; p.dashT = 30; p.lowT = 34; p.slideT = 30; p.slideHit = new Set(); fx('whoosh'); puff(p.x, p.z, 10); return; }
+    if (sp === 'tunnel') { p.tunnelT = 60; p.invuln = Math.max(p.invuln, 62); puff(p.x, p.z, 14); fx('whoosh'); }
+    else if (sp === 'frenzy') { p.pw.zoom = Math.max(p.pw.zoom, 200); p.frenzyT = 200; fx('howl', p.id); shockRing(p.x, p.z, 0x90caf9, 2, 9); }
     else if (sp === 'bounce') {
       shockRing(p.x, p.z, 0xffcc80, 2.5, 12); puff(p.x, p.z, 18); fx('boom'); shake = Math.max(shake, 0.5);
-      for (const t of enemiesOf(p)) { const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz); if (d < 5.5) { damage(t, 18, p, dx, dz, 'bounce'); t.kx += dx / (d || 1) * 0.9; t.kz += dz / (d || 1) * 0.9; t.stunT = Math.max(t.stunT, 25); } }
-      for (const nn of npcEnemies(p)) { const d = Math.hypot(nn.x - p.x, nn.z - p.z); if (d < 5.5) hitNpc(nn, 25, p, nn.x - p.x, nn.z - p.z); }
-    } else if (sp === 'twirl') { p.twirlT = 60; p.invuln = Math.max(p.invuln, 60); p.twirlHit = 0; fx('whoosh'); }
+      for (const t of enemiesOf(p)) { const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz); if (d < 4.6) { damage(t, 14, p, dx, dz, 'bounce'); t.kx += dx / (d || 1) * 0.8; t.kz += dz / (d || 1) * 0.8; t.stunT = Math.max(t.stunT, 12); } }
+      for (const nn of npcEnemies(p)) { const d = Math.hypot(nn.x - p.x, nn.z - p.z); if (d < 4.6) hitNpc(nn, 22, p, nn.x - p.x, nn.z - p.z); }
+    } else if (sp === 'twirl') { p.twirlT = 48; p.invuln = Math.max(p.invuln, 30); p.twirlHit = 0; fx('whoosh'); }
   };
 }
-Object.assign(VERBS, { bounce: 'belly-flopped', twirl: 'twirled past', tunnel: 'ambushed' });
+Object.assign(VERBS, { slide: 'bowled over', snort: 'snorted at', charge: 'bowled over', bounce: 'belly-flopped', twirl: 'twirled past', tunnel: 'ambushed' });
 function updateSpecials2(dt) {
   for (const p of players) {
     if (!p.alive) continue;
+    if (p.frenzyT > 0) { p.frenzyT -= dt; if (p.cooldown > 0) p.cooldown -= dt * 0.5; }
+    if (p.slideT > 0) {
+      p.slideT -= dt;
+      for (const t of enemiesOf(p)) {
+        if (p.slideHit.has(t) || !t.alive) continue;
+        const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz);
+        if (d < p.r + t.r + 0.4) { p.slideHit.add(t); damage(t, 16, p, dx, dz, 'slide'); t.stunT = Math.max(t.stunT, 35); t.kx += p.dashX * 0.7 + dx / (d || 1) * 0.3; t.kz += p.dashZ * 0.7 + dz / (d || 1) * 0.3; puff(t.x, t.z, 8); fx('boing'); }
+      }
+      for (const n of npcEnemies(p)) { if (p.slideHit.has(n)) continue; if (Math.hypot(n.x - p.x, n.z - p.z) < p.r + n.r + 0.4) { p.slideHit.add(n); hitNpc(n, 24, p, n.x - p.x, n.z - p.z); } }
+      if (p.slideT <= 0) {
+        const w = WEAPONS[p.weapon];
+        if (w && p.mag < w.mag) { const take = Math.min(w.mag - p.mag, p.reserve); p.mag += take; if (p.reserve !== Infinity) p.reserve -= take; p.reloadT = 0; p.reloadDur = 0; fx('reloadDone'); }
+      }
+    }
     if (p.tunnelT > 0) {
       p.tunnelT -= dt;
       if (p.tunnelT <= 0) {
         fx('boom');
-        for (const t of enemiesOf(p)) { const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz); if (d < 3.4) { damage(t, 28, p, dx, dz, 'tunnel'); t.kx += dx / (d || 1) * 0.6; t.kz += dz / (d || 1) * 0.6; } }
+        for (const t of enemiesOf(p)) { const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz); if (d < 3.0) { damage(t, 20, p, dx, dz, 'tunnel'); t.kx += dx / (d || 1) * 0.6; t.kz += dz / (d || 1) * 0.6; } }
       }
     }
     if (p.twirlT > 0) {
       p.twirlT -= dt; p.twirlHit -= dt;
       if (p.twirlHit <= 0) {
-        p.twirlHit = 12;
-        for (const t of enemiesOf(p)) { const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz); if (d < 2.8) { damage(t, 8, p, dx, dz, 'twirl'); t.kx += dx / (d || 1) * 0.35; t.kz += dz / (d || 1) * 0.35; } }
+        p.twirlHit = 16;
+        for (const t of enemiesOf(p)) { const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz); if (d < 2.6) { damage(t, 6, p, dx, dz, 'twirl'); t.kx += dx / (d || 1) * 0.35; t.kz += dz / (d || 1) * 0.35; } }
       }
     }
   }

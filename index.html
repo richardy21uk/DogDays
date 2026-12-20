@@ -32,6 +32,7 @@
   .kf { background: rgba(10,10,20,0.78); padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; animation: kfin 0.25s ease-out; }
   @keyframes kfin { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
 
+  @media (max-height: 760px) { #announce { top: 128px !important; font-size: 1.25rem !important; } #centerMsg { top: 55% !important; } #intro { bottom: 20px !important; } }
   #centerMsg { position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%); text-align: center; text-shadow: 0 4px 12px rgba(0,0,0,0.85); }
   #centerBig { font-size: 4.2rem; font-weight: 900; color: #ffcc66; }
   #centerSub { font-size: 1.3rem; font-weight: 700; color: #fff; }
@@ -133,6 +134,10 @@
   .xpGain { color: #7cff6b; font-weight: 800; margin: 4px 0; }
   #hlBox { margin: 8px auto; max-width: 560px; text-align: left; } #hlBox .hlT { color: #ffd27a; font-weight: 800; margin-bottom: 4px; } #hlBox .hl { font-size: 0.82rem; padding: 3px 8px; background: rgba(255,255,255,0.06); border-radius: 6px; margin: 3px 0; }
   .lob { margin: 3px 0; } .lob i { color: #aab; font-size: 0.78rem; } .rdy { color: #7cff6b; font-weight: 700; } .nrdy { color: #ffb74d; }
+  #wardrobe.overlay { justify-content: flex-end; }
+  body.wardrobeOpen #menu, body.wardrobeOpen #cards { visibility: hidden; }
+  #wardrobe .panel { margin-right: 3vw; max-width: min(620px, 60vw); max-height: 92vh; overflow-y: auto; }
+  @media (max-width: 760px) { #wardrobe .panel { margin-right: 0; max-width: 100%; } }
 </style>
 </head>
 <body>
@@ -1782,7 +1787,7 @@ function buildArena(key, layout = null) {
   if (!list) {
     list = [];
     const spawns = DOGS.map(d => d.spawn), placed = [];
-    const okAt = (x, z, gap = 5.0) => Math.abs(x) < HALF - 3 && Math.abs(z) < HALF - 3 && !(Math.abs(x) < 3.2 && Math.abs(z) < 3.2) && spawns.every(([sx, sz]) => Math.hypot(sx - x, sz - z) > 6) && placed.every(([px, pz]) => Math.hypot(px - x, pz - z) > gap);
+    const okAt = (x, z, gap = 6.0) => Math.abs(x) < HALF - 3 && Math.abs(z) < HALF - 3 && !(Math.abs(x) < 3.2 && Math.abs(z) < 3.2) && spawns.every(([sx, sz]) => Math.hypot(sx - x, sz - z) > 6) && placed.every(([px, pz]) => Math.hypot(px - x, pz - z) > gap);
     const pairs = Math.round(rand(8, 11) * AS), cov = theme.cover;
     for (let tries = 0, made = 0; tries < 400 && made < pairs; tries++) {
       const x = rand(-HALF + 3, HALF - 3), z = rand(-HALF + 3, HALF - 3);
@@ -1792,7 +1797,7 @@ function buildArena(key, layout = null) {
       placed.push([x, z], [x2, z2]); made++;
       list.push([t1, r1(x), r1(z), Math.random() < 0.5 ? 1 : 0], [t2, r1(x2), r1(z2), Math.random() < 0.5 ? 1 : 0]);
     }
-    for (let tries = 0, made = 0; tries < 200 && made < 3; tries++) { const x = rand(-HALF + 3, HALF - 3), z = rand(-HALF + 3, HALF - 3); if (!okAt(x, z, 6)) continue; placed.push([x, z]); made++; list.push([pick(cov), r1(x), r1(z), Math.random() < 0.5 ? 1 : 0]); }
+    for (let tries = 0, made = 0; tries < 200 && made < 3; tries++) { const x = rand(-HALF + 3, HALF - 3), z = rand(-HALF + 3, HALF - 3); if (!okAt(x, z, 6.5)) continue; placed.push([x, z]); made++; list.push([pick(cov), r1(x), r1(z), Math.random() < 0.5 ? 1 : 0]); }
     if (Math.random() < 0.6) list.push([pick(theme.center || ['pillar']), 0, 0, 0]);
   }
   list.forEach(([t, x, z, r]) => addObstacle(t, x, z, !!r));
@@ -3030,7 +3035,7 @@ function updateZoneVisual(t) {
 }
 function updateCamera(dt, t) {
   let tp = CAM_BASE, tl = LOOK_BASE;
-  const ov = (window.__bark && window.__bark.camOverride) || killcamOv(t) || introOv();
+  const ov = (window.__bark && window.__bark.camOverride) || killcamOv(t) || introOv() || wardrobeOv();
   spectating = false;
   if (state === 'menu') {
     menuAngle += 0.0015 * dt;
@@ -5900,7 +5905,7 @@ buildBackdrop = function (key) {
     const roofDrop = mk(boxG(ARENA + 6, 40, ARENA + 6), new THREE.MeshStandardMaterial({ color: 0x5d4037, emissive: 0xffffff, emissiveMap: wt, emissiveIntensity: 0.35 }), 0, -20.4, 0, bd, false);
     roofDrop.material.emissiveMap = wt.clone(); roofDrop.material.emissiveMap.wrapS = roofDrop.material.emissiveMap.wrapT = THREE.RepeatWrapping; roofDrop.material.emissiveMap.repeat.set(6, 4); roofDrop.material.emissiveMap.needsUpdate = true;
     for (let i = 0; i < 60 * q; i++) {
-      const a = rand(0, 6.28), d = D + rand(14, 90), h = rand(10, 60), w = rand(6, 14);
+      const a = rand(0, 6.28), d = D + rand(36, 100), h = rand(10, 60), w = rand(6, 14);
       const b = BD.tower(bd, Math.cos(a) * d, Math.sin(a) * d, w, h, w, wt);
       b.material.emissiveMap = wt.clone(); b.material.emissiveMap.wrapS = b.material.emissiveMap.wrapT = THREE.RepeatWrapping; b.material.emissiveMap.repeat.set(w / 6, h / 12); b.material.emissiveMap.needsUpdate = true;
     }
@@ -7459,9 +7464,10 @@ DOGS.forEach(d => { const b = BODY[d.name]; if (b) { d.leg = b.leg; d.scale = b.
     if (!b) return d;
     const [sx, sy, sz] = b.torso;
     P.torso.scale.set(sx, sy, sz); P.torso.position.z = 0;
+    if (!P.neck) { P.neck = mk(sphG(0.36, 32), d.mats[0], 0, 1.02, 0.02, P.torso); P.neck.scale.set(1, 0.75, 0.95); }
     P.head.scale.setScalar(b.head);
     P.tail.position.z = -0.46 * sz;
-    P.neckCos.position.y = d.hipY + 1.06 * sy;
+    P.neckCos.position.y = d.hipY + 1.06 * sy; P.neckCos.scale.set(sx, 1, sz);
     d.holdZ = Math.max(0.52, 0.62 * sz);
     d.headY = 1.74 + (sy - 1) * 1.0 + (b.head - 1) * 0.3;
     P.arms.forEach((a, i) => { a.position.x = (i ? 1 : -1) * 0.58 * Math.max(1, sx * 0.98); });
@@ -7541,7 +7547,7 @@ applyCosmetics = function (m, cos) {
     const ex = 0.23, ey = 0.02, ez = 0.58;
     const lens = (col, r = 0.15, mat) => { for (const s of [-1, 1]) { const l = mk(cylG(r, r, 0.03, 32), mat || stdM(col, { roughness: 0.05, metalness: 0.4 }), s * ex, ey, ez, f, false); l.rotation.x = Math.PI / 2; l.rotation.z = 0; l.rotation.y = s * 0.3; } };
     const bridge = (col) => mk(boxG(0.16, 0.03, 0.03), stdM(col), 0, ey + 0.04, ez + 0.03, f, false);
-    const arms = (col) => { for (const s of [-1, 1]) { const a = mk(boxG(0.03, 0.03, 0.4), stdM(col), s * 0.42, ey + 0.03, 0.38, f, false); a.rotation.y = s * 0.25; } };
+    const arms = () => {};
     if (gl === 'shades') { lens(0x111111); bridge(0x222222); arms(0x222222); }
     else if (gl === 'monocle') { const r = mk(torG(0.14, 0.018, 24), GOLD(), ex, ey, ez + 0.02, f, false); r.rotation.y = 0.3; mk(cylG(0.006, 0.006, 0.45, 4), GOLD(), ex + 0.1, ey - 0.25, ez - 0.02, f, false).rotation.z = 0.3; }
     else if (gl === 'nerd') { for (const s of [-1, 1]) { const r = mk(torG(0.15, 0.025, 24), DARK(), s * ex, ey, ez, f, false); r.rotation.y = s * 0.3; } bridge(0x111111); arms(0x111111); }
@@ -7551,11 +7557,11 @@ applyCosmetics = function (m, cos) {
     else if (gl === 'threed') { for (const s of [-1, 1]) mk(boxG(0.22, 0.16, 0.02), stdM(s < 0 ? 0xff1744 : 0x00e5ff, { transparent: true, opacity: 0.8 }), s * ex, ey, ez + 0.02, f, false); mk(boxG(0.62, 0.22, 0.02), stdM(0xffffff), 0, ey, ez, f, false); arms(0xffffff); }
   }
   if (bd && bd !== 'none') {
-    const neckR = 0.4 * ((BODY[breed] || { torso: [1] }).torso[0]);
+    const neckR = 0.41;
     if (['red', 'blue', 'camo', 'gold'].includes(bd)) {
       const col = { red: 0xe53935, blue: 0x1e88e5, camo: 0x556b2f, gold: 0xffc93c }[bd], mat = bd === 'gold' ? GOLD() : stdM(col, { roughness: 0.9 });
       mk(torG(neckR + 0.02, 0.06, 40), mat, 0, 0, 0, n, false).rotation.x = Math.PI / 2;
-      const tri = mk(coneG(0.32, 0.45, 3), mat, 0, -0.2, neckR - 0.02, n, false); tri.rotation.set(Math.PI, 0, 0); tri.scale.z = 0.35;
+      const tri = mk(coneG(0.34, 0.5, 3), mat, 0, -0.2, neckR + 0.16, n, false); tri.rotation.set(Math.PI - 0.35, 0, 0); tri.scale.z = 0.35;
       mk(sphG(0.06, 10), mat, 0, 0, neckR + 0.04, n, false);
       if (bd === 'camo') for (let i = 0; i < 5; i++) mk(sphG(0.05, 8), stdM(0x3b2f1e), rand(-0.12, 0.12), rand(-0.3, -0.05), neckR + 0.02, n, false);
     } else if (bd === 'rainbow') [0xff1744, 0xff9100, 0xffea00, 0x00e676, 0x2979ff, 0xd500f9].forEach((c, i) => mk(torG(neckR + 0.03, 0.025, 40), stdM(c), 0, 0.06 - i * 0.04, 0, n, false).rotation.x = Math.PI / 2);
@@ -7627,6 +7633,19 @@ function bulletTrails(dt) {
   extrasFrame = function (dt, t) { baseExtras2(dt, t); bulletTrails(dt); };
 }
 
+// wardrobe: close-up of your own dog beside the panel, turning slowly so you can see the fit
+function wardrobeOv() {
+  const w = $('wardrobe'), open = !!w && !w.classList.contains('hidden');
+  document.body.classList.toggle('wardrobeOpen', open && state === 'menu');
+  if (!open) return null;
+  const p = netRole === 'client' ? null : (players[hostSlot] || players[0]);
+  if (!p || !p.model) return null;
+  const a = Math.atan2(-p.x, -p.z) + Math.sin(performance.now() * 0.0005) * 0.6, d = 5.2;
+  const cx = p.x + Math.sin(a) * d, cz = p.z + Math.cos(a) * d;
+  // aim a little to the side so the dog sits in the open space left of the panel
+  const rx = Math.cos(a), rz = -Math.sin(a);
+  return [[cx, 2.9, cz], [p.x + rx * 1.6, 2.1, p.z + rz * 1.6]];
+}
 wireExtras();
 // Keep the host's game running if its tab is in the background
 setInterval(() => {

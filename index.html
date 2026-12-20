@@ -138,6 +138,9 @@
   body.wardrobeOpen #menu, body.wardrobeOpen #cards { visibility: hidden; }
   #wardrobe .panel { margin-right: 3vw; max-width: min(620px, 60vw); max-height: 92vh; overflow-y: auto; }
   @media (max-width: 760px) { #wardrobe .panel { margin-right: 0; max-width: 100%; } }
+  .breedRow { gap: 6px; } .breedBtn { display: flex; flex-direction: column; align-items: center; padding: 6px 10px; min-width: 86px; font-size: 0.82rem; line-height: 1.15; }
+  .breedBtn small { font-size: 0.62rem; color: #ffd27a; font-weight: 600; margin-top: 2px; } .breedBtn.sel { background: #2ecc71; border-color: #2ecc71; } .breedBtn.sel small { color: #fff; }
+  .bdot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; margin-bottom: 3px; border: 2px solid rgba(255,255,255,0.7); }
 </style>
 </head>
 <body>
@@ -176,6 +179,7 @@
   <div class="panel">
     <h1>🐾 BARK ARENA 3D</h1>
     <div class="tag">Eight very good dogs. Nine arenas. Zero chill.</div>
+    <div class="label">Your dog</div><div class="row breedRow" id="breedRow"></div>
     <div class="label">Mode</div>
     <div class="row" id="modeRow">
       <button data-mode="lds" class="sel">🏆 Last Dog Standing</button>
@@ -295,6 +299,7 @@
     <h1>🐾 BARK ARENA 3D</h1>
     <div class="tag" id="joinTitle">You've been invited to an online game</div>
     <div class="row" id="joinRow"><input class="txt" id="nameBox" maxlength="14" placeholder="Your name"><button class="big" id="joinBtn" style="margin-top:0">Join game</button></div>
+    <div class="label">Pick your dog</div><div class="row breedRow" id="joinBreeds"></div>
     <div class="tag" id="joinStatus"></div>
     <div class="row"><button id="readyBtn" class="big hidden">✋ I'm ready!</button></div>
     <div class="row" style="margin:8px 0"><button onclick="document.getElementById('wardrobeBtn').click()">👕 Wardrobe</button></div>
@@ -477,7 +482,7 @@ function noise(dur, vol, freq, type = 'bandpass', q = 1, delay = 0, freqEnd = nu
 const BREED_VOICE = [[255, 0.22, 1150], [285, 0.18, 1280], [210, 0.34, 920], [168, 0.25, 780], [300, 0.2, 1250], [215, 0.14, 880], [140, 0.42, 680], [330, 0.15, 1380]];
 function playBark(dogId, weapon, volMul = 1) {
   const now = audioCtx.currentTime;
-  const [baseF0, rasp, snoutHz] = BREED_VOICE[dogId] || [235, 0.22, 1050];
+  const [baseF0, rasp, snoutHz] = BREED_VOICE[players[dogId] ? bIdx(players[dogId]) : dogId] || [235, 0.22, 1050];
   const mult = { kibble: 0.74, tennis: 1.16, squeaky: 1.3, bone: 0.9 }[weapon] || 1;
   const f0 = baseF0 * mult * rand(0.92, 1.08);
   const osc = audioCtx.createOscillator(); osc.type = 'sawtooth';
@@ -900,7 +905,7 @@ const DEFAULT_P1_KEYS = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD',
 const CB_RINGS = [0xe69f00, 0x56b4e9, 0x009e73, 0xcc79a7], CB_TEAMS = [0x0072b2, 0xe69f00];
 const teamColor = t => settings.cb ? CB_TEAMS[t] : TEAM_COLORS[t];
 const teamHex = t => '#' + teamColor(t).toString(16).padStart(6, '0');
-const ringColor = p => isTeam() ? teamColor(p.team) : (settings.cb ? CB_RINGS[p.id] : p.cfg.color);
+const ringColor = p => isTeam() ? teamColor(p.team) : (settings.cb ? CB_RINGS[p.id] : DOGS[p.id].color);
 const ringHex = p => '#' + ringColor(p).toString(16).padStart(6, '0');
 const touchMode = (('ontouchstart' in window) || (window.matchMedia && matchMedia('(pointer: coarse)').matches));
 const FX_SCALE = () => (settings.quality === 'low' || window.__autoLow) ? 0.5 : 1;
@@ -2318,7 +2323,7 @@ function botInput(p, dt) {
     if (danger && p.dashCd <= 0 && Math.random() < D.dodge * 0.08 * dt) out.dash = true;
   }
   if (p.specCd <= 0 && p.aiSpecCd <= 0) {
-    const sp = SPECIALS[p.id].id;
+    const sp = SPECIALS[bIdx(p)].id;
     const use = (sp === 'slide' && danger) || (sp === 'blink' && ((p.hp < 35 && dist < 10) || (dist > 14 && clear && !goal))) || (sp === 'snort' && dist < 4.2) || (sp === 'charge' && dist < 9 && clear && Math.abs(wrapAngle(toE - p.angle)) < 0.3);
     if (use) { out.special = true; p.aiSpecCd = rand(60, 180); }
   }
@@ -2902,7 +2907,7 @@ function renderHUD() {
     const score = mode === 'dm' ? `Frags: ${p.frags}` : isTeam() ? `Team ${TEAM_NAMES[p.team]}${mode === 'fetch' && p.score ? ' · 🎾' + p.score : ''}` : mode === 'koth' ? `👑 ${p.score}s` : mode === 'waves' ? `🐱 ${p.score}` : (p.score ? '🏆'.repeat(Math.min(p.score, 6)) : '—');
     let st = '';
     if (state !== 'menu' && p.alive) {
-      const sp = SPECIALS[p.id];
+      const sp = SPECIALS[bIdx(p)];
       st = (p.specCd > 0 ? `${sp.icon}${Math.ceil(p.specCd / 60)}s` : `${sp.icon}✔`) + ` ${(THROWABLES[p.throwType] || THROWABLES.bomb).icon}${p.bombs}`;
       for (const k of ['zoom', 'double', 'big']) if (p.pw && p.pw[k] > 0) st += ' ' + POWERUPS[k].icon;
       if (p.shield > 0) st += ` 🛡️${p.shield}`;
@@ -3255,7 +3260,7 @@ function specialFx(kind, x, z) {
 function moveDir(p) { const dl = Math.hypot(p.vx, p.vz); return dl > 0.03 ? [p.vx / dl, p.vz / dl] : [Math.sin(p.angle), Math.cos(p.angle)]; }
 function useSpecial(p) {
   if (p.specCd > 0 || !p.alive || p.stunT > 0 || state !== 'playing') return;
-  const sp = SPECIALS[p.id].id; p.specCd = SPECIALS[p.id].cd || SPECIAL_CD; if (p.st) p.st.specials++;
+  const sp = SPECIALS[bIdx(p)].id; p.specCd = SPECIALS[bIdx(p)].cd || SPECIAL_CD; if (p.st) p.st.specials++;
   if (sp === 'slide') { const [dx, dz] = moveDir(p); p.dashX = dx; p.dashZ = dz; p.dashT = 24; p.lowT = 30; fx('whoosh'); puff(p.x, p.z, 10); }
   else if (sp === 'blink') {
     const [dx, dz] = moveDir(p); let d = 7.5;
@@ -3805,7 +3810,7 @@ function botPotato(p, dt, D, out) {
   const h = obj && obj.holder >= 0 ? players[obj.holder] : null, others = players.filter(q => q !== p && q.alive);
   if (!others.length) return out;
   let ang, aimAt;
-  const sp = SPECIALS[p.id].id;
+  const sp = SPECIALS[bIdx(p)].id;
   if (h === p) {
     const t = others.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
     ang = Math.atan2(t.x - p.x, t.z - p.z); aimAt = t;
@@ -4608,10 +4613,10 @@ SPECIALS.push(
 {
   const baseUse = useSpecial;
   useSpecial = function (p) {
-    const sp = SPECIALS[p.id] && SPECIALS[p.id].id;
+    const sp = SPECIALS[bIdx(p)] && SPECIALS[bIdx(p)].id;
     if (!['tunnel', 'frenzy', 'bounce', 'twirl', 'slide'].includes(sp)) return baseUse(p);
     if (p.specCd > 0 || !p.alive || p.stunT > 0 || state !== 'playing') return;
-    p.specCd = SPECIALS[p.id].cd || SPECIAL_CD; if (p.st) p.st.specials++;
+    p.specCd = SPECIALS[bIdx(p)].cd || SPECIAL_CD; if (p.st) p.st.specials++;
     if (sp === 'slide') { const [dx, dz] = moveDir(p); p.dashX = dx; p.dashZ = dz; p.dashT = 30; p.lowT = 34; p.slideT = 30; p.slideHit = new Set(); fx('whoosh'); puff(p.x, p.z, 10); return; }
     if (sp === 'tunnel') { p.tunnelT = 60; p.invuln = Math.max(p.invuln, 62); puff(p.x, p.z, 14); fx('whoosh'); }
     else if (sp === 'frenzy') { p.pw.zoom = Math.max(p.pw.zoom, 200); p.frenzyT = 200; fx('howl', p.id); shockRing(p.x, p.z, 0x90caf9, 2, 9); }
@@ -5476,6 +5481,7 @@ async function rejoinNewHost(code, who) {
 
 // ---------- wiring ----------
 function wireExtras() {
+  renderBreedPickers();
   wireVoice();
   wireBig();
   wireAimOptions();
@@ -6725,7 +6731,7 @@ function showHighlights(list) {
 // ---------- intro fly-through ----------
 let intro = null;
 function startIntro() {
-  const list = players.map(p => ({ n: p.name, who: p.netName || (localHuman(p) ? 'You' : (p.isBot ? (PERSONAS[p.persona] ? PERSONAS[p.persona].name + ' bot' : 'Bot') : 'Player')), hex: p.hex, sp: SPECIALS[p.id] ? SPECIALS[p.id].icon + ' ' + SPECIALS[p.id].name : '' }));
+  const list = players.map(p => ({ n: p.name, who: p.netName || (localHuman(p) ? 'You' : (p.isBot ? (PERSONAS[p.persona] ? PERSONAS[p.persona].name + ' bot' : 'Bot') : 'Player')), hex: p.hex, sp: SPECIALS[bIdx(p)] ? SPECIALS[bIdx(p)].icon + ' ' + SPECIALS[bIdx(p)].name : '' }));
   if (netRole === 'host') netEvents.push(['in', list.map(x => [x.n, x.who, x.sp])]);
   showIntro(list);
 }
@@ -7646,6 +7652,89 @@ function wardrobeOv() {
   const rx = Math.cos(a), rz = -Math.sin(a);
   return [[cx, 2.9, cz], [p.x + rx * 1.6, 2.1, p.z + rz * 1.6]];
 }
+
+// =====================================================================
+// 20k. BREED CHOICE: your slot keeps its colour and spawn, you pick the dog
+// =====================================================================
+function bIdx(p) { return p && Number.isInteger(p.breedIdx) ? p.breedIdx : (p ? p.id : 0); }
+let myBreed = clamp(load('breed', 0) | 0, 0, DOGS.length - 1);
+function breedCfg(p, bi) {
+  const c = Object.create(DOGS[bi]);
+  Object.defineProperty(c, 'spawn', { get: () => DOGS[p.id].spawn });
+  return c;
+}
+function setBreed(p, bi, rebuild = true) {
+  bi = clamp(bi | 0, 0, DOGS.length - 1);
+  if (bIdx(p) === bi && p.cfg && p.cfg.name === DOGS[bi].name) return false;
+  p.breedIdx = bi; p.cfg = breedCfg(p, bi); p.name = DOGS[bi].name;
+  if (rebuild && p.model) {
+    const old = p.model, w = p.weapon, mag = p.mag, res = p.reserve;
+    p.model = buildDog(p.cfg, isTeam() ? teamColor(p.team) : 0x2980b9);
+    p.model.ring.material.color.set(ringColor(p)); applyCosmetics(p.model, p.cos);
+    scene.add(p.model.group); scene.remove(old.group);
+    if (w) { p.setWeapon(w); p.mag = mag; p.reserve = res; }
+    p.model.group.visible = p.alive || state === 'menu';
+    p.sync();
+  }
+  lastCardSig = '';
+  return true;
+}
+// who wants which breed: you, your friends (from their join screen), and bots fill in with dogs nobody picked
+function friendBreed(p) { if (!groom || !p.remotePeer) return null; const pr = groom.peers().find(x => x.peer === p.remotePeer); const b = pr && pr.presence ? pr.presence.br : null; return Number.isInteger(b) && b >= 0 && b < DOGS.length ? b : null; }
+function applyChosenBreeds(rebuild = true) {
+  if (netRole === 'client') return;
+  const want = new Map();
+  for (const p of players) {
+    if (p.id === hostSlot && !isBotSlot[p.id] && !p.remotePeer) want.set(p, myBreed);
+    else if (p.remotePeer) { const b = friendBreed(p); if (b !== null) want.set(p, b); }
+  }
+  const taken = new Set(want.values());
+  for (const p of players) {
+    if (want.has(p)) continue;
+    let b = p.id;
+    if (taken.has(b)) { for (let k = 0; k < DOGS.length; k++) { const c = (p.id + k) % DOGS.length; if (!taken.has(c)) { b = c; break; } } }
+    taken.add(b); want.set(p, b);
+  }
+  for (const [p, b] of want) setBreed(p, b, rebuild);
+}
+{
+  const baseStartB = startMatch;
+  startMatch = function () { if (netRole !== 'client') applyChosenBreeds(false); const r = baseStartB(); if (netRole !== 'client') applyChosenBreeds(true); return r; };
+  const baseSnapB = buildSnap;
+  buildSnap = function () { const s = baseSnapB(); if (s) s.bi = players.map(bIdx); return s; };
+  const baseApplyB = applySnap;
+  applySnap = function (s) {
+    const r = baseApplyB(s);
+    if (s && Array.isArray(s.bi)) players.forEach((p, i) => { const b = s.bi[i]; if (Number.isInteger(b) && b >= 0 && b < DOGS.length && bIdx(p) !== b) setBreed(p, b, true); });
+    return r;
+  };
+  const baseJoinB = joinGame;
+  joinGame = async function (code) { await baseJoinB(code); if (netRole === 'client' && groom) groom.presence({ br: myBreed }).catch(() => {}); };
+}
+let breedTick = 0;
+function breedLobbyTick(dt) {
+  breedTick -= dt; if (breedTick > 0) return; breedTick = 30;
+  if (state === 'menu' && netRole !== 'client') applyChosenBreeds(true);
+}
+{
+  const baseExtrasB = extrasFrame;
+  extrasFrame = function (dt, t) { baseExtrasB(dt, t); breedLobbyTick(dt); };
+}
+function renderBreedPickers() {
+  for (const id of ['breedRow', 'joinBreeds']) {
+    const row = $(id); if (!row) continue;
+    row.textContent = '';
+    DOGS.forEach((d, i) => {
+      const b = document.createElement('button'); b.className = 'breedBtn' + (i === myBreed ? ' sel' : '');
+      const sp = SPECIALS[i];
+      b.innerHTML = `<span class="bdot" style="background:${d.hex}"></span>${esc(d.name)}<small>${sp ? sp.icon + ' ' + esc(sp.name) : ''}</small>`;
+      b.title = sp ? `${d.name}: ${sp.name}, ${sp.desc}` : d.name;
+      b.addEventListener('click', () => { myBreed = i; store('breed', i); renderBreedPickers(); if (netRole === 'client' && groom) groom.presence({ br: i }).catch(() => {}); if (state === 'menu') applyChosenBreeds(true); });
+      row.appendChild(b);
+    });
+  }
+}
+
 wireExtras();
 // Keep the host's game running if its tab is in the background
 setInterval(() => {

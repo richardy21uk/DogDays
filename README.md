@@ -24,3 +24,12 @@ Online play uses direct browser-to-browser connections through PeerJS. Some stri
 - Chat (Enter), emotes (1-4), spectator mode, wardrobe cosmetics, stats and awards
 - Settings: graphics quality, key rebinding, colour-blind mode, gore toggle, announcer
 - Touch controls on phones; smoother movement for joiners; reconnecting friends get their own dog back
+
+## Update: 8 dogs, new arenas and more
+- Up to 8 dogs (Match settings), with 4 new breeds: Dachshund, Husky, Bulldog, Poodle, each with a special move
+- 4 new arenas: Vet Clinic, Kitchen Chaos, Dog Show, Rooftop Sunset
+- Arena editor with share links, Practice mode, Daily challenges with unlockable cosmetics
+- Bots have personalities (Rusher, Camper, Bomber, Sharpshooter)
+- Damage numbers, hit markers, hurt flash, kill cam, footsteps, crowd reactions
+- If the host leaves, a friend takes over hosting and the match carries on
+- Sharper textures, bloom, smoke and ember effects, floating particles per arena, automatic graphics quality

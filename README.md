@@ -16,3 +16,11 @@ Online play uses direct browser-to-browser connections through PeerJS. Some stri
 - **Bite:** right click / E  - **Dash:** Shift  - **Reload:** R
 - **Bomb:** hold Q to aim the arc, release to throw
 - Gamepads: left stick move, right stick aim, RT shoot, RB bite, LB dash, X reload, hold LT bomb
+
+## New in this update
+- Modes: Rounds, Deathmatch, Dog Catcher, Teams, Fetch, King of the Hill, Hot Potato, Cat Waves (co-op)
+- Breed specials (F): Corgi slide, Shiba blink, Pug snort stun, Golden fetch charge
+- Power-ups, arena hazards, killstreaks (Squirrel Strike, the Mailman), new weapons and throwables
+- Chat (Enter), emotes (1-4), spectator mode, wardrobe cosmetics, stats and awards
+- Settings: graphics quality, key rebinding, colour-blind mode, gore toggle, announcer
+- Touch controls on phones; smoother movement for joiners; reconnecting friends get their own dog back

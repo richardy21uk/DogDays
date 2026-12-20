@@ -110,11 +110,19 @@
   .daily { margin: 6px 0; font-size: 0.8rem; text-align: left; } .daily .dv { color: #aab; float: right; }
   .daily .pb { height: 6px; background: #333; border-radius: 3px; overflow: hidden; margin-top: 3px; } .daily .pb div { height: 100%; background: linear-gradient(90deg, #ffb347, #ffd27a); }
   .dfoot { font-size: 0.72rem; color: #aab; margin-top: 6px; text-align: left; }
+  body.aiming, body.aiming canvas { cursor: none; }
+  #xhair { position: fixed; left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; pointer-events: none; z-index: 40; display: none; --pc: #ffd27a; will-change: transform; }
+  #xhair .r { position: absolute; inset: 6px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(0,0,0,0.85), inset 0 0 0 2px rgba(0,0,0,0.85); }
+  #xhair .d { position: absolute; left: 19px; top: 19px; width: 8px; height: 8px; border-radius: 50%; background: var(--pc); box-shadow: 0 0 0 2px #000; }
+  #xhair i { position: absolute; background: #fff; box-shadow: 0 0 0 2px rgba(0,0,0,0.85); border-radius: 2px; }
+  #xhair i:nth-child(3) { left: 21px; top: -6px; width: 4px; height: 11px; } #xhair i:nth-child(4) { left: 21px; bottom: -6px; width: 4px; height: 11px; }
+  #xhair i:nth-child(5) { top: 21px; left: -6px; width: 11px; height: 4px; } #xhair i:nth-child(6) { top: 21px; right: -6px; width: 11px; height: 4px; }
+  #xhair.on .r { border-color: #ff3b3b; } #xhair.on i { background: #ff3b3b; }
 </style>
 </head>
 <body>
 
-<div id="vig"></div><div id="hurt"></div><div id="dmgNums"></div><div id="hitMark"></div><div id="hostAway" class="hidden">⚠️ The host’s game tab is in the background, so things may stutter</div><div id="killcamTag" class="hidden">KILL CAM</div>
+<div id="xhair"><div class="r"></div><div class="d"></div><i></i><i></i><i></i><i></i></div><div id="vig"></div><div id="hurt"></div><div id="dmgNums"></div><div id="hitMark"></div><div id="hostAway" class="hidden">⚠️ The host’s game tab is in the background, so things may stutter</div><div id="killcamTag" class="hidden">KILL CAM</div>
 <div id="hud">
   <div id="topbar"><div id="roundInfo"></div><div id="subInfo"></div></div>
   <div id="cards"></div>
@@ -939,7 +947,7 @@ function texMat(key, set, opts = {}) {
 // ---- texture painters ----
 function floorTex(key) {
   const th = THEMES[key];
-  return texSet('floor_' + key, 512, s => {
+  return texSet('floor_' + key, 768, s => {
     const r = mkRng(11 + key.length * 97), big = fbm(s, r), fine = noiseField(s, 3, r), fine2 = noiseField(s, 1.5, r);
     const A = hexRGB(th.a), B = hexRGB(th.b);
     return (x, y) => {
@@ -4695,7 +4703,7 @@ const FLOOR_EXTRA = {
   },
   kitchen: (x, y, s, c, big, fine, fine2) => {
     const t = s / 8, tile = (Math.floor(x / t) + Math.floor(y / t)) % 2, gx = x % t, gy = y % t, grout = gx < s / 512 * 3 || gy < s / 512 * 3;
-    let col = tile ? mixC([238, 234, 224], [214, 208, 196], big) : mixC([46, 46, 52], [30, 30, 36], big);
+    let col = tile ? mixC([206, 196, 178], [186, 176, 160], big) : mixC([92, 84, 80], [76, 70, 66], big);
     col = mixC(col, [col[0] * 0.85, col[1] * 0.85, col[2] * 0.85], fine * 0.3);
     if (grout) col = [120, 116, 108];
     return [col, grout ? 0 : 0.7 + fine * 0.1];
@@ -5044,7 +5052,7 @@ frame = function (now) {
     updateCamera(dt, now);
   } else if (netRole === 'host') netTick(dt);
   renderHUD();
-  specialVisuals(realDt);
+  specialVisuals(realDt); updateCrosshair(realDt); updateBackdrop(realDt, now);
   updateSprites(realDt); updateAmbient(realDt, now); updateFeedback(realDt); footsteps(realDt);
   for (const f of fans) f.rotation.y += 0.3 * realDt;
   const many = players.length > 4; $('cards').classList.toggle('many', many);
@@ -5472,6 +5480,179 @@ function wireExtras() {
   loadArenaHash(); renderDaily(); renderCustomBtn();
   if (settings.quality === 'auto') { const b = document.querySelector('#setQuality [data-v="auto"]'); if (b) b.classList.add('sel'); }
 }
+
+
+// =====================================================================
+// 20d. LOOK & FEEL: bouncy movement, target crosshair, darker floors,
+//      arena centrepieces and surroundings
+// =====================================================================
+// ---------- bouncy movement ----------
+{
+  const baseAnim = animateDog;
+  animateDog = function (p, dt) {
+    baseAnim(p, dt);
+    const m = p.model; if (!m || p.lowT > 0) return;
+    const mv = Math.min(1, p.speedAmt || 0), ph = p.walk * 1.6, s = Math.abs(Math.sin(ph));
+    const b = m.baseScale * (p.sizeMul || 1);
+    const hop = s * 0.34 * mv;                       // the whole dog leaves the ground each step
+    const land = Math.pow(1 - s, 6) * mv;            // close to touching down
+    let sy = 1 + 0.1 * s * mv - 0.17 * land, sxz = 1 - 0.05 * s * mv + 0.1 * land;
+    if (mv < 0.12) { const br = Math.sin(performance.now() * 0.004 + p.id * 1.7) * 0.03; sy += br; sxz -= br * 0.5; }
+    m.group.position.y += hop;
+    m.group.scale.set(b * sxz, b * sy, b * sxz);
+    m.ring.position.y = 0.04 - hop / b; m.ptr.position.y = 0.06 - hop / b;
+    const c = Math.cos(ph);
+    m.parts.ears.forEach((e, i) => { if (e.userData.rz === undefined) e.userData.rz = e.rotation.z; e.rotation.z = e.userData.rz + (i ? -1 : 1) * (c * 0.25 * mv + (land > 0.5 ? 0.12 : 0)); });
+    if (land > 0.85 && mv > 0.6) { if (!p._landed) { p._landed = true; if (FX_SCALE() === 1 && Math.random() < 0.35) puff(p.x, p.z, 2); } } else if (land < 0.3) p._landed = false;
+  };
+}
+
+// ---------- target crosshair ----------
+let mouseCX = innerWidth / 2, mouseCY = innerHeight / 2, mouseSeen = false;
+window.addEventListener('mousemove', e => { mouseCX = e.clientX; mouseCY = e.clientY; mouseSeen = true; });
+const reticle = new THREE.Group();
+{
+  const rm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, depthTest: false });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.72, 40), rm); ring.rotation.x = -Math.PI / 2; reticle.add(ring);
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.14, 20), rm); dot.rotation.x = -Math.PI / 2; reticle.add(dot);
+  for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.4), rm); t.rotation.x = -Math.PI / 2; t.rotation.z = i * Math.PI / 2; const a = i * Math.PI / 2; t.position.set(Math.sin(a) * 0.95, 0, Math.cos(a) * 0.95); reticle.add(t); }
+  reticle.renderOrder = 999; reticle.children.forEach(c => { c.renderOrder = 999; });
+  reticle.position.y = 0.08; reticle.visible = false; scene.add(reticle);
+  reticle.userData.mat = rm;
+}
+function updateCrosshair(dt) {
+  const me = localDog(), el = $('xhair');
+  const show = !!me && me.alive && (netRole === 'client' || ctlIdx(me) === 0) && !touchMode && mouseSeen && (state === 'playing' || state === 'countdown') && !paused && $('menu').classList.contains('hidden') && netRole !== 'spectate';
+  document.body.classList.toggle('aiming', show);
+  el.style.display = show ? 'block' : 'none';
+  reticle.visible = show;
+  if (!show) return;
+  let over = false;
+  for (const t of enemiesOf(me)) if (t.alive && Math.hypot(t.x - mouseWorld.x, t.z - mouseWorld.z) < 1.6) { over = true; break; }
+  if (!over && typeof npcEnemies === 'function') for (const n of npcEnemies(me)) if (Math.hypot(n.x - mouseWorld.x, n.z - mouseWorld.z) < 1.5) { over = true; break; }
+  const kick = Math.min(1, (me.recoil || 0) * 2.5), sc = 1 + kick * 0.45;
+  el.style.transform = `translate(${mouseCX}px, ${mouseCY}px) scale(${sc.toFixed(3)})`;
+  el.classList.toggle('on', over);
+  el.style.setProperty('--pc', me.hex || '#ffd27a');
+  reticle.position.x = mouseWorld.x; reticle.position.z = mouseWorld.z;
+  reticle.rotation.y += 0.02 * dt;
+  reticle.scale.setScalar(sc * (1 + Math.sin(performance.now() * 0.008) * 0.05));
+  reticle.userData.mat.color.set(over ? 0xff3b3b : (me.hex || '#ffffff'));
+}
+
+// ---------- darker floors, centrepieces and surroundings ----------
+const FLOOR_DIM = { park: 0.56, yard: 0.56, snow: 0.52, beach: 0.58, night: 0.9, vet: 0.56, kitchen: 0.66, show: 0.78, rooftop: 0.8 };
+const backdropAnim = [];
+function emblemTex(key) {
+  return canvasTex('emblem_' + key, 512, 512, (c, w, h) => {
+    const cx = w / 2, cy = h / 2;
+    const paw = (x, y, s, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y + s * 0.35, s * 0.55, s * 0.45, 0, 0, 7); c.fill(); for (const [dx, dy] of [[-0.55, -0.35], [-0.2, -0.7], [0.2, -0.7], [0.55, -0.35]]) { c.beginPath(); c.ellipse(x + dx * s, y + dy * s, s * 0.2, s * 0.25, 0, 0, 7); c.fill(); } };
+    c.clearRect(0, 0, w, h);
+    if (key === 'park') { c.strokeStyle = 'rgba(120,85,50,0.55)'; c.lineWidth = 46; c.beginPath(); c.arc(cx, cy, 190, 0, 7); c.stroke(); c.lineWidth = 6; c.strokeStyle = 'rgba(80,55,30,0.35)'; c.beginPath(); c.arc(cx, cy, 214, 0, 7); c.stroke(); c.beginPath(); c.arc(cx, cy, 166, 0, 7); c.stroke(); for (let i = 0; i < 60; i++) { const a = Math.random() * 6.28, r = 170 + Math.random() * 40; c.fillStyle = 'rgba(90,70,50,0.45)'; c.fillRect(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 5, 4); } }
+    else if (key === 'yard') { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; c.fillStyle = 'rgba(170,165,155,0.9)'; c.beginPath(); c.ellipse(cx + Math.cos(a) * 180, cy + Math.sin(a) * 180, 34, 26, a, 0, 7); c.fill(); c.strokeStyle = 'rgba(90,90,90,0.5)'; c.lineWidth = 4; c.stroke(); } }
+    else if (key === 'snow') { const g = c.createRadialGradient(cx, cy, 20, cx, cy, 230); g.addColorStop(0, 'rgba(170,220,255,0.85)'); g.addColorStop(0.85, 'rgba(130,190,240,0.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, 230, 0, 7); c.fill(); c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 3; for (let i = 0; i < 9; i++) { c.beginPath(); const a = Math.random() * 6.28; c.moveTo(cx + Math.cos(a) * 30, cy + Math.sin(a) * 30); c.lineTo(cx + Math.cos(a + 0.3) * 200, cy + Math.sin(a + 0.3) * 200); c.stroke(); } }
+    else if (key === 'beach') { c.strokeStyle = 'rgba(120,90,50,0.45)'; c.lineWidth = 10; for (let i = 0; i < 4; i++) { c.beginPath(); for (let x = 0; x <= w; x += 16) c.lineTo(x, 90 + i * 110 + Math.sin(x * 0.03 + i) * 18); c.stroke(); } paw(cx, cy, 70, 'rgba(110,80,40,0.35)'); }
+    else if (key === 'night') { c.strokeStyle = 'rgba(255,214,0,0.8)'; c.lineWidth = 14; c.beginPath(); c.arc(cx, cy, 200, 0, 7); c.stroke(); for (let i = 0; i < 24; i++) { const a = i / 24 * 6.28; c.save(); c.translate(cx + Math.cos(a) * 225, cy + Math.sin(a) * 225); c.rotate(a); c.fillStyle = i % 2 ? '#ffd600' : '#222'; c.fillRect(-14, -10, 28, 20); c.restore(); } }
+    else if (key === 'vet') { c.fillStyle = 'rgba(77,182,172,0.75)'; c.beginPath(); c.arc(cx, cy, 200, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,0.95)'; c.fillRect(cx - 40, cy - 130, 80, 260); c.fillRect(cx - 130, cy - 40, 260, 80); }
+    else if (key === 'kitchen') { c.fillStyle = 'rgba(183,28,28,0.85)'; c.beginPath(); c.ellipse(cx, cy, 236, 200, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(255,235,200,0.9)'; c.lineWidth = 10; c.beginPath(); c.ellipse(cx, cy, 210, 176, 0, 0, 7); c.stroke(); c.lineWidth = 4; c.beginPath(); c.ellipse(cx, cy, 160, 130, 0, 0, 7); c.stroke(); paw(cx, cy, 60, 'rgba(255,235,200,0.85)'); }
+    else if (key === 'show') { c.strokeStyle = 'rgba(255,213,79,0.95)'; c.lineWidth = 12; c.beginPath(); c.arc(cx, cy, 220, 0, 7); c.stroke(); c.lineWidth = 4; c.beginPath(); c.arc(cx, cy, 196, 0, 7); c.stroke(); c.fillStyle = 'rgba(255,213,79,0.95)'; c.font = 'bold 44px Georgia'; c.textAlign = 'center'; c.fillText('BEST IN SHOW', cx, cy + 150); paw(cx, cy - 10, 80, 'rgba(255,213,79,0.9)'); }
+    else if (key === 'rooftop') { c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 14; c.beginPath(); c.arc(cx, cy, 210, 0, 7); c.stroke(); c.fillStyle = 'rgba(255,255,255,0.85)'; c.fillRect(cx - 100, cy - 120, 40, 240); c.fillRect(cx + 60, cy - 120, 40, 240); c.fillRect(cx - 60, cy - 20, 120, 40); }
+  });
+}
+function outsideSpots(n, minD, maxD) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const side = i % 4, t = rand(-HALF - maxD, HALF + maxD), d = HALF + rand(minD, maxD);
+    out.push(side === 0 ? [t, -d] : side === 1 ? [t, d] : side === 2 ? [-d, t] : [d, t]);
+  }
+  return out;
+}
+function windowsTex() {
+  return canvasTex('windows', 128, 256, (c, w, h) => {
+    c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
+    for (let y = 6; y < h; y += 16) for (let x = 6; x < w; x += 14) { c.fillStyle = Math.random() < 0.45 ? pick(['#ffe082', '#fff3c4', '#ffcc80']) : '#111'; c.fillRect(x, y, 8, 10); }
+  });
+}
+function buildBackdrop(key) {
+  backdropAnim.length = 0;
+  const bd = new THREE.Group(); arenaGroup.add(bd);
+  const q = settings.quality === 'low' || window.__autoLow ? 0.5 : 1;
+  const tree = (x, z, s, col, pine) => {
+    const t = new THREE.Group(); t.position.set(x, 0, z); t.scale.setScalar(s); bd.add(t);
+    mk(cylG(0.25, 0.35, 2, 8), stdM(0x5d4037), 0, 1, 0, t, false);
+    if (pine) { for (let i = 0; i < 3; i++) mk(coneG(1.5 - i * 0.35, 1.8, 10), stdM(col), 0, 2.2 + i * 1.1, 0, t, false); mk(coneG(0.5, 0.6, 10), stdM(0xffffff), 0, 4.7, 0, t, false); }
+    else { mk(sphG(1.5, 12), stdM(col), 0, 3, 0, t, false); mk(sphG(1.1, 10), stdM(col), 0.8, 3.6, 0.3, t, false); }
+  };
+  if (key === 'park') outsideSpots(48 * q, 3, 16).forEach(([x, z]) => tree(x, z, rand(0.9, 1.6), pick([0x2e7d32, 0x388e3c, 0x43a047]), false));
+  else if (key === 'yard') {
+    outsideSpots(26 * q, 4, 14).forEach(([x, z]) => tree(x, z, rand(0.8, 1.3), pick([0x558b2f, 0x689f38]), false));
+    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28 + 0.4, d = HALF + 16; const h = new THREE.Group(); h.position.set(Math.cos(a) * d, 0, Math.sin(a) * d); h.rotation.y = -a + Math.PI / 2; bd.add(h); mk(boxG(8, 5, 7), stdM(pick([0xfff3e0, 0xe3f2fd, 0xfce4ec, 0xf1f8e9])), 0, 2.5, 0, h, false); const r = mk(coneG(6.2, 3.2, 4), stdM(pick([0xb71c1c, 0x5d4037, 0x37474f])), 0, 6.6, 0, h, false); r.rotation.y = Math.PI / 4; r.scale.z = 0.85; mk(boxG(1.4, 2.4, 0.1), stdM(0x6d4c41), 0, 1.2, 3.55, h, false); for (const sx of [-2.4, 2.4]) mk(boxG(1.4, 1.2, 0.1), basicM(0xfff59d), sx, 3, 3.55, h, false); }
+  } else if (key === 'snow') {
+    outsideSpots(50 * q, 3, 16).forEach(([x, z]) => tree(x, z, rand(0.9, 1.5), pick([0x1b5e20, 0x2e7d32]), true));
+    for (let i = 0; i < 20 * q; i++) { const [x, z] = outsideSpots(1, 2, 14)[0]; const m = mk(sphG(rand(1.5, 3), 12), stdM(0xffffff, { roughness: 0.9 }), x, -0.6, z, bd, false); m.scale.y = 0.45; }
+  } else if (key === 'beach') {
+    const sea = mk(new THREE.PlaneGeometry(400, 160), new THREE.MeshStandardMaterial({ color: 0x1e88e5, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.92 }), 0, 0.02, -HALF - 84, bd, false); sea.rotation.x = -Math.PI / 2;
+    const foam = mk(new THREE.PlaneGeometry(400, 1.6), basicM(0xffffff, { transparent: true, opacity: 0.75 }), 0, 0.05, -HALF - 4.5, bd, false); foam.rotation.x = -Math.PI / 2;
+    backdropAnim.push(t => { sea.position.y = 0.02 + Math.sin(t * 0.0012) * 0.12; foam.position.z = -HALF - 4.5 + Math.sin(t * 0.0012) * 0.8; foam.material.opacity = 0.55 + Math.sin(t * 0.0024) * 0.25; });
+    outsideSpots(24 * q, 3, 12).filter(([x, z]) => z > -HALF - 1).forEach(([x, z]) => {
+      const p = new THREE.Group(); p.position.set(x, 0, z); bd.add(p);
+      const tr = mk(cylG(0.22, 0.32, 6, 8), stdM(0x8d6e63), 0.4, 3, 0, p, false); tr.rotation.z = -0.12;
+      for (let i = 0; i < 6; i++) { const l = mk(boxG(3.2, 0.08, 0.7), stdM(0x43a047), 0.8, 6, 0, p, false); l.rotation.set(0, i * 1.05, -0.35); l.position.x = 0.8 + Math.cos(i * 1.05) * 1.3; l.position.z = Math.sin(i * 1.05) * 1.3; }
+    });
+  } else if (key === 'night') {
+    for (let i = 0; i < 30 * q; i++) { const [x, z] = outsideSpots(1, 3, 14)[0]; const pile = new THREE.Group(); pile.position.set(x, 0, z); bd.add(pile); for (let k = 0; k < 4; k++) { const b = mk(boxG(rand(1, 3), rand(0.6, 2), rand(1, 3)), stdM(pick([0x546e7a, 0x6d4c41, 0x8d6e63, 0x455a64, 0xb71c1c])), rand(-1, 1), rand(0.3, 1.6), rand(-1, 1), pile, false); b.rotation.set(rand(-0.3, 0.3), rand(0, 3), rand(-0.3, 0.3)); } }
+    const sky = mk(new THREE.PlaneGeometry(300, 40), new THREE.MeshBasicMaterial({ map: windowsTex(), color: 0x8090c0, transparent: true, opacity: 0.55 }), 0, 12, -HALF - 40, bd, false);
+  } else if (key === 'vet' || key === 'kitchen') {
+    const wallM = stdM(key === 'vet' ? 0xd7ecef : 0xf3e5c8, { roughness: 0.9 });
+    for (const [x, z, ry] of [[0, -HALF - 9, 0], [0, HALF + 9, Math.PI], [-HALF - 9, 0, Math.PI / 2], [HALF + 9, 0, -Math.PI / 2]]) {
+      const wgrp = new THREE.Group(); wgrp.position.set(x, 0, z); wgrp.rotation.y = ry; bd.add(wgrp);
+      mk(boxG(ARENA + 24, 9, 1), wallM, 0, 4.5, -0.5, wgrp, false);
+      if (key === 'kitchen') { for (let i = -3; i <= 3; i++) { mk(boxG(5.6, 3.4, 3), stdM(0xa1754f), i * 6, 1.7, 1.5, wgrp, false); mk(boxG(5.8, 0.25, 3.2), stdM(0xeeeeee), i * 6, 3.5, 1.5, wgrp, false); mk(boxG(5.2, 2.6, 1.4), stdM(0xc8a27a), i * 6, 6.4, 0.7, wgrp, false); } }
+      else { for (let i = -3; i <= 3; i++) { mk(boxG(4.6, 5.5, 2), stdM(0xe0e7ea), i * 6, 2.75, 1, wgrp, false); mk(boxG(4.4, 2.2, 0.1), stdM(0x9fd3e8, { transparent: true, opacity: 0.6 }), i * 6, 4, 2.05, wgrp, false); } mk(boxG(4, 1.6, 0.1), basicM(0x4db6ac), 0, 7.4, 0.06, wgrp, false); }
+    }
+  } else if (key === 'show') {
+    const tiers = new THREE.Group(); bd.add(tiers);
+    const fanCols = [0xef5350, 0x42a5f5, 0xffee58, 0x66bb6a, 0xab47bc, 0xffa726, 0xffffff];
+    for (const [x, z, ry] of [[0, -HALF - 4, 0], [0, HALF + 4, Math.PI], [-HALF - 4, 0, Math.PI / 2], [HALF + 4, 0, -Math.PI / 2]]) {
+      const st = new THREE.Group(); st.position.set(x, 0, z); st.rotation.y = ry; tiers.add(st);
+      for (let r = 0; r < 4; r++) {
+        mk(boxG(ARENA + 4, 1, 2.2), stdM(0x3b2b55), 0, 0.5 + r * 1.1, -r * 2.2, st, false);
+        const crowd = new THREE.Group(); crowd.position.set(0, 1.4 + r * 1.1, -r * 2.2); st.add(crowd);
+        for (let k = -HALF; k <= HALF; k += 1.6 / q) { if (Math.random() < 0.15) continue; const f = mk(sphG(0.45, 10), stdM(pick(fanCols)), k + rand(-0.3, 0.3), 0.3, 0, crowd, false); f.userData.ph = rand(0, 6.28); }
+        backdropAnim.push(t => { crowd.children.forEach(f => { f.position.y = 0.3 + Math.max(0, Math.sin(t * 0.006 + f.userData.ph)) * (cheerT > 0 ? 0.6 : 0.12); }); });
+      }
+    }
+  } else if (key === 'rooftop') {
+    const wt = windowsTex();
+    for (let i = 0; i < 46 * q; i++) {
+      const [x, z] = outsideSpots(1, 6, 40)[0], h = rand(8, 34), w = rand(5, 10);
+      const b = mk(boxG(w, h, w), new THREE.MeshStandardMaterial({ color: pick([0x37474f, 0x455a64, 0x4e342e, 0x263238]), emissive: 0xffffff, emissiveMap: wt, emissiveIntensity: 0.55, roughness: 0.8 }), x, -h / 2 + rand(-6, 2), z, bd, false);
+      b.material.emissiveMap = wt.clone(); b.material.emissiveMap.wrapS = b.material.emissiveMap.wrapT = THREE.RepeatWrapping; b.material.emissiveMap.repeat.set(w / 6, h / 12); b.material.emissiveMap.needsUpdate = true;
+    }
+  }
+}
+let cheerT = 0;
+{
+  const baseCrowd = sfx.crowd;
+  sfx.crowd = (k = 1) => { cheerT = 90; return baseCrowd(k); };
+}
+{
+  const baseBuild2 = buildArena;
+  buildArena = function (key, layout = null) {
+    const r = baseBuild2(key, layout);
+    // darker floor so dogs, bullets and the crosshair stand out
+    const dim = FLOOR_DIM[key] ?? 0.8;
+    arenaGroup.traverse(o => {
+      if (o.isMesh && o.geometry && o.geometry.type === 'PlaneGeometry' && o.geometry.parameters.width === ARENA && o.material && o.material.map) o.material.color.setScalar(dim);
+    });
+    // centre emblem
+    const em = mk(new THREE.PlaneGeometry(14 * AS, 14 * AS), new THREE.MeshStandardMaterial({ map: emblemTex(key), transparent: true, roughness: key === 'snow' ? 0.15 : 0.85, metalness: key === 'snow' ? 0.2 : 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 0, 0.025, 0, arenaGroup, false);
+    em.rotation.x = -Math.PI / 2; em.receiveShadow = true;
+    buildBackdrop(key);
+    return r;
+  };
+}
+function updateBackdrop(dt, t) { if (cheerT > 0) cheerT -= dt; for (const f of backdropAnim) f(t); }
 
 wireExtras();
 // Keep the host's game running if its tab is in the background

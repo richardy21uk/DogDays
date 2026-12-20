@@ -7735,6 +7735,287 @@ function renderBreedPickers() {
   }
 }
 
+
+// ---------------------------------------------------------------------
+// Breed dogs from the husky base mesh.
+// The mesh is cut into hinged parts (head, torso, tail, thighs, shins,
+// upper arms, forearms), reshaped per breed, recoloured per breed from
+// the husky's own fur texture, then given breed features (ears, tails,
+// muzzles, pom-poms, masks) that the husky doesn't have.
+// ---------------------------------------------------------------------
+const DM = { ready: false, geo: null, img: null, tex: {}, K: 0.032 };
+const SEG = { c0: -5, zc: 11, hipY: 20, kneeY: 10, footY: 5, neckY: 60, shoulderY: 54, elbowY: 39, armX: 10.5, tailZ: 0, earY: 86, snoutZ: 24 };
+
+// --- breed recipes ---------------------------------------------------
+// coat: [dark fur, light fur]; eye: iris colour; snout: muzzle length; snoutW: muzzle width; ears: 'prick' | 'big' | 'small' | 'floppy' | 'long' | 'button' | 'rose'
+const BREED = {
+  Corgi:     { coat: ['#d9822b', '#fbf1e2'], eye: '#4a2c14', leg: 0.55, body: [1.08, 0.95, 1.3], head: 1.02, snout: 0.9, snoutW: 1.0, ears: 'big', tail: 'stub', scale: 0.95 },
+  Shiba:     { coat: ['#cf6a2e', '#fbe9d0'], eye: '#3e2410', leg: 0.9, body: [0.98, 1.0, 1.0], head: 1.0, snout: 0.82, snoutW: 1.0, ears: 'small', tail: 'curl', scale: 0.98 },
+  Pug:       { coat: ['#d9b98c', '#e8d1ad'], eye: '#24160c', leg: 0.6, body: [1.18, 0.92, 0.95], head: 1.12, snout: 0.22, snoutW: 1.15, ears: 'button', tail: 'pigcurl', mask: '#2a2320', scale: 0.88 },
+  Golden:    { coat: ['#d9a443', '#f3d58f'], eye: '#3e2410', leg: 1.05, body: [1.1, 1.05, 1.15], head: 1.0, snout: 1.05, snoutW: 1.05, ears: 'floppy', tail: 'feather', scale: 1.1 },
+  Dachshund: { coat: ['#3a2418', '#b8743c'], eye: '#2e1a0e', leg: 0.42, body: [0.94, 0.92, 1.7], head: 0.98, snout: 1.3, snoutW: 0.85, ears: 'long', tail: 'thin', scale: 0.92 },
+  Husky:     { coat: null, eye: null, leg: 1.0, body: [1.05, 1.02, 1.05], head: 1.0, snout: 1.0, snoutW: 1.0, ears: 'prick', tail: 'husky', scale: 1.08 },
+  Bulldog:   { coat: ['#c49a6c', '#f6eee4'], eye: '#24160c', leg: 0.55, body: [1.35, 0.9, 1.05], head: 1.15, snout: 0.28, snoutW: 1.45, ears: 'rose', tail: 'stub', jowls: true, scale: 0.98 },
+  Poodle:    { coat: ['#f3c4d6', '#fde6ef'], eye: '#2a1810', leg: 1.2, body: [0.84, 1.05, 0.95], head: 0.95, snout: 1.15, snoutW: 0.78, ears: 'long', tail: 'pom', poms: true, scale: 1.0 },
+};
+
+function dmDecode(j) {
+  const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const P16 = new Uint16Array(b(j.p).buffer), U16 = new Uint16Array(b(j.u).buffer), N8 = b(j.nr);
+  const n = j.n, pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), nrm = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { pos[i * 3 + k] = j.min[k] + P16[i * 3 + k] / 65535 * (j.max[k] - j.min[k]); nrm[i * 3 + k] = N8[i * 3 + k] / 255 * 2 - 1; }
+  for (let i = 0; i < n * 2; i++) uv[i] = U16[i] / 65535;
+  return { pos, uv, nrm, n };
+}
+
+// cut triangles into parts by where their centre sits on the husky
+function dmSegment(G) {
+  const S = SEG, parts = { head: [], torso: [], tail: [], legL: [], legR: [], shinL: [], shinR: [], armL: [], armR: [], foreL: [], foreR: [] };
+  for (let t = 0; t < G.n / 3; t++) {
+    let cx = 0, cy = 0, cz = 0;
+    for (let k = 0; k < 3; k++) { cx += G.pos[t * 9 + k * 3]; cy += G.pos[t * 9 + k * 3 + 1]; cz += G.pos[t * 9 + k * 3 + 2]; }
+    cx /= 3; cy /= 3; cz /= 3;
+    const dx = cx - S.c0, side = dx < 0 ? 'L' : 'R';
+    let p;
+    if (cz < S.tailZ && cy < 52 && cy > 16) p = 'tail';
+    else if (cy > S.neckY) p = 'head';
+    else if (cy < S.hipY) p = (cy < S.kneeY ? 'shin' : 'leg') + side;
+    else if (cy < S.shoulderY && Math.abs(dx) > S.armX) p = (cy < S.elbowY ? 'fore' : 'arm') + side;
+    else p = 'torso';
+    parts[p].push(t);
+  }
+  // pivot points measured from the mesh itself
+  const avg = (tris, f) => { let x = 0, y = 0, z = 0, c = 0; for (const t of tris) for (let k = 0; k < 3; k++) { const i = t * 3 + k, px = G.pos[i * 3], py = G.pos[i * 3 + 1], pz = G.pos[i * 3 + 2]; if (f(px, py, pz)) { x += px; y += py; z += pz; c++; } } return c ? [x / c, y / c, z / c] : [S.c0, 0, S.zc]; };
+  const piv = {};
+  for (const s of ['L', 'R']) {
+    piv['hip' + s] = avg(parts['leg' + s], (x, y) => y > S.hipY - 3); piv['hip' + s][1] = S.hipY;
+    piv['knee' + s] = avg(parts['shin' + s], (x, y) => y > S.kneeY - 2.5); piv['knee' + s][1] = S.kneeY;
+    piv['sh' + s] = avg(parts['arm' + s], (x, y) => y > S.shoulderY - 4); piv['sh' + s][1] = S.shoulderY - 1;
+    piv['el' + s] = avg(parts['fore' + s], (x, y) => y > S.elbowY - 3); piv['el' + s][1] = S.elbowY;
+  }
+  piv.neck = avg(parts.head, (x, y) => y < S.neckY + 3); piv.neck[1] = S.neckY;
+  piv.tail = avg(parts.tail, (x, y, z) => z > S.tailZ - 4);
+  piv.hip = [S.c0, S.hipY, (piv.hipL[2] + piv.hipR[2]) / 2];
+  return { parts, piv };
+}
+
+// --- recolour the husky's fur texture to a breed coat -----------------
+function dmCoatTexture(breed) {
+  if (DM.tex[breed]) return DM.tex[breed];
+  const B = BREED[breed], src = DM.img, W = src.width, H = src.height;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(src, 0, 0);
+  if (B && B.coat) {
+    const d = g.getImageData(0, 0, W, H), a = d.data;
+    const hx = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+    const D = hx(B.coat[0]), L = hx(B.coat[1]), E = hx(B.eye || '#3e2410');
+    for (let i = 0; i < a.length; i += 4) {
+      const r = a[i], gg = a[i + 1], b = a[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), v = mx / 255, sat = mx ? (mx - mn) / mx : 0;
+      const lum = (0.3 * r + 0.59 * gg + 0.11 * b) / 255;
+      if (v < 0.12) continue;                                        // nose, lips, pupils
+      if (r > b + 25 && r > gg + 15 && sat > 0.25) continue;         // tongue, inner ears
+      if (b > 150 && b - r > 55 && v > 0.6 && sat > 0.35) {          // husky blue iris → breed eye colour
+        const k = lum * 1.3; a[i] = E[0] * k; a[i + 1] = E[1] * k; a[i + 2] = E[2] * k; continue;
+      }
+      const t = Math.min(1, Math.max(0, (lum - 0.28) / 0.45)), s = t * t * (3 - 2 * t);
+      const shade = 0.62 + 0.55 * lum;
+      a[i] = Math.min(255, (D[0] + (L[0] - D[0]) * s) * shade); a[i + 1] = Math.min(255, (D[1] + (L[1] - D[1]) * s) * shade); a[i + 2] = Math.min(255, (D[2] + (L[2] - D[2]) * s) * shade);
+    }
+    g.putImageData(d, 0, 0);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = true;
+  DM.tex[breed] = t; return t;
+}
+
+// --- per-breed reshaping of the husky vertices ------------------------
+function dmShape(x, y, z, part, B) {
+  const S = SEG;
+  if (part === 'head') {
+    // muzzle: everything in front of the eyes, below the brow
+    if (z > S.snoutZ && y < 82) {
+      const f = (z - S.snoutZ);
+      z = S.snoutZ + f * B.snout;
+      x = S.c0 + (x - S.c0) * (1 + (B.snoutW - 1) * Math.min(1, f / 10));
+      if (B.snout < 0.5) y = y + (76 - y) * 0.15;              // flat-faced breeds: muzzle tucks up
+      if (B.jowls && y < 72) { y -= 2.2 * Math.min(1, f / 6); x = S.c0 + (x - S.c0) * 1.12; }
+    }
+    // ears: prick ears stay, small ears shrink, floppy/long/button/rose breeds lose them (new ears are added)
+    if (y > S.earY) {
+      const k = B.ears === 'prick' ? 1 : B.ears === 'big' ? 1.3 : B.ears === 'small' ? 0.72 : 0.0;
+      y = S.earY + (y - S.earY) * k;
+      if (B.ears === 'big') x = S.c0 + (x - S.c0) * 1.12;
+    }
+  }
+  if (part === 'leg' || part === 'shin') { if (y > S.footY) y = S.footY + (y - S.footY) * B.leg; }
+  if (part === 'torso') { x = S.c0 + (x - S.c0) * B.body[0]; y = S.hipY + (y - S.hipY) * B.body[1]; z = S.zc + (z - S.zc) * B.body[2]; }
+  return [x, y, z];
+}
+function dmPartMesh(G, tris, part, B, pivot, mat, vcol) {
+  const n = tris.length * 3, P = new Float32Array(n * 3), U = new Float32Array(n * 2), N = new Float32Array(n * 3), C = vcol ? new Float32Array(n * 3) : null;
+  const K = DM.K;
+  tris.forEach((t, i) => {
+    for (let k = 0; k < 3; k++) {
+      const s = t * 3 + k, d = i * 3 + k;
+      const [x, y, z] = dmShape(G.pos[s * 3], G.pos[s * 3 + 1], G.pos[s * 3 + 2], part, B);
+      P[d * 3] = (x - pivot[0]) * K; P[d * 3 + 1] = (y - pivot[1]) * K; P[d * 3 + 2] = (z - pivot[2]) * K;
+      U[d * 2] = G.uv[s * 2]; U[d * 2 + 1] = G.uv[s * 2 + 1];
+      N[d * 3] = G.nrm[s * 3]; N[d * 3 + 1] = G.nrm[s * 3 + 1]; N[d * 3 + 2] = G.nrm[s * 3 + 2];
+      if (C) { const c = vcol(G.pos[s * 3], G.pos[s * 3 + 1], G.pos[s * 3 + 2]); C[d * 3] = c[0]; C[d * 3 + 1] = c[1]; C[d * 3 + 2] = c[2]; }
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  if (C) g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  if (part === 'head' || part === 'torso') g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function dmShapePoint(p, part, B) { return dmShape(p[0], p[1], p[2], part, B); }
+
+// --- assemble a breed --------------------------------------------------
+function buildDogFromMesh(cfg, collarColor) {
+  const name = cfg.name, B = BREED[name] || BREED.Husky, G = DM.geo, SGm = DM.seg, PV = SGm.piv, K = DM.K, S = SEG;
+  const g = new THREE.Group();
+  const coat = dmCoatTexture(name);
+  const furM = new THREE.MeshStandardMaterial({ map: coat, roughness: 0.85, metalness: 0 });
+  const maskCol = B.mask ? new THREE.Color(B.mask) : null;
+  // pug mask: dark muzzle and ears painted on through vertex colours
+  const headM = maskCol ? new THREE.MeshStandardMaterial({ map: coat, roughness: 0.85, vertexColors: true }) : furM;
+  const headCol = maskCol ? (x, y, z) => { const muzzle = z > SEG.snoutZ - 2 && y < 80 ? Math.min(1, (z - (SEG.snoutZ - 2)) / 5) : 0; const k = 1 - muzzle * 0.82; return [k, k * 0.96, k * 0.94]; } : null;
+  const legLen = (S.hipY - S.footY) * B.leg + S.footY;           // new hip height in mesh units
+  const hipY = legLen * K;
+  const sh = (s) => dmShapePoint(PV['sh' + s], 'torso', B), nk = dmShapePoint(PV.neck, 'torso', B);
+  // torso: pivot at the hips
+  const torso = new THREE.Group(); torso.position.y = hipY; g.add(torso);
+  const hipP = [S.c0, S.hipY, PV.hip[2]];
+  torso.add(dmPartMesh(G, SGm.parts.torso, 'torso', B, hipP, furM));
+  // neck filler + collar
+  const neckPos = [(nk[0] - S.c0) * K, (nk[1] - S.hipY) * K, (nk[2] - PV.hip[2]) * K];
+  const collar = mk(torG(0.36 * B.body[0], 0.06, 40), stdM(collarColor, { roughness: 0.35, metalness: 0.2 }), neckPos[0], neckPos[1] - 0.12, neckPos[2], torso); collar.rotation.x = Math.PI / 2;
+  const tag = mk(cylG(0.08, 0.08, 0.03, 24), GOLD(), neckPos[0], neckPos[1] - 0.24, neckPos[2] + 0.34 * B.body[2], torso); tag.rotation.x = Math.PI / 2;
+  // head: pivot at the neck
+  const head = new THREE.Group(); head.position.set(neckPos[0], hipY + neckPos[1], neckPos[2]); head.scale.setScalar(B.head); g.add(head);
+  head.add(dmPartMesh(G, SGm.parts.head, 'head', B, PV.neck, headM, headCol));
+  // legs: hip pivot → knee pivot
+  const legs = ['L', 'R'].map(s => {
+    const piv = new THREE.Group(), hp = PV['hip' + s]; piv.position.set((hp[0] - S.c0) * K * B.body[0], hipY, (hp[2] - PV.hip[2]) * K); g.add(piv);
+    const hipPt = [hp[0], legLen, hp[2]];
+    const kneeY = S.footY + (S.kneeY - S.footY) * B.leg, kp = PV['knee' + s];
+    piv.add(dmPartMesh(G, SGm.parts['leg' + s], 'leg', B, hipPt, furM));
+    const knee = new THREE.Group(); knee.position.set((kp[0] - hp[0]) * K, (kneeY - legLen) * K, (kp[2] - hp[2]) * K); piv.add(knee);
+    knee.add(dmPartMesh(G, SGm.parts['shin' + s], 'shin', B, [kp[0], kneeY, kp[2]], furM));
+    piv.userData.knee = knee;
+    return piv;
+  });
+  // arms: shoulder pivot → elbow pivot
+  const arms = ['L', 'R'].map(s => {
+    const sp = PV['sh' + s], spS = sh(s), ep = PV['el' + s];
+    const piv = new THREE.Group(); piv.position.set((spS[0] - S.c0) * K, hipY + (spS[1] - S.hipY) * K, (spS[2] - PV.hip[2]) * K); g.add(piv);
+    piv.add(dmPartMesh(G, SGm.parts['arm' + s], 'arm', B, sp, furM));
+    const el = new THREE.Group(); el.position.set((ep[0] - sp[0]) * K, (ep[1] - sp[1]) * K, (ep[2] - sp[2]) * K); piv.add(el);
+    el.add(dmPartMesh(G, SGm.parts['fore' + s], 'fore', B, ep, furM));
+    piv.userData.elbow = el;
+    return piv;
+  });
+  // tail
+  const tail = new THREE.Group(), tp = dmShapePoint(PV.tail, 'torso', B);
+  tail.position.set((tp[0] - S.c0) * K, hipY + (tp[1] - S.hipY) * K, (tp[2] - PV.hip[2]) * K); g.add(tail);
+  dmTail(tail, B, G, SGm, PV, furM, K, coat);
+  // breed features the husky doesn't have
+  const ears = dmEars(head, B, PV, K, furM, coat, maskCol);
+  if (B.poms) dmPoms(B, torso, head, legs, arms, tail, PV, K);
+  if (B.jowls) { for (const sx of [-1, 1]) { const j = mk(sphG(0.17, 24), furM, sx * 0.17, (68 - S.neckY) * K, (S.snoutZ + 6 - PV.neck[2]) * K, head); j.scale.set(1.1, 0.8, 0.9); } }
+  const parts = { legs, arms, torso, head, tail, ears, eyes: [], brows: [], mouth: new THREE.Group(), cos: new THREE.Group() };
+  head.add(parts.mouth); head.add(parts.cos);
+  parts.neckCos = new THREE.Group(); parts.neckCos.position.set(neckPos[0], hipY + neckPos[1] - 0.12, neckPos[2]); parts.neckCos.scale.set(0.9 * B.body[0], 1, 0.9 * B.body[2]); g.add(parts.neckCos);
+  const holder = new THREE.Group(); holder.position.set(0, hipY + 0.75, 0.5); g.add(holder); parts.holder = holder;
+  const bombHand = buildBomb(0.75); bombHand.visible = false; g.add(bombHand); parts.bombHand = bombHand;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.5, 48), new THREE.MeshBasicMaterial({ color: cfg.color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; g.add(ring);
+  const ptr = mk(coneG(0.3, 0.6, 4), basicM(0xffffff), 0, 0.06, 1.85, g, false); ptr.rotation.x = Math.PI / 2;
+  const base = (B.scale || 1) * 1.15;
+  g.scale.setScalar(base);
+  g.traverse(o => { if (o.isMesh && o.castShadow === undefined) o.castShadow = true; });
+  // wardrobe anchors in this head's own space
+  const top = (S.earY - 2 - S.neckY) * K, eyeY = (77 - S.neckY) * K, eyeZ = (S.snoutZ + 1 - PV.neck[2]) * K;
+  const armLen = Math.hypot(...['x', 'y', 'z'].map((a, i) => (PV.elL[i] - PV.shL[i]))) * K + 0.55;
+  return { group: g, parts, mats: [furM, furM], ring, ptr, hipY, armLen, baseScale: base, blinkT: 99999, breed: name, meshDog: true,
+    headY: neckPos[1], hatY: top, eyeY, eyeZ, faceS: 0.72, holdZ: Math.max(0.5, 0.5 * B.body[2]) };
+}
+function dmTail(tail, B, G, SGm, PV, furM, K, coat) {
+  const t = B.tail;
+  if (t === 'husky' || t === 'feather' || t === 'thin') {
+    const m = dmPartMesh(G, SGm.parts.tail, 'tail', B, PV.tail, furM);
+    tail.add(m);
+    if (t === 'feather') { m.scale.set(0.9, 0.85, 0.85); tail.rotation.x = 0.35; }
+    if (t === 'thin') { m.scale.set(0.45, 0.45, 0.85); tail.rotation.x = -0.15; }
+    return;
+  }
+  const r = 0.12;
+  if (t === 'stub') { const s = mk(sphG(0.16, 20), furM, 0, 0.02, -0.05, tail); s.scale.set(1, 0.9, 1.1); return; }
+  if (t === 'curl') { const c = mk(new THREE.TorusGeometry(0.24, 0.11, 16, 36, Math.PI * 1.6), furM, 0, 0.32, -0.06, tail); c.rotation.set(0, Math.PI / 2, 0.35); mk(sphG(0.1, 16), furM, 0, 0.58, 0.02, tail); return; }
+  if (t === 'pigcurl') { const c = mk(new THREE.TorusGeometry(0.12, 0.07, 14, 30, Math.PI * 1.7), furM, 0, 0.12, -0.05, tail); c.rotation.y = Math.PI / 2; return; }
+  if (t === 'pom') { const c = mk(capG(0.06, 0.4, 8, 14), furM, 0, 0.25, -0.12, tail); c.rotation.x = -0.6; const pom = mk(sphG(0.22, 24), dmCurlMat(B), 0, 0.5, -0.28, tail); return; }
+}
+function dmCurlMat(B) {
+  const key = 'curl_' + B.coat[0];
+  if (DM.tex[key]) return DM.tex[key];
+  const t = canvasTex('curls' + B.coat[0], 256, 256, (c, w, h) => { c.fillStyle = B.coat[1]; c.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { c.strokeStyle = Math.random() < 0.5 ? B.coat[0] : '#ffffff'; c.globalAlpha = 0.45; c.lineWidth = 3; c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 4 + Math.random() * 5, 0, Math.PI * 1.6); c.stroke(); } c.globalAlpha = 1; });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3);
+  return (DM.tex[key] = new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 0.04, roughness: 0.95 }));
+}
+function dmEars(head, B, PV, K, furM, coat, maskCol) {
+  const S = SEG, ears = [];
+  if (B.ears === 'prick' || B.ears === 'big' || B.ears === 'small') return ears;
+  const earM = maskCol ? stdM(maskCol.getHex(), { roughness: 0.8 }) : new THREE.MeshStandardMaterial({ color: new THREE.Color(B.coat[0]).multiplyScalar(B.ears === 'long' && B.poms ? 1 : 0.92), map: coat, roughness: 0.85 });
+  const earMat = B.poms ? dmCurlMat(B) : earM;
+  for (const sx of [-1, 1]) {
+    const root = new THREE.Group(); root.position.set(sx * 0.4, (84 - S.neckY) * K, (8 - PV.neck[2]) * K); head.add(root);
+    let e;
+    if (B.ears === 'floppy') { e = mk(sphG(0.22, 28), earMat, sx * 0.06, -0.3, 0.02, root); e.scale.set(0.55, 1.25, 0.3); root.rotation.z = sx * 0.25; }
+    else if (B.ears === 'long') { e = mk(sphG(0.24, 28), earMat, sx * 0.05, -0.45, 0.04, root); e.scale.set(0.55, 1.75, 0.3); root.rotation.z = sx * 0.12; }
+    else if (B.ears === 'button') { e = mk(sphG(0.17, 24), earMat, sx * 0.05, -0.06, 0.08, root); e.scale.set(0.75, 0.8, 0.3); root.rotation.set(-0.4, 0, sx * 0.7); }
+    else if (B.ears === 'rose') { e = mk(sphG(0.16, 24), earMat, sx * 0.05, 0.02, 0, root); e.scale.set(0.9, 0.6, 0.35); root.rotation.set(0.5, 0, sx * 0.9); }
+    ears.push(root);
+  }
+  return ears;
+}
+function dmPoms(B, torso, head, legs, arms, tail, PV, K) {
+  const cm = dmCurlMat(B), S = SEG;
+  const top = mk(sphG(0.42, 32), cm, 0, (90 - S.neckY) * K, (10 - PV.neck[2]) * K, head); top.scale.set(1.05, 0.85, 1.0);
+  for (const l of legs) { const k = l.userData.knee; const p = mk(sphG(0.24, 24), cm, 0, -(SEG.kneeY - SEG.footY) * B.leg * K + 0.12, 0.05, k); p.scale.y = 0.85; }
+  for (const a of arms) mk(sphG(0.2, 24), cm, 0, -0.35, 0.03, a.userData.elbow);
+  const chest = mk(sphG(0.42, 32), cm, 0, (50 - S.hipY) * K * B.body[1], 0.32, torso); chest.scale.set(1.05, 0.75, 0.75);
+}
+
+// --- loading -----------------------------------------------------------
+async function loadDogMesh(base = '') {
+  const [j, img] = await Promise.all([
+    fetch(base + 'assets/dog_geo.json').then(r => r.json()),
+    new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = rej; im.src = base + 'assets/dog_albedo.jpg'; }),
+  ]);
+  DM.geo = dmDecode(j); DM.img = img; DM.seg = dmSegment(DM.geo); DM.ready = true;
+  return DM;
+}
+
+// ---------- switch every dog to the husky-based breed models once they've loaded ----------
+{
+  const procBuildDog = buildDog;
+  buildDog = function (cfg, collar) { if (DM.ready) { try { return buildDogFromMesh(cfg, collar); } catch (e) { console.error('dog mesh', e); } } return procBuildDog(cfg, collar); };
+  const baseApplyCos = applyCosmetics;
+  applyCosmetics = function (m, cos) {
+    baseApplyCos(m, cos);
+    if (!m || !m.meshDog) return;
+    const P = m.parts, fit = HAT_FIT[m.breed] || { s: 0.95 }, s = m.faceS;
+    P.hat.position.set(0, m.hatY + (m.breed === 'Poodle' ? 0.28 : 0), 0.06); P.hat.scale.setScalar(fit.s * 0.78);
+    P.face.scale.setScalar(s); P.face.position.set(0, m.eyeY - 0.02 * s, m.eyeZ - 0.58 * s + 0.04);
+  };
+}
+loadDogMesh().then(() => {
+  // rebuild everyone already on screen with the new models
+  for (const p of ALL_PLAYERS) if (p.model) { const keep = { alive: p.alive }; const old = p.model, w = p.weapon, mag = p.mag, res = p.reserve; p.model = buildDog(p.cfg, isTeam() ? teamColor(p.team) : 0x2980b9); p.model.ring.material.color.set(ringColor(p)); applyCosmetics(p.model, p.cos); scene.add(p.model.group); scene.remove(old.group); if (w) { p.setWeapon(w); p.mag = mag; p.reserve = res; } p.model.group.visible = keep.alive || state === 'menu'; p.sync(); }
+  lastCardSig = '';
+}).catch(e => console.warn('Dog models could not load, keeping the built-in ones', e));
+
 wireExtras();
 // Keep the host's game running if its tab is in the background
 setInterval(() => {

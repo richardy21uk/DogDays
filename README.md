@@ -33,3 +33,10 @@ Online play uses direct browser-to-browser connections through PeerJS. Some stri
 - Damage numbers, hit markers, hurt flash, kill cam, footsteps, crowd reactions
 - If the host leaves, a friend takes over hosting and the match carries on
 - Sharper textures, bloom, smoke and ember effects, floating particles per arena, automatic graphics quality
+
+## Update: the big one
+- Original retro soundtrack (chiptune and 16-bit FM styles) with a woofing party theme on the menu
+- New doggy sports commentator
+- Hazards for every outdoor-style arena: lawnmower lawn, road with cars, judge's golf cart, pigeon swarms, milk spills
+- Golden weapons, breakable crates, kickable balls, weather (rain, fog, sandstorm, blizzard)
+- XP and levels, ready-up lobby, spectator links, pings (5, 6, 7), intro fly-through, podium dances, match highlights

@@ -270,6 +270,7 @@
     <div class="label">Camera</div><div class="row" id="setCamera"><button data-v="arena">🗺️ Whole arena</button><button data-v="follow">🐕 Follow my dog</button></div>
     <div class="label">Colour-blind friendly colours</div><div class="row" id="setCb"><button data-v="off">Off</button><button data-v="on">On</button></div>
     <div class="label">Announcer voice</div><div class="row" id="setAnn"><button data-v="on">🔊 On</button><button data-v="off">🔇 Off</button></div>
+    <div class="label">Commentator voice</div><div class="row"><select id="setVoice" style="max-width:100%"></select><button id="testVoice">🔊 Test</button></div><div class="tag">Voices marked ★ sound most natural. Microsoft Edge has the best ones; Chrome’s Google voices are next best.</div>
     <div class="label">Gore</div><div class="row goreRow"><button data-gore="full">🩸 Max gore</button><button data-gore="cartoon">☁️ Cartoon fluff</button></div>
     <div class="label">P1 keys (click one, then press a key)</div><div id="keyList"></div>
     <div class="row" style="margin-top:12px"><button id="resetKeys">↺ Reset keys</button><button class="big" id="closeSettings" style="margin-top:0">Done</button></div>
@@ -5467,6 +5468,7 @@ async function rejoinNewHost(code, who) {
 
 // ---------- wiring ----------
 function wireExtras() {
+  wireVoice();
   wireBig();
   wireAimOptions();
   setArenaSize(ARENA_FOR[players.length] || 44);
@@ -6114,16 +6116,7 @@ const CALLS = [
     const el = $('announce'); el.textContent = t; el.classList.remove('hidden');
     el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); annT = 130;
     if (speak) { try { sfx.bark(4, 'blaster'); } catch (e) {} } else tone('square', 520, 780, 0.1, 0.04);
-    if (speak && settings.announcer && window.speechSynthesis) {
-      try {
-        speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(t.replace(/[^\w\s!'.,?:-]/g, ''));
-        const vs = speechSynthesis.getVoices(), v = vs.find(v => /en-GB/i.test(v.lang) && /male|daniel|arthur|george/i.test(v.name)) || vs.find(v => /en-GB/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang));
-        if (v) u.voice = v;
-        u.pitch = 1.15; u.rate = 1.22; u.volume = Math.min(1, sfxVol / 100);
-        speechSynthesis.speak(u);
-      } catch (e) {}
-    }
+    if (speak) casterSpeak(t);
   };
   // client: show the line exactly as the host's caster said it
 }
@@ -6848,7 +6841,7 @@ function updateLobby(dt) {
       if (e[0] === 'cb') { const o = obstacles[e[1] | 0]; if (o && !o.dead) { o.dead = true; o.active = false; coverFx(o.x, o.z, o.type); } return; }
       if (e[0] === 'hl') { showHighlights(Array.isArray(e[1]) ? e[1].slice(0, 3) : []); return; }
       if (e[0] === 'in') { if (Array.isArray(e[1])) showIntro(e[1].slice(0, 8).map((x, i) => ({ n: String(x[0] || '').slice(0, 12), who: String(x[1] || '').slice(0, 16), sp: String(x[2] || '').slice(0, 30), hex: DOGS[i] && DOGS[i].hex }))); return; }
-      if (e[0] === 'an') { const el = $('announce'); el.textContent = String(e[1]).slice(0, 80); el.classList.remove('hidden'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); annT = 130; if (e[2] && settings.announcer && window.speechSynthesis) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(e[1]).replace(/[^\w\s!'.,?:-]/g, '')); u.pitch = 1.15; u.rate = 1.22; u.volume = Math.min(1, sfxVol / 100); speechSynthesis.speak(u); } catch (er) {} } return; }
+      if (e[0] === 'an') { const el = $('announce'); el.textContent = String(e[1]).slice(0, 80); el.classList.remove('hidden'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); annT = 130; if (e[2]) casterSpeak(e[1]); return; }
     }
     return baseCE(e);
   };
@@ -7160,6 +7153,283 @@ BD.crowdStand = function (p, x, z, ry, len, rows) {
   });
   return st;
 };
+
+
+// =====================================================================
+// 20i. POLISH: natural-voice commentator, realistic blood, gore stays in
+//      the arena, beach surroundings rebuilt, a proper breaking wave
+// =====================================================================
+
+// ---------- commentator voice: pick the most human-sounding voice the browser has ----------
+let casterVoice = null;
+function rankVoice(v) {
+  let s = 0;
+  if (/^en/i.test(v.lang)) s += 10; else return -1;
+  if (/en-GB/i.test(v.lang)) s += 4;
+  if (/natural|neural/i.test(v.name)) s += 40;
+  if (/online/i.test(v.name)) s += 12;
+  if (/google/i.test(v.name)) s += 10;
+  if (/ryan|thomas|guy|davis|tony|brian|daniel|arthur/i.test(v.name)) s += 5;
+  if (/espeak|compact|eloquence|fred|albert|zarvox|bad news|bells|boing|bubbles|cellos|whisper|trinoids|wobble|organ/i.test(v.name)) s -= 50;
+  return s;
+}
+function pickCasterVoice() {
+  if (!window.speechSynthesis) return null;
+  const vs = speechSynthesis.getVoices();
+  if (settings.voice) { const v = vs.find(x => x.name === settings.voice); if (v) return (casterVoice = v); }
+  casterVoice = vs.filter(v => rankVoice(v) >= 0).sort((a, b) => rankVoice(b) - rankVoice(a))[0] || null;
+  return casterVoice;
+}
+if (window.speechSynthesis) { pickCasterVoice(); speechSynthesis.onvoiceschanged = () => { pickCasterVoice(); fillVoiceList(); }; }
+function casterSpeak(text) {
+  if (!settings.announcer || !window.speechSynthesis) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(String(text).replace(/[^\w\s!'.,?:-]/g, '').replace(/!+/g, '!'));
+    const v = casterVoice || pickCasterVoice(); if (v) { u.voice = v; u.lang = v.lang; }
+    const natural = v && /natural|neural|online|google/i.test(v.name);
+    u.pitch = natural ? 1.05 : 1.0; u.rate = natural ? 1.08 : 1.02; u.volume = Math.min(1, sfxVol / 100);
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function fillVoiceList() {
+  const sel = $('setVoice'); if (!sel || !window.speechSynthesis) return;
+  const vs = speechSynthesis.getVoices().filter(v => rankVoice(v) >= 0).sort((a, b) => rankVoice(b) - rankVoice(a));
+  sel.textContent = '';
+  const auto = document.createElement('option'); auto.value = ''; auto.textContent = `Best available${casterVoice ? ` (${casterVoice.name})` : ''}`; sel.appendChild(auto);
+  for (const v of vs) { const o = document.createElement('option'); o.value = v.name; o.textContent = `${v.name} (${v.lang})${/natural|neural/i.test(v.name) ? ' ★' : ''}`; sel.appendChild(o); }
+  sel.value = settings.voice || '';
+}
+
+// ---------- realistic blood ----------
+const dropGeo = new THREE.SphereGeometry(0.09, 10, 8);
+const meatGeo2 = new THREE.IcosahedronGeometry(0.15, 1);
+bloodMats.forEach(m => { m.roughness = 0.18; m.metalness = 0.05; });
+const wetMeat = [stdM(0x9c1c1c, { roughness: 0.35 }), stdM(0x6e1010, { roughness: 0.3 }), stdM(0xb5534a, { roughness: 0.5 })];
+const yAxis = new THREE.Vector3(0, 1, 0), tmpV = new THREE.Vector3();
+{
+  const baseSpawn = spawnParticle;
+  spawnParticle = function (o) {
+    const blood = bloodMats.includes(o.mat);
+    if (blood && (!o.geo || o.geo === partGeo || o.geo === projGeo.trail)) {
+      o.geo = dropGeo; o.size = (o.size || 1) * rand(0.7, 1.2);
+      baseSpawn(o);
+      const p = particles[particles.length - 1];
+      if (p) { p.drop = true; p.spin = 0; orientDrop(p); }
+      // a fine mist puff now and then
+      if (Math.random() < 0.25 && typeof addSprite === 'function') addSprite({ x: o.x, y: o.y, z: o.z, vx: (o.vx || 0) * 0.3, vy: 0.01, vz: (o.vz || 0) * 0.3, color: 0x8e0000, size: 0.35, grow: 0.02, life: 18, opacity: 0.45 });
+      return;
+    }
+    if (o.geo === meatGeo) { o.geo = meatGeo2; o.mat = pick(wetMeat); }
+    return baseSpawn(o);
+  };
+}
+function orientDrop(p) {
+  const v = tmpV.set(p.vx, p.vy, p.vz), len = v.length();
+  if (len < 1e-4) return;
+  p.mesh.quaternion.setFromUnitVectors(yAxis, v.multiplyScalar(1 / len));
+  const s = p.size || 1; p.mesh.scale.set(s * 0.7, s * (1 + Math.min(2.2, len * 7)), s * 0.7);
+}
+// blood splats: irregular shapes with droplets instead of plain circles
+const splatTex = canvasTex('bloodsplat', 256, 256, (c, w, h) => {
+  c.clearRect(0, 0, w, h); c.fillStyle = '#fff';
+  const cx = w / 2, cy = h / 2;
+  c.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2, r = 62 + Math.sin(a * 5) * 10 + Math.sin(a * 11) * 6 + rand(-6, 6); c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } c.fill();
+  for (let i = 0; i < 26; i++) { const a = rand(0, 6.28), d = rand(70, 118), r = rand(3, 11) * (1 - (d - 70) / 70); c.beginPath(); c.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, Math.max(1.5, r), 0, 7); c.fill(); }
+  for (let i = 0; i < 6; i++) { const a = rand(0, 6.28); c.save(); c.translate(cx, cy); c.rotate(a); c.beginPath(); c.ellipse(80, 0, 26, 6, 0, 0, 7); c.fill(); c.restore(); }
+});
+decalMat.map = splatTex; decalMat.color.setHex(0x8a1010); decalMat.opacity = 0.9; decalMat.needsUpdate = true;
+{
+  const baseDecal = addDecal;
+  addDecal = function (x, z, r, mat) {
+    const before = decals.length;
+    baseDecal(x, z, r * 1.25, mat);
+    if (decals.length > before || decals.length >= 160) { const m = decals[decals.length - 1]; if (m) m.rotation.z = rand(0, 6.28); }
+  };
+}
+
+// ---------- keep gore, body parts and corpses inside the arena ----------
+function keepGoreInside() {
+  const L = HALF - 0.35;
+  for (const p of particles) {
+    const m = p.mesh;
+    if (p.drop && !p.resting && (p.vx || p.vy || p.vz)) orientDrop(p);
+    if (!p.rest && !p.drop) continue;
+    if (m.position.x > L) { m.position.x = L; p.vx = -Math.abs(p.vx) * 0.35; } else if (m.position.x < -L) { m.position.x = -L; p.vx = Math.abs(p.vx) * 0.35; }
+    if (m.position.z > L) { m.position.z = L; p.vz = -Math.abs(p.vz) * 0.35; } else if (m.position.z < -L) { m.position.z = -L; p.vz = Math.abs(p.vz) * 0.35; }
+  }
+  const D = HALF - 0.9;
+  for (const p of players) {
+    if (p.alive || !p.model) continue;
+    const g = p.model.group;
+    g.position.x = clamp(g.position.x, -D, D); g.position.z = clamp(g.position.z, -D, D);
+    p.x = clamp(p.x, -D, D); p.z = clamp(p.z, -D, D);
+  }
+}
+
+// ---------- beach: real shoreline, sea, dunes and proper palms ----------
+THEMES.beach.tuft = 0xc9b27a; THEMES.beach.outer = 0xe6cf98;
+const frondTex = canvasTex('frond', 256, 64, (c, w, h) => {
+  c.clearRect(0, 0, w, h);
+  c.strokeStyle = '#5d8f2f'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.stroke();
+  for (let x = 6; x < w - 4; x += 7) {
+    const len = (h / 2 - 2) * Math.sin(Math.PI * x / w) + 4;
+    for (const s of [-1, 1]) { c.strokeStyle = pick(['#3f8f2f', '#4ea33a', '#5cb446', '#357d27']); c.lineWidth = 4; c.beginPath(); c.moveTo(x, h / 2); c.quadraticCurveTo(x + 6, h / 2 + s * len * 0.6, x + 12, h / 2 + s * len); c.stroke(); }
+  }
+});
+const frondMat = new THREE.MeshStandardMaterial({ map: frondTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.8 });
+function frondGeo() {
+  const g = new THREE.PlaneGeometry(3.6, 1.0, 10, 1); g.rotateX(-Math.PI / 2); g.translate(1.8, 0, 0);
+  const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setY(i, -0.09 * x * x + 0.25 * x); }
+  g.computeVertexNormals(); return g;
+}
+const FROND_G = frondGeo();
+function palm2(parent, x, z, s) {
+  const t = grp(parent, x, 0, z, rand(0, 6), s);
+  const lean = rand(0.15, 0.35), segs = 9; let px = 0, py = 0;
+  const trunkM = texMat('palmtrunk', barkTex(), { m: { color: 0xc8a878, roughness: 0.95 } });
+  for (let i = 0; i < segs; i++) { const r0 = 0.34 - i * 0.02; const seg = mk(cylG(r0 - 0.02, r0, 0.82, 14), trunkM, px, py + 0.41, 0, t); seg.rotation.z = -lean * (i / segs); mk(torG(r0 + 0.01, 0.05, 14), stdM(0x8d6e4a), px, py + 0.05, 0, t, false).rotation.x = Math.PI / 2; px += Math.sin(lean * (i / segs)) * 0.8; py += 0.78; }
+  for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(FROND_G, frondMat); f.position.set(px, py, 0); f.rotation.set(rand(-0.15, 0.15), i / 9 * 6.28 + rand(-0.2, 0.2), rand(0.05, 0.35)); f.scale.setScalar(rand(0.85, 1.15)); f.castShadow = true; t.add(f); }
+  for (let i = 0; i < 4; i++) mk(sphG(0.2, 14), stdM(0x6d4c2f), px + rand(-0.25, 0.25), py - 0.3, rand(-0.25, 0.25), t, false);
+  return t;
+}
+const seaBumpTex = canvasTex('seabump', 256, 256, (c, w, h) => {
+  const img = c.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const v = 0.5 + 0.18 * Math.sin(x / w * Math.PI * 8 + Math.sin(y / h * Math.PI * 6) * 1.5) + 0.14 * Math.sin(y / h * Math.PI * 10 + x / w * Math.PI * 4) + 0.08 * Math.sin((x + y) / w * Math.PI * 22);
+    const k = (y * w + x) * 4, g = Math.max(0, Math.min(255, v * 255)); img.data[k] = img.data[k + 1] = img.data[k + 2] = g; img.data[k + 3] = 255;
+  }
+  c.putImageData(img, 0, 0);
+});
+seaBumpTex.wrapS = seaBumpTex.wrapT = THREE.RepeatWrapping; seaBumpTex.repeat.set(24, 10);
+{
+  const baseBackdrop = buildBackdrop;
+  buildBackdrop = function (key) {
+    if (key !== 'beach') return baseBackdrop(key);
+    backdropAnim.length = 0;
+    const bd = new THREE.Group(); arenaGroup.add(bd);
+    const q = settings.quality === 'low' || window.__autoLow ? 0.5 : 1, D = HALF, shoreZ = -D - 12;
+    // sand all around the arena, wet sand at the waterline
+    const sandT = floorTex('beach');
+    const sandMap = sandT.map.clone(); sandMap.wrapS = sandMap.wrapT = THREE.RepeatWrapping; sandMap.repeat.set(10, 10); sandMap.needsUpdate = true;
+    const sand = mk(new THREE.PlaneGeometry(260, 200), new THREE.MeshStandardMaterial({ map: sandMap, color: 0xd9c08a, roughness: 1 }), 0, -0.04, shoreZ + 100, bd, false); sand.rotation.x = -Math.PI / 2; sand.receiveShadow = true;
+    const wet = mk(new THREE.PlaneGeometry(260, 6), new THREE.MeshStandardMaterial({ map: sandMap, color: 0x9c8458, roughness: 0.35, metalness: 0.05 }), 0, -0.03, shoreZ + 2.5, bd, false); wet.rotation.x = -Math.PI / 2;
+    // the sea: shallow turquoise fading to deep blue, rippling
+    const seaG = new THREE.PlaneGeometry(520, 260, 1, 24); seaG.rotateX(-Math.PI / 2); seaG.translate(0, 0, -130);
+    const cols = [], cA = new THREE.Color(0x46d3cf), cB = new THREE.Color(0x0b4a86), pa = seaG.attributes.position;
+    for (let i = 0; i < pa.count; i++) { const k = Math.min(1, -pa.getZ(i) / 70); const c = cA.clone().lerp(cB, Math.pow(k, 0.7)); cols.push(c.r, c.g, c.b); }
+    seaG.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    const sea = mk(seaG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0.15, bumpMap: seaBumpTex, bumpScale: 0.6, transparent: true, opacity: 0.96 }), 0, 0.02, shoreZ, bd, false); sea.receiveShadow = false;
+    // foam lines that wash in and out
+    const foamTex = canvasTex('foamline', 512, 64, (c, w, h) => { c.clearRect(0, 0, w, h); for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(255,255,255,${rand(0.3, 0.9)})`; const x = rand(0, w), y = h / 2 + Math.sin(x * 0.05) * 6 + rand(-10, 10) * Math.random(); c.beginPath(); c.arc(x, y, rand(1, 4), 0, 7); c.fill(); } });
+    foamTex.wrapS = THREE.RepeatWrapping; foamTex.repeat.set(12, 1);
+    const foams = [0, 1, 2].map(i => { const f = mk(new THREE.PlaneGeometry(520, 2.2), new THREE.MeshBasicMaterial({ map: foamTex, transparent: true, depthWrite: false, opacity: 0.8 }), 0, 0.05 + i * 0.005, shoreZ - i * 4, bd, false); f.rotation.x = -Math.PI / 2; return f; });
+    const boat = grp(bd, -20, 0, shoreZ - 45); mk(boxG(6, 1.2, 2.2), stdM(0xffffff), 0, 0.6, 0, boat, false); mk(cylG(0.08, 0.08, 6, 6), stdM(0x8d6e63), 0, 3.6, 0, boat, false); const sail = mk(coneG(1.6, 4.6, 3), stdM(0xfff8e1, { side: THREE.DoubleSide }), 0.9, 3.6, 0, boat, false); sail.scale.z = 0.1; mk(boxG(6.2, 0.2, 2.3), stdM(0x1565c0), 0, 0.15, 0, boat, false);
+    for (let i = 0; i < 2; i++) { const isl = grp(bd, -60 + i * 110, 0, shoreZ - 110 - i * 20); const m = mk(sphG(14, 24), stdM(0x3f7f3a), 0, -9, 0, isl, false); m.scale.set(1.4, 0.7, 1); palm2(isl, 0, 0, 2.2).position.y = 1; palm2(isl, 6, 3, 1.8).position.y = 0.6; }
+    backdropAnim.push(t => {
+      seaBumpTex.offset.x = t * 0.000012; seaBumpTex.offset.y = t * 0.00002;
+      foams.forEach((f, i) => { const w = Math.sin(t * 0.0009 + i * 2.1); f.position.z = shoreZ + 1 - i * 3.5 + w * 1.6; f.material.opacity = 0.35 + (w + 1) * 0.25; foamTex.offset.x = t * 0.00002; });
+      boat.position.x = -20 + Math.sin(t * 0.00015) * 40; boat.rotation.z = Math.sin(t * 0.002) * 0.06; boat.position.y = Math.sin(t * 0.0016) * 0.2;
+    });
+    // dunes with beach grass, palms, umbrellas, lifeguard tower, rocks, sandcastles
+    const duneM = new THREE.MeshStandardMaterial({ map: sandMap, color: 0xd9c08a, roughness: 1 });
+    for (let i = 0; i < 16 * q; i++) { const [x, z] = ring(1, 10, 34)[0]; if (z < shoreZ + 4) continue; const d = mk(sphG(rand(4, 8), 24), duneM, x, -2.2, z, bd, false); d.scale.set(1.6, 0.5, 1); d.receiveShadow = true; for (let k = 0; k < 8; k++) { const gx = x + rand(-4, 4), gz = z + rand(-3, 3); for (let b = 0; b < 4; b++) { const bl = mk(coneG(0.04, rand(0.6, 1.1), 4), stdM(pick([0x9fae5a, 0x8a9a48, 0xb8b46e])), gx + rand(-0.2, 0.2), 0.8, gz + rand(-0.2, 0.2), bd, false); bl.rotation.set(rand(-0.4, 0.4), 0, rand(-0.4, 0.4)); } } }
+    ring(26 * q, 4, 18).filter(([x, z]) => z > shoreZ + 3).forEach(([x, z]) => palm2(bd, x, z, rand(0.8, 1.15)));
+    ring(12 * q, 3, 9).filter(([x, z]) => z > shoreZ + 3).forEach(([x, z]) => BD.umbrella(bd, x, z));
+    for (let i = 0; i < 10; i++) { const x = rand(-D - 30, D + 30), r = mk(new THREE.DodecahedronGeometry(rand(0.8, 2.2), 1), M.stone(), x, 0, shoreZ - rand(-1, 4), bd, false); r.scale.y = 0.6; r.rotation.set(rand(0, 3), rand(0, 3), 0); }
+    const lg = grp(bd, D + 7, 0, -D - 4, -Math.PI / 4), lw = M.plank('lifeg', '#eeeeee');
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) mk(boxG(0.18, 3.6, 0.18), lw, sx, 1.8, sz, lg, false);
+    mk(boxG(2.6, 0.2, 2.6), lw, 0, 3.6, 0, lg, false); mk(boxG(2.4, 1.6, 2.4), stdM(0xe53935), 0, 4.5, 0, lg, false); mk(boxG(3, 0.2, 3), stdM(0xffffff), 0, 5.4, 0, lg, false);
+    for (let i = 0; i < 3; i++) mk(boxG(0.8, 0.12, 0.3), lw, 0, 0.6 + i * 1.0, 1.6 + i * 0.2, lg, false);
+    for (let i = 0; i < 6; i++) { const [x, z] = ring(1, 2, 8)[0]; if (z < shoreZ + 3) continue; const sc = grp(bd, x, 0, z, rand(0, 6)), sm = stdM(0xe2c98c, { roughness: 1 }); mk(cylG(0.8, 1, 0.8, 16), sm, 0, 0.4, 0, sc, false); mk(cylG(0.5, 0.6, 0.6, 16), sm, 0, 1.1, 0, sc, false); for (let k = 0; k < 4; k++) mk(boxG(0.3, 0.4, 0.3), sm, Math.cos(k * 1.57) * 0.8, 1, Math.sin(k * 1.57) * 0.8, sc, false); mk(cylG(0.02, 0.02, 0.8, 4), DARK(), 0, 1.8, 0, sc, false); mk(boxG(0.4, 0.25, 0.02), stdM(0xe53935), 0.2, 2.05, 0, sc, false); }
+  };
+}
+
+// ---------- the breaking wave ----------
+function waveGeo(W) {
+  const s = new THREE.Shape();
+  s.moveTo(-7, 0); s.lineTo(-7, 0.18); s.quadraticCurveTo(-3, 0.35, -1.6, 0.9); s.quadraticCurveTo(-0.4, 1.7, 0.2, 2.5);
+  s.quadraticCurveTo(0.9, 2.95, 1.55, 2.45); s.quadraticCurveTo(1.75, 2.0, 1.25, 1.85); s.quadraticCurveTo(0.75, 1.75, 0.6, 1.25);
+  s.quadraticCurveTo(0.55, 0.5, 1.4, 0); s.lineTo(-7, 0);
+  const g = new THREE.ExtrudeGeometry(s, { depth: W, bevelEnabled: false, curveSegments: 18, steps: 1 });
+  g.rotateY(-Math.PI / 2); g.translate(W / 2, 0, 0);
+  const p = g.attributes.position, cols = [], lo = new THREE.Color(0x0c7aa3), mid = new THREE.Color(0x2fb7d6), hi = new THREE.Color(0xbff3ff);
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 2.9; const c = y < 0.5 ? lo.clone().lerp(mid, y * 2) : mid.clone().lerp(hi, (y - 0.5) * 2); cols.push(c.r, c.g, c.b); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals();
+  return g;
+}
+{
+  // the wave starts and ends just outside the walls, whatever the arena size
+  const baseUpdW = updateHazard;
+  updateHazard = function (dt) {
+    if (hz && hz.k === 'beach') {
+      if (hz.ph === 0) { hz.t -= dt; if (hz.t <= 0) { hz.ph = 1; hz.t = 110; hz.z = -(HALF + 6); hz.hit = []; announce('🌊 Big wave!', false); } return; }
+      if (hz.ph === 1) { hz.t -= dt; if (hz.t <= 0) hz.ph = 2; return; }
+      hz.z += 0.3 * dt;
+      for (const p of players) if (p.alive && Math.abs(p.z - (hz.z + 0.3)) < 2.2) { p.kz += 0.05 * dt; if (!hz.hit.includes(p.id)) { hz.hit.push(p.id); damage(p, 8, null, 0, 1, 'wave'); } }
+      for (const n of npcs) if (n.alive && Math.abs(n.z - hz.z) < 2.2) n.vz += 0.05 * dt;
+      if (fball && Math.abs(fball.z - hz.z) < 2) fball.vz += 0.06 * dt;
+      if (hz.z > HALF + 8) { hz.ph = 0; hz.t = rand(700, 1000); }
+      return;
+    }
+    return baseUpdW(dt);
+  };
+  const baseRenderW = renderHazard;
+  renderHazard = function (S, statics, t) {
+    if (!statics || statics.k !== 'beach') return baseRenderW(S, statics, t);
+    if (!hzVis || hzVis.arena !== arenaGroup || hzVis.k !== 'beach4') {
+      const g = new THREE.Group(); arenaGroup.add(g); hzVis = { arena: arenaGroup, k: 'beach4', group: g };
+      const W = ARENA + 2;
+      const wave = new THREE.Group(); g.add(wave); hzVis.wave = wave;
+      mk(waveGeo(W), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.1, transparent: true, opacity: 0.9, side: THREE.DoubleSide }), 0, 0, 0, wave, false);
+      // foam along the crest and at the foot of the wave
+      const n = 90, fg = new THREE.IcosahedronGeometry(0.32, 1), fm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, transparent: true, opacity: 0.92 });
+      const crest = new THREE.InstancedMesh(fg, fm, n), foot = new THREE.InstancedMesh(fg, fm, n), m4 = new THREE.Matrix4();
+      const fd = Array.from({ length: n }, (_, i) => ({ x: -W / 2 + (i + Math.random()) * W / n, ph: rand(0, 6.28), s: rand(0.7, 1.4) }));
+      wave.add(crest); wave.add(foot); hzVis.foam = { crest, foot, fd, m4 };
+      // the sheet of water dragging behind the wave
+      const sheetTex = canvasTex('wavesheet', 64, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(70,190,220,0.85)'); gr.addColorStop(0.35, 'rgba(90,200,225,0.55)'); gr.addColorStop(1, 'rgba(120,210,230,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { c.fillStyle = `rgba(255,255,255,${rand(0.15, 0.5)})`; c.fillRect(rand(0, w), rand(0, h * 0.6), rand(2, 8), 2); } });
+      const sheet = mk(new THREE.PlaneGeometry(W, 16), new THREE.MeshStandardMaterial({ map: sheetTex, transparent: true, depthWrite: false, roughness: 0.1, metalness: 0.1 }), 0, 0.07, -8.5, wave, false); sheet.rotation.x = -Math.PI / 2;
+      // wet sand left behind, drying off after the wave passes
+      const wetM = new THREE.MeshBasicMaterial({ color: 0x5a4220, transparent: true, opacity: 0, depthWrite: false });
+      const wetP = mk(new THREE.PlaneGeometry(ARENA, 1), wetM, 0, 0.018, 0, g, false); wetP.rotation.x = -Math.PI / 2; hzVis.wet = wetP; hzVis.wetA = 0; hzVis.wetEnd = -HALF;
+      const warn = mk(new THREE.PlaneGeometry(ARENA, 3), basicM(0x29b6f6, { transparent: true, opacity: 0.3, depthWrite: false }), 0, 0.06, -HALF + 1.5, g, false); warn.rotation.x = -Math.PI / 2; hzVis.warn = warn;
+    }
+    const st = S || {}, ph = st.ph | 0, z = Number.isFinite(+st.z) ? +st.z : -(HALF + 6);
+    hzVis.group.visible = true;
+    const wave = hzVis.wave;
+    // during the warning the wave swells up just behind the top wall
+    if (ph === 1) { wave.visible = true; wave.position.z = -HALF - 4; const k = 1 - ((+st.t || 0) / 110); wave.scale.set(1, 0.3 + k * 0.7, 1); }
+    else if (ph === 2) { wave.visible = true; wave.position.z = z; wave.scale.set(1, 1 + Math.sin(t * 0.004) * 0.05, 1); }
+    else wave.visible = false;
+    hzVis.warn.visible = ph === 1; hzVis.warn.material.opacity = 0.15 + Math.abs(Math.sin(t * 0.012)) * 0.25;
+    if (wave.visible) {
+      const { crest, foot, fd, m4 } = hzVis.foam, q = new THREE.Quaternion(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
+      fd.forEach((d, i) => {
+        const w = Math.sin(t * 0.008 + d.ph);
+        pv.set(d.x, 2.55 + w * 0.12, 1.0 + Math.sin(t * 0.006 + d.ph) * 0.2); sv.setScalar(d.s * (1 + w * 0.15)); m4.compose(pv, q, sv); crest.setMatrixAt(i, m4);
+        pv.set(d.x, 0.15, 1.35 + w * 0.15); sv.set(d.s * 1.3, d.s * 0.5, d.s); m4.compose(pv, q, sv); foot.setMatrixAt(i, m4);
+      });
+      crest.instanceMatrix.needsUpdate = true; foot.instanceMatrix.needsUpdate = true;
+      if (ph === 2 && Math.random() < 0.6) for (let k = 0; k < 2; k++) addSprite({ x: rand(-HALF, HALF), y: 2.6, z: z + 1.2, vx: rand(-0.02, 0.02), vy: rand(0.03, 0.07), vz: rand(0.04, 0.1), grav: 0.004, color: 0xe8fbff, size: rand(0.4, 0.8), grow: 0.01, life: 30, opacity: 0.75 });
+    }
+    // wet sand: grows behind the wave, then dries
+    if (ph === 2) { hzVis.wetA = 0.32; hzVis.wetEnd = Math.min(HALF, z); }
+    else if (hzVis.wetA > 0) hzVis.wetA = Math.max(0, hzVis.wetA - 0.0012);
+    const len = Math.max(0.01, hzVis.wetEnd + HALF);
+    hzVis.wet.visible = hzVis.wetA > 0.005; hzVis.wet.scale.y = len; hzVis.wet.position.z = -HALF + len / 2; hzVis.wet.material.opacity = hzVis.wetA;
+  };
+}
+
+{
+  const baseExtras = extrasFrame;
+  extrasFrame = function (dt, t) { baseExtras(dt, t); keepGoreInside(); };
+}
+function wireVoice() {
+  fillVoiceList();
+  $('setVoice').addEventListener('change', e => { settings.voice = e.target.value || null; saveSettings(); casterVoice = null; pickCasterVoice(); fillVoiceList(); casterSpeak(pick(['Paws at the ready!', 'Who is a good boy?', 'What a fetch!'])); });
+  $('testVoice').addEventListener('click', () => { ensureAudio(); casterSpeak('Welcome to Bark Arena! And that is a TRIPLE TREAT for the Corgi!'); });
+}
 
 wireExtras();
 // Keep the host's game running if its tab is in the background

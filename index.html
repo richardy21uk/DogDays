@@ -7749,13 +7749,13 @@ const SEG = { c0: -5, zc: 11, hipY: 20, kneeY: 10, footY: 5, neckY: 60, shoulder
 // --- breed recipes ---------------------------------------------------
 // coat: [dark fur, light fur]; eye: iris colour; snout: muzzle length; snoutW: muzzle width; ears: 'prick' | 'big' | 'small' | 'floppy' | 'long' | 'button' | 'rose'
 const BREED = {
-  Corgi:     { coat: ['#d9822b', '#fbf1e2'], cap: true, eye: '#4a2c14', leg: 0.55, body: [1.08, 0.95, 1.3], head: 1.02, snout: 0.9, snoutW: 1.0, ears: 'big', tail: 'stub', scale: 0.95 },
-  Shiba:     { coat: ['#cc6428', '#fbeedd'], cap: true, eye: '#3e2410', leg: 0.9, body: [0.98, 1.0, 1.0], head: 1.0, snout: 0.82, snoutW: 1.0, ears: 'small', tail: 'curl', scale: 0.98 },
-  Pug:       { coat: ['#e2cda6', '#efe0c2'], earCol: '#2a2320', eye: '#24160c', leg: 0.6, body: [1.18, 0.92, 0.95], head: 1.12, snout: 0.22, snoutW: 1.15, ears: 'button', tail: 'pigcurl', mask: '#2a2320', scale: 0.88 },
+  Corgi:     { coat: ['#d9822b', '#fbf1e2'], cap: true, armCoat: true, eye: '#4a2c14', leg: 0.46, limbW: 1.1, body: [1.12, 0.95, 1.15], head: 1.02, snout: 0.9, snoutW: 1.0, ears: 'big', tail: 'stub', scale: 0.95 },
+  Shiba:     { coat: ['#cc6428', '#fbeedd'], cap: true, armCoat: true, brows: true, eye: '#3e2410', leg: 0.9, body: [0.98, 1.0, 1.0], head: 1.0, snout: 0.82, snoutW: 1.0, ears: 'small', tail: 'curl', scale: 0.98 },
+  Pug:       { coat: ['#e2cda6', '#efe0c2'], earCol: '#2a2320', eye: '#24160c', leg: 0.58, limbW: 1.3, body: [1.4, 0.9, 1.1], head: 1.12, eyeMask: true, snout: 0.22, snoutW: 1.15, ears: 'button', tail: 'pigcurl', mask: '#2a2320', scale: 0.88 },
   Golden:    { coat: ['#d49a42', '#ebc47c'], earCol: '#c98a3a', eye: '#3e2410', leg: 1.05, body: [1.1, 1.05, 1.15], head: 1.0, snout: 1.05, snoutW: 1.05, ears: 'floppy', tail: 'feather', scale: 1.1 },
-  Dachshund: { coat: ['#2a1c17', '#c98546'], earCol: '#2a1c17', eye: '#2e1a0e', leg: 0.42, body: [0.94, 0.92, 1.7], head: 0.98, snout: 1.3, snoutW: 0.85, ears: 'long', tail: 'thin', scale: 0.92 },
-  Husky:     { coat: ['#33363d', '#f2f2f0'], eye: '#7a6a5c', leg: 1.0, body: [1.05, 1.02, 1.05], head: 1.0, snout: 1.0, snoutW: 1.0, ears: 'prick', tail: 'husky', scale: 1.08 },
-  Bulldog:   { coat: ['#d39c5c', '#f4efe8'], cap: true, earCol: '#b9824a', eye: '#24160c', leg: 0.55, body: [1.35, 0.9, 1.05], head: 1.15, snout: 0.28, snoutW: 1.45, ears: 'rose', tail: 'stub', jowls: true, scale: 0.98 },
+  Dachshund: { coat: ['#2a1c17', '#c98546'], armCoat: true, brows: true, earCol: '#2a1c17', eye: '#2e1a0e', leg: 0.42, body: [0.98, 0.96, 1.2], head: 0.98, snout: 1.3, snoutW: 0.85, ears: 'long', tail: 'thin', scale: 0.92 },
+  Husky:     { coat: ['#33363d', '#f2f2f0'], armCoat: true, eye: '#7a6a5c', leg: 1.0, body: [1.05, 1.02, 1.05], head: 1.0, snout: 1.0, snoutW: 1.0, ears: 'prick', tail: 'husky', scale: 1.08 },
+  Bulldog:   { coat: ['#d39c5c', '#f4efe8'], cap: true, armCoat: true, earCol: '#b9824a', eye: '#24160c', leg: 0.52, limbW: 1.38, body: [1.55, 0.88, 1.12], head: 1.15, headW: 1.18, snout: 0.28, snoutW: 1.45, ears: 'rose', tail: 'stub', jowls: true, scale: 0.98 },
   Poodle:    { coat: ['#ece6de', '#f8f5f0'], earCol: '#f1ece5', eye: '#2a1810', leg: 1.2, body: [0.84, 1.05, 0.95], head: 0.95, snout: 1.15, snoutW: 0.78, ears: 'long', tail: 'pom', poms: true, scale: 1.0 },
 };
 
@@ -7770,6 +7770,8 @@ function dmDecode(j) {
 
 // cut triangles into parts by where their centre sits on the husky
 function dmSegment(G) {
+  // the inside of an arm faces the body; the side of the chest faces outwards
+  const innerFacing = (t, dx) => { const P = G.pos, o = t * 9; const ux = P[o + 3] - P[o], uy = P[o + 4] - P[o + 1], uz = P[o + 5] - P[o + 2], vx = P[o + 6] - P[o], vy = P[o + 7] - P[o + 1], vz = P[o + 8] - P[o + 2]; const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1; return (nx / l) * Math.sign(dx) < -0.35; };
   const S = SEG, parts = { head: [], torso: [], tail: [], legL: [], legR: [], shinL: [], shinR: [], armL: [], armR: [], foreL: [], foreR: [] };
   for (let t = 0; t < G.n / 3; t++) {
     let cx = 0, cy = 0, cz = 0;
@@ -7780,7 +7782,7 @@ function dmSegment(G) {
     if (cz < S.tailZ && cy < 52 && cy > 16) p = 'tail';
     else if (cy > S.neckY) p = 'head';
     else if (cy < S.hipY) p = (cy < S.kneeY ? 'shin' : 'leg') + side;
-    else if (cy < S.shoulderY && Math.abs(dx) > S.armX) p = (cy < S.elbowY ? 'fore' : 'arm') + side;
+    else if (cy < S.shoulderY && (Math.abs(dx) > S.armX || (Math.abs(dx) > 6.5 && cy > 22 && cz >= 14 && innerFacing(t, dx))) && !(dx > 0 && cy < S.elbowY && (cz < 14 || (cy < 30 && cz < 19)))) p = (cy < S.elbowY ? 'fore' : 'arm') + side;
     else p = 'torso';
     parts[p].push(t);
   }
@@ -7809,7 +7811,8 @@ function dmCoatTexture(breed) {
     for (let i = 0; i < s0.length; i += 4) if (Math.max(s0[i], s0[i + 1], s0[i + 2]) < 8) s0[i + 3] = 0;   // UV padding → transparent so it can't bleed in
     const tc = document.createElement('canvas'); tc.width = W; tc.height = H; tc.getContext('2d').putImageData(src0, 0, 0);
     const bc = document.createElement('canvas'); bc.width = W; bc.height = H; const bg = bc.getContext('2d'); bg.filter = 'blur(' + Math.round(W / 170) + 'px)'; bg.drawImage(tc, 0, 0); const bl = bg.getImageData(0, 0, W, H).data;
-    const mask = B.mask ? dmMaskCanvas(W, H, q => q[2] > SEG.snoutZ - 1 && q[1] < 73) : null, cap = B.cap ? dmMaskCanvas(W, H, q => q[1] > 79 && Math.abs(q[0] - SEG.c0) > 3.2 && q[2] > 4) : null, nose = DM.noseMask || (DM.noseMask = dmMaskCanvas(W, H, q => q[2] > 35.5 && q[1] > 70.5 && q[1] < 80 && Math.abs(q[0] + 4.6) < 6.5)), face = DM.faceMask || (DM.faceMask = dmMaskCanvas(W, H, q => (q[2] > 33 && q[1] > 65 && q[1] < 79) || (q[2] > 22 && q[1] < 73)));
+    const eyeD = q => Math.hypot(Math.abs(q[0] + 6) - 5.5, q[1] - 80, Math.max(0, 25 - q[2]) * 0.6);
+    const mask = B.mask ? dmMaskCanvas(W, H, q => (q[2] > SEG.snoutZ - 1 && q[1] < 73) || (B.eyeMask && eyeD(q) < 3.5 && q[2] > 18)) : null, arm = B.armCoat ? (DM.armMask || (DM.armMask = dmMaskCanvas(W, H, (q, pn) => { if (pn[0] === 'a') return true; const e = DM.seg.piv['el' + pn.slice(-1)], f = DM.pawEnd[pn.slice(-1)]; return Math.hypot(q[0] - e[0], q[1] - e[1], q[2] - e[2]) < 0.62 * f; }, ['armL', 'armR', 'foreL', 'foreR']))) : null, brow = B.brows ? (DM.browMask || (DM.browMask = dmMaskCanvas(W, H, q => Math.hypot(Math.abs(q[0] + 6) - 4.2, q[1] - 85) < 1.7 && q[2] > 16))) : null, cap = B.cap ? dmMaskCanvas(W, H, q => q[1] > 79 && Math.abs(q[0] - SEG.c0) > 3.2 && q[2] > 4) : null, earIn = DM.earMask || (DM.earMask = dmMaskCanvas(W, H, q => q[1] > 84)), nose = DM.noseMask || (DM.noseMask = dmMaskCanvas(W, H, q => q[2] > 35.5 && q[1] > 70.5 && q[1] < 80 && Math.abs(q[0] + 4.6) < 6.5)), face = DM.faceMask || (DM.faceMask = dmMaskCanvas(W, H, q => (q[2] > 33 && q[1] > 65 && q[1] < 79) || (q[2] > 22 && q[1] < 73)));
     const d = g.getImageData(0, 0, W, H), a = d.data;
     const hx = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
     const D = hx(B.coat[0]), L = hx(B.coat[1]), E = hx(B.eye || '#3e2410'), M = hx(B.mask || '#000000');
@@ -7817,32 +7820,42 @@ function dmCoatTexture(breed) {
       const r = a[i], gg = a[i + 1], b = a[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), v = mx / 255, sat = mx ? (mx - mn) / mx : 0;
       const pad = s0[i + 3] === 0, bLum = bl[i + 3] > 8 ? (0.3 * bl[i] + 0.59 * bl[i + 1] + 0.11 * bl[i + 2]) / 255 : 0.6;
       const lum = pad ? bLum : (0.3 * r + 0.59 * gg + 0.11 * b) / 255;
-      if (!pad && (nose[i] > 128 || (face[i] > 128 && v < 0.42))) { const k = Math.min(1, v * 1.4); a[i] = 26 * k + 8; a[i + 1] = 22 * k + 7; a[i + 2] = 22 * k + 7; continue; }                 // nose, lips, pupils (solid dark blobs, not fur strokes)
+      if (!pad && ((nose[i] > 128 && B.snout >= 0.5) || (face[i] > 128 && v < (B.snout < 0.5 && !B.mask ? 0.12 : 0.3)))) { const k = Math.min(1, v * 1.4); a[i] = 26 * k + 8; a[i + 1] = 22 * k + 7; a[i + 2] = 22 * k + 7; continue; }                 // nose, lips, pupils (solid dark blobs, not fur strokes)
       if (pad) { /* fill padding with coat colour */ } else
-      if (r > b + 25 && r > gg + 15 && sat > 0.25) continue;         // tongue, inner ears
+      if (!pad && (face[i] > 128 || earIn[i] > 128) && r > 110 && r > b + 25 && r > gg + 15 && b >= gg * 0.8 && sat > 0.25) continue;         // tongue, inner ears
       if (false) {          // husky blue iris → breed eye colour
         const k = 0.55 + 0.6 * lum; a[i] = E[0] * k; a[i + 1] = E[1] * k; a[i + 2] = E[2] * k; continue;
       }
       const t = Math.min(1, Math.max(0, (bLum - 0.5) / 0.12)), s = t * t * (3 - 2 * t);
-      const shade = Math.min(1.12, Math.max(0.8, 0.97 + (lum - bLum) * 0.5));
+      const shade = Math.min(1.1, Math.max(0.93, 0.98 + (lum - bLum) * 0.35));
       let R = D[0] + (L[0] - D[0]) * s, Gc = D[1] + (L[1] - D[1]) * s, Bc = D[2] + (L[2] - D[2]) * s;
+      if (arm) { const a2 = arm[i] / 255; R += (D[0] - R) * a2; Gc += (D[1] - Gc) * a2; Bc += (D[2] - Bc) * a2; }
       if (cap) { const c2 = cap[i] / 255; R += (D[0] - R) * c2; Gc += (D[1] - Gc) * c2; Bc += (D[2] - Bc) * c2; }
+      if (brow) { const b2 = brow[i] / 255; R += (L[0] - R) * b2; Gc += (L[1] - Gc) * b2; Bc += (L[2] - Bc) * b2; }
       if (mask) { const mk2 = mask[i] / 255; R += (M[0] - R) * mk2; Gc += (M[1] - Gc) * mk2; Bc += (M[2] - Bc) * mk2; }
       a[i] = Math.min(255, R * shade); a[i + 1] = Math.min(255, Gc * shade); a[i + 2] = Math.min(255, Bc * shade);
     }
+    // grow each UV island outward over the padding so seams can't pick up the colour of a neighbouring island
+    { const N = W * H, fill = new Uint8Array(N); for (let p = 0; p < N; p++) fill[p] = s0[p * 4 + 3] ? 1 : 0;
+      for (let pass = 0; pass < 10; pass++) { const add = [];
+        for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const p = y * W + x; if (fill[p]) continue; let r = 0, g2 = 0, b2 = 0, n = 0;
+          for (const q of [p - 1, p + 1, p - W, p + W]) if (fill[q]) { r += a[q * 4]; g2 += a[q * 4 + 1]; b2 += a[q * 4 + 2]; n++; }
+          if (n) add.push(p, r / n, g2 / n, b2 / n); }
+        for (let k = 0; k < add.length; k += 4) { const p = add[k]; a[p * 4] = add[k + 1]; a[p * 4 + 1] = add[k + 2]; a[p * 4 + 2] = add[k + 3]; fill[p] = 1; }
+        if (!add.length) break; } }
     g.putImageData(d, 0, 0);
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = true;
   DM.tex[breed] = t; return t;
 }
 
-function dmMaskCanvas(W, H, pred = q => q[2] > SEG.snoutZ - 1 && q[1] < 80) {
+function dmMaskCanvas(W, H, pred = q => q[2] > SEG.snoutZ - 1 && q[1] < 80, partNames = ['head']) {
   const G = DM.geo, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   g.fillStyle = '#fff'; g.filter = 'blur(' + Math.round(W / 256) + 'px)';
   const B = BREED.Husky;
-  for (const t of DM.seg.parts.head) {
+  for (const pn of partNames) for (const t of DM.seg.parts[pn]) {
     let hit = 0;
-    for (let k = 0; k < 3; k++) { const i = t * 3 + k, q = dmShape(G.pos[i * 3], G.pos[i * 3 + 1], G.pos[i * 3 + 2], 'head', B); if (pred(q)) hit++; }
+    for (let k = 0; k < 3; k++) { const i = t * 3 + k, q = pn === 'head' ? dmShape(G.pos[i * 3], G.pos[i * 3 + 1], G.pos[i * 3 + 2], 'head', B) : [G.pos[i * 3], G.pos[i * 3 + 1], G.pos[i * 3 + 2]]; if (pred(q, pn)) hit++; }
     if (hit < 2) continue;
     g.beginPath();
     for (let k = 0; k < 3; k++) { const i = t * 3 + k, u = G.uv[i * 2] * W, v = (1 - G.uv[i * 2 + 1]) * H; k ? g.lineTo(u, v) : g.moveTo(u, v); }
@@ -7892,6 +7905,7 @@ function dmPartMesh(G, tris, part, B, pivot, mat, vcol) {
   if (C) g.setAttribute('color', new THREE.BufferAttribute(C, 3));
   if (part === 'head' || part === 'torso') g.computeVertexNormals();
   const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true;
+  if (B.limbW && /^(leg|shin|arm|fore)$/.test(part)) m.scale.set(B.limbW, 1, B.limbW);
   return m;
 }
 function dmShapePoint(p, part, B) { return dmShape(p[0], p[1], p[2], part, B); }
@@ -7912,13 +7926,13 @@ function buildDogFromMesh(cfg, collarColor) {
   // torso: pivot at the hips
   const torso = new THREE.Group(); torso.position.y = hipY; g.add(torso);
   const hipP = [S.c0, S.hipY, PV.hip[2]];
-  torso.add(dmPartMesh(G, SGm.parts.torso, 'torso', B, hipP, furM));
+  const torsoM = furM.clone(); torsoM.side = THREE.DoubleSide; torso.add(dmPartMesh(G, SGm.parts.torso, 'torso', B, hipP, torsoM));
   // neck filler + collar
   const neckPos = [(nk[0] - S.c0) * K, (nk[1] - S.hipY) * K, (nk[2] - PV.hip[2]) * K];
   const collar = new THREE.Mesh(torG(0.36 * B.body[0], 0.06, 40), stdM(collarColor, { roughness: 0.35, metalness: 0.2 }), neckPos[0], neckPos[1] - 0.12, neckPos[2], torso); collar.rotation.x = Math.PI / 2;
 
   // head: pivot at the neck
-  const head = new THREE.Group(); head.position.set(neckPos[0], hipY + neckPos[1], neckPos[2]); head.scale.setScalar(B.head); g.add(head);
+  const head = new THREE.Group(); head.position.set(neckPos[0], hipY + neckPos[1], neckPos[2]); head.scale.setScalar(B.head); head.scale.x *= B.headW || 1; g.add(head);
   head.add(dmPartMesh(G, SGm.parts.head, 'head', B, PV.neck, headM, headCol));
   // legs: hip pivot → knee pivot
   const legs = ['L', 'R'].map(s => {
@@ -7958,14 +7972,14 @@ function buildDogFromMesh(cfg, collarColor) {
     for (const sx of [-1, 1]) {
       const ey = 80, ex = -6 + sx * 5.5 * (1 + (B.snoutW - 1) * 0.3); let ez = 18;
       for (const q of hv) if (Math.abs(q[0] - ex) < 1.6 && Math.abs(q[1] - ey) < 1.6 && q[2] > ez) ez = q[2];
-      eyeSurfZ = ez; const r = 2.8, e = mk(sphG(r * K, 24), eyeM, (ex - PV.neck[0]) * K, (ey - PV.neck[1]) * K, (ez - r * 0.55 - PV.neck[2]) * K, head, false);
+      eyeSurfZ = ez; const r = 2.8, e = mk(sphG(r * K, 24), eyeM, (ex - PV.neck[0]) * K, (ey - PV.neck[1]) * K, (ez - r * 0.45 - PV.neck[2]) * K, head, false);
       e.scale.set(1, 1.1, 0.7); eyes.push(e);
       mk(sphG(r * 0.32 * K, 10), glintM, (ex + 0.8 - PV.neck[0]) * K, (ey + 1 - PV.neck[1]) * K, (ez + r * 0.18 - PV.neck[2]) * K, head, false);
     }
   }
   { // glossy button nose on the muzzle tip
     const nx = -4.6; let best = null; for (const q of hv) if (Math.abs(q[0] - nx) < 2.5 && q[1] > 72 && q[1] < 79 && (!best || q[2] > best[2])) best = q;
-    if (best) { const n = mk(sphG(2.8 * K * Math.max(0.85, B.snoutW), 28), new THREE.MeshPhysicalMaterial({ color: 0x1b1716, roughness: 0.3, clearcoat: 0.8 }), (best[0] - PV.neck[0]) * K, (best[1] - PV.neck[1]) * K, (best[2] - 1.4 - PV.neck[2]) * K, head, false); n.scale.set(1.3, 0.88, 0.8); }
+    if (best) { const n = mk(sphG(2.3 * K * Math.min(1.12, Math.max(0.9, B.snoutW)), 28), new THREE.MeshPhysicalMaterial({ color: 0x1b1716, roughness: 0.3, clearcoat: 0.8 }), (best[0] - PV.neck[0]) * K, (best[1] - PV.neck[1]) * K, (best[2] - 1.4 - PV.neck[2]) * K, head, false); n.scale.set(1.3, 0.88, 0.8); }
   }
   const parts = { legs, arms, torso, head, tail, ears, eyes: [], brows: [], mouth: new THREE.Group(), cos: new THREE.Group() };
   head.add(parts.mouth); head.add(parts.cos);
@@ -7981,7 +7995,7 @@ function buildDogFromMesh(cfg, collarColor) {
   // wardrobe anchors in this head's own space
   const top = (S.earY - 2 - S.neckY) * K, eyeY = (80 - S.neckY) * K, eyeZ = (eyeSurfZ + 0.6 - PV.neck[2]) * K;
   const armLen = Math.hypot(...['x', 'y', 'z'].map((a, i) => (PV.elL[i] - PV.shL[i]))) * K + 0.55;
-  return { group: g, parts, mats: [furM, furM], ring, ptr, hipY, armLen, baseScale: base, blinkT: 99999, breed: name, meshDog: true,
+  return { group: g, parts, mats: [furM, torsoM], ring, ptr, hipY, armLen, baseScale: base, blinkT: 99999, breed: name, meshDog: true,
     headY: neckPos[1], hatY: top, eyeY, eyeZ, faceS: 0.72, holdZ: Math.max(0.5, 0.5 * B.body[2]) };
 }
 function dmTail(tail, B, G, SGm, PV, furM, K, coat) {
@@ -8016,7 +8030,7 @@ function dmEars(head, B, PV, K, furM, coat, maskCol) {
     let e;
     if (B.ears === 'floppy') { e = mk(sphG(0.22, 28), earMat, sx * 0.06, -0.3, 0.02, root); e.scale.set(0.55, 1.25, 0.3); root.rotation.z = sx * 0.25; }
     else if (B.ears === 'long') { e = mk(sphG(0.24, 28), earMat, sx * 0.05, -0.45, 0.04, root); e.scale.set(0.55, 1.75, 0.3); root.rotation.z = sx * 0.12; }
-    else if (B.ears === 'button') { root.position.x = -0.03 + sx * 0.37; root.position.y = (83 - S.neckY) * K; e = mk(sphG(0.19, 24), earMat, sx * 0.1, -0.12, 0.05, root); e.scale.set(0.8, 0.85, 0.28); root.rotation.set(-0.35, 0, sx * 1.15); }
+    else if (B.ears === 'button') { root.position.x = -0.03 + sx * 0.36; root.position.y = (80 - S.neckY) * K; e = mk(sphG(0.2, 24), earMat, sx * 0.05, -0.1, 0.06, root); e.scale.set(0.9, 0.75, 0.22); root.rotation.set(-1.0, 0, sx * 0.55); }
     else if (B.ears === 'rose') { e = mk(sphG(0.16, 24), earMat, sx * 0.05, 0.02, 0, root); e.scale.set(0.9, 0.6, 0.35); root.rotation.set(0.5, 0, sx * 0.9); }
     ears.push(root);
   }
@@ -8036,7 +8050,8 @@ async function loadDogMesh(base = '') {
     fetch(base + 'assets/dog_geo.json').then(r => r.json()),
     new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = rej; im.src = base + 'assets/dog_albedo.jpg'; }),
   ]);
-  DM.geo = dmDecode(j); DM.img = img; DM.seg = dmSegment(DM.geo); DM.ready = true;
+  DM.geo = dmDecode(j); DM.img = img; DM.seg = dmSegment(DM.geo);
+  DM.pawEnd = {}; for (const sd of ['L', 'R']) { const e = DM.seg.piv['el' + sd], G = DM.geo; let mx = 0; for (const t of DM.seg.parts['fore' + sd]) for (let k = 0; k < 3; k++) { const i = (t * 3 + k) * 3; mx = Math.max(mx, Math.hypot(G.pos[i] - e[0], G.pos[i + 1] - e[1], G.pos[i + 2] - e[2])); } DM.pawEnd[sd] = mx; } DM.ready = true;
   return DM;
 }
 

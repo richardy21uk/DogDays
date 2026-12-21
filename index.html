@@ -7901,14 +7901,15 @@ function dmPartMesh(G, tris, part, B, pivot, mat, vcol) {
       P[d * 3] = (x - pivot[0]) * K; P[d * 3 + 1] = (y - pivot[1]) * K; P[d * 3 + 2] = (z - pivot[2]) * K;
       U[d * 2] = G.uv[s * 2]; U[d * 2 + 1] = G.uv[s * 2 + 1];
       N[d * 3] = G.nrm[s * 3]; N[d * 3 + 1] = G.nrm[s * 3 + 1]; N[d * 3 + 2] = G.nrm[s * 3 + 2];
-      if (C) { const c = vcol(G.pos[s * 3], G.pos[s * 3 + 1], G.pos[s * 3 + 2]); C[d * 3] = c[0]; C[d * 3 + 1] = c[1]; C[d * 3 + 2] = c[2]; }
+      if (C) { const c = vcol(G.pos[s * 3], G.pos[s * 3 + 1], G.pos[s * 3 + 2], s); C[d * 3] = c[0]; C[d * 3 + 1] = c[1]; C[d * 3 + 2] = c[2]; }
     }
   });
-  let PP = P, UU = U, NN = N, nn = n;
-  if (part === 'head' || part === 'torso') ({ P: PP, U: UU, N: NN, n: nn } = dmRefine(P, U, n, part === 'head' ? (SEG.c0 - pivot[0]) * K : 0));
+  let MF = null; if (part === 'head') { MF = new Uint8Array(n); tris.forEach((t, i) => { for (let k = 0; k < 3; k++) { const s2 = t * 3 + k, q = dmShape(G.pos[s2 * 3], G.pos[s2 * 3 + 1], G.pos[s2 * 3 + 2], 'head', BREED.Husky); MF[i * 3 + k] = q[2] > 20 && q[1] < 74.5 ? 1 : 0; } }); }
+  let PP = P, UU = U, NN = N, nn = n, CC = C;
+  if (part === 'head' || part === 'torso') ({ P: PP, U: UU, N: NN, n: nn, C: CC } = dmRefine(P, U, n, part === 'head' ? (SEG.c0 - pivot[0]) * K : 0, C, part === 'head' ? 0.026 : 0.05, part === 'head' ? MF : null));
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(PP, 3)); g.setAttribute('uv', new THREE.BufferAttribute(UU, 2)); g.setAttribute('normal', new THREE.BufferAttribute(NN, 3));
-  if (C) g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  if (CC) g.setAttribute('color', new THREE.BufferAttribute(CC, 3));
   { const P = PP, n = nn; g.computeVertexNormals(); const nA = g.attributes.normal.array, acc = new Map(), key = i => Math.round(P[i * 3] * 2e4) + ',' + Math.round(P[i * 3 + 1] * 2e4) + ',' + Math.round(P[i * 3 + 2] * 2e4);
     for (let i = 0; i < n; i++) { const k = key(i); let a = acc.get(k); if (!a) acc.set(k, a = [0, 0, 0]); a[0] += nA[i * 3]; a[1] += nA[i * 3 + 1]; a[2] += nA[i * 3 + 2]; }
     for (let i = 0; i < n; i++) { const a = acc.get(key(i)), l = Math.hypot(a[0], a[1], a[2]); if (l > 1e-4) { nA[i * 3] = a[0] / l; nA[i * 3 + 1] = a[1] / l; nA[i * 3 + 2] = a[2] / l; } else if (!(Math.hypot(nA[i * 3], nA[i * 3 + 1], nA[i * 3 + 2]) > 1e-4)) { nA[i * 3] = 0; nA[i * 3 + 1] = 1; nA[i * 3 + 2] = 0; } }
@@ -7919,9 +7920,10 @@ function dmPartMesh(G, tris, part, B, pivot, mat, vcol) {
   return m;
 }
 // mirror-average across the centre line, soften the surface (Taubin, so it doesn't shrink), then close every opening
-function dmRefine(P, U, n, mx) {
-  const idx = new Int32Array(n), map = new Map(), Q = [], UVq = [];
-  for (let i = 0; i < n; i++) { const k = Math.round(P[i * 3] * 1e5) + ',' + Math.round(P[i * 3 + 1] * 1e5) + ',' + Math.round(P[i * 3 + 2] * 1e5); let u = map.get(k); if (u === undefined) { u = Q.length / 3; map.set(k, u); Q.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); UVq.push(U[i * 2], U[i * 2 + 1]); } idx[i] = u; }
+function dmRefine(P, U, n, mx, C, cs = 0.045, F = null) {
+  const idx = new Int32Array(n), Fq = [], map = new Map(), Q = [], UVq = [], Cq = [], Cn = [];
+  for (let i = 0; i < n; i++) { const k = Math.round(P[i * 3] * 1e5) + ',' + Math.round(P[i * 3 + 1] * 1e5) + ',' + Math.round(P[i * 3 + 2] * 1e5); let u = map.get(k); if (u === undefined) { u = Q.length / 3; map.set(k, u); Q.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); UVq.push(U[i * 2], U[i * 2 + 1]); Cq.push(0, 0, 0); Cn.push(0); Fq.push(0); } idx[i] = u; if (F && F[i]) Fq[u] = 1; if (C) { Cq[u * 3] += C[i * 3]; Cq[u * 3 + 1] += C[i * 3 + 1]; Cq[u * 3 + 2] += C[i * 3 + 2]; Cn[u]++; } }
+  for (let u = 0; u < Cn.length; u++) if (Cn[u]) { Cq[u * 3] /= Cn[u]; Cq[u * 3 + 1] /= Cn[u]; Cq[u * 3 + 2] /= Cn[u]; }
   const m = Q.length / 3, h = 0.04, grid = new Map(), cell = (x, y, z) => Math.floor(x / h) + ',' + Math.floor(y / h) + ',' + Math.floor(z / h);
   for (let u = 0; u < m; u++) { const c = cell(Q[u * 3], Q[u * 3 + 1], Q[u * 3 + 2]); (grid.get(c) || grid.set(c, []).get(c)).push(u); }
   const S2 = Q.slice();
@@ -7943,21 +7945,54 @@ function dmRefine(P, U, n, mx) {
       T[u * 3] = S2[u * 3] + lam * (x / k - S2[u * 3]); T[u * 3 + 1] = S2[u * 3 + 1] + lam * (y / k - S2[u * 3 + 1]); T[u * 3 + 2] = S2[u * 3 + 2] + lam * (z / k - S2[u * 3 + 2]); }
     for (let i = 0; i < T.length; i++) S2[i] = T[i];
   }
-  const outP = [], outU = [];
-  for (let i = 0; i < n; i++) { const u = idx[i]; outP.push(S2[u * 3], S2[u * 3 + 1], S2[u * 3 + 2]); outU.push(U[i * 2], U[i * 2 + 1]); }
-  // fill each opening with a fan around its centre, facing outwards
+  for (let it = 0; it < 30 && F; it++) { const T = S2.slice();
+    for (let u = 0; u < m; u++) { if (!Fq[u] || !nb[u].size) continue; let x = 0, y = 0, z = 0; for (const w of nb[u]) { x += S2[w * 3]; y += S2[w * 3 + 1]; z += S2[w * 3 + 2]; } const k = nb[u].size;
+      T[u * 3] += 0.6 * (x / k - S2[u * 3]); T[u * 3 + 1] += 0.6 * (y / k - S2[u * 3 + 1]); T[u * 3 + 2] += 0.6 * (z / k - S2[u * 3 + 2]); }
+    for (let i = 0; i < T.length; i++) S2[i] = T[i]; }
+  // triangles in shared-vertex form, then close every opening with a fan
+  const tris = [];
+  for (let t = 0; t < n / 3; t++) { const a1 = idx[t * 3], b1 = idx[t * 3 + 1], c1 = idx[t * 3 + 2]; if (a1 !== b1 && b1 !== c1 && a1 !== c1) tris.push(a1, b1, c1); }
   const used = new Set();
   for (const [start] of nextOf) {
     const loop = []; let a = start, guard = 0;
     while (guard++ < 4000) { const L = nextOf.get(a); if (!L) break; let b = -1; for (const c of L) if (!used.has(a + '_' + c)) { b = c; break; } if (b < 0) break; used.add(a + '_' + b); loop.push(a); a = b; if (a === start) break; }
     if (loop.length < 3 || a !== start) continue;
-    let cx = 0, cy = 0, cz = 0; for (const u of loop) { cx += S2[u * 3]; cy += S2[u * 3 + 1]; cz += S2[u * 3 + 2]; } cx /= loop.length; cy /= loop.length; cz /= loop.length;
-    for (let k = 0; k < loop.length; k++) { const a1 = loop[k], b1 = loop[(k + 1) % loop.length];
-      outP.push(S2[b1 * 3], S2[b1 * 3 + 1], S2[b1 * 3 + 2], S2[a1 * 3], S2[a1 * 3 + 1], S2[a1 * 3 + 2], cx, cy, cz);
-      outU.push(UVq[b1 * 2], UVq[b1 * 2 + 1], UVq[a1 * 2], UVq[a1 * 2 + 1], UVq[a1 * 2], UVq[a1 * 2 + 1]); }
+    let cx = 0, cy = 0, cz = 0, r = 0, gg = 0, bb = 0; for (const u of loop) { cx += S2[u * 3]; cy += S2[u * 3 + 1]; cz += S2[u * 3 + 2]; r += Cq[u * 3]; gg += Cq[u * 3 + 1]; bb += Cq[u * 3 + 2]; }
+    const L = loop.length, ci = S2.length / 3; S2.push(cx / L, cy / L, cz / L); Cq.push(r / L, gg / L, bb / L);
+    for (let k = 0; k < L; k++) tris.push(loop[(k + 1) % L], loop[k], ci);
   }
+  // fewer polygons: merge vertices that share a small grid cell (keeps the shape, drops the noise)
+  const cl = new Map(), cid = new Int32Array(S2.length / 3), CP = [], CC = [], CN = [];
+  for (let u = 0; u < S2.length / 3; u++) { const k = Math.round(S2[u * 3] / cs) + ',' + Math.round(S2[u * 3 + 1] / cs) + ',' + Math.round(S2[u * 3 + 2] / cs); let c = cl.get(k); if (c === undefined) { c = CN.length; cl.set(k, c); CP.push(0, 0, 0); CC.push(0, 0, 0); CN.push(0); }
+    cid[u] = c; CN[c]++; for (let j = 0; j < 3; j++) { CP[c * 3 + j] += S2[u * 3 + j]; CC[c * 3 + j] += Cq[u * 3 + j]; } }
+  for (let c = 0; c < CN.length; c++) for (let j = 0; j < 3; j++) { CP[c * 3 + j] /= CN[c]; CC[c * 3 + j] /= CN[c]; }
+  const outP = [], outU = [], outC = [], seen = new Set();
+  for (let t = 0; t < tris.length; t += 3) { const a1 = cid[tris[t]], b1 = cid[tris[t + 1]], c1 = cid[tris[t + 2]]; if (a1 === b1 || b1 === c1 || a1 === c1) continue;
+    const key = [a1, b1, c1].sort((x, y) => x - y).join('_'); if (seen.has(key)) continue; seen.add(key);
+    for (const c of [a1, b1, c1]) { outP.push(CP[c * 3], CP[c * 3 + 1], CP[c * 3 + 2]); outU.push(0, 0); outC.push(CC[c * 3], CC[c * 3 + 1], CC[c * 3 + 2]); } }
   const nn = outP.length / 3;
-  return { P: new Float32Array(outP), U: new Float32Array(outU), N: new Float32Array(nn * 3), n: nn };
+  return { P: new Float32Array(outP), U: new Float32Array(outU), N: new Float32Array(nn * 3), n: nn, C: C ? new Float32Array(outC) : null };
+}
+// clean breed markings painted by body region (same both sides), plus mouth/tongue/inner-ear from the original art
+const dmRGB = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
+function dmFur(B, part, x, y, z, vi) {
+  const D = dmRGB(B.coat[0]), L = dmRGB(B.coat[1]);
+  if (part === 'torso') { const dx = Math.abs(x - SEG.c0); return (z > 12.5 && dx < 8.5 - Math.max(0, y - 48) * 0.15) ? L : D; }
+  const q = dmShape(x, y, z, 'head', BREED.Husky), X = q[0], Y = q[1], Z = q[2], dx = Math.abs(X + 5);
+  // original art for the mouth and tongue, and pink inside pricked ears
+  const G = DM.geo, im = DM.alb; if (im) { const u = Math.min(im.w - 1, Math.round(G.uv[vi * 2] * (im.w - 1))), v = Math.min(im.h - 1, Math.round((1 - G.uv[vi * 2 + 1]) * (im.h - 1))), o = (v * im.w + u) * 4, r = im.d[o], g = im.d[o + 1], b = im.d[o + 2];
+    const pink = r > 110 && r > b + 25 && r > g + 15 && b >= g * 0.8;
+    if (Y > 87 && pink && (B.ears === 'prick' || B.ears === 'big' || B.ears === 'small')) return dmRGB('#f0b2b0'); }
+  if (Z > 25 && dx < 5.2 && Math.abs(Y - (72 + 0.07 * dx * dx)) < 1.0) return dmRGB('#3a2424');
+  if (Z > 26 && Math.hypot(dx / 1.5, Y - 70.2) < 1.2) return dmRGB('#e27d92');
+  if (B.mask && Z > 23 && Y < 77.5) return dmRGB(B.mask);
+  const muzzle = Z > 23.5 && Y < 79, cheek = Y < 76 && Z > 10, chin = Y < 67;
+  const blaze = B.cap && dx < 1.8 && Z > 16 && Y > 77 && Y < 93;
+  const brow = B.brows && Math.hypot(dx - 4.2, Y - 85) < 1.8 && Z > 14;
+  if (B.ears === 'prick' && B.coat[0] === '#33363d') { // husky mask
+    const mask = (muzzle || cheek || chin || (Math.hypot(dx - 5.5, Y - 80) < 4.6 && Z > 15)) && !(dx < 1.4 && Y > 78);
+    return mask ? L : D; }
+  return (muzzle || cheek || chin || blaze || brow) ? L : D;
 }
 // a smooth limb segment: rounded at both ends, tapering from r1 to r2, pointing along dir
 function dmLimb(parent, dir, len, r1, r2, mat) {
@@ -7982,16 +8017,14 @@ function dmShapePoint(p, part, B) { return dmShape(p[0], p[1], p[2], part, B); }
 
 // --- rounded joints: a soft ball in each joint, sized to the limb and coloured from the fur around it ---
 function dmJoint(breed, partNames, py, band) {
-  const G = DM.geo, SGm = DM.seg, img = DM.tex[breed].image;
-  const data = DM.texData[breed] || (DM.texData[breed] = img.getContext('2d').getImageData(0, 0, img.width, img.height));
+  const G = DM.geo, SGm = DM.seg;
   let cx = 0, cz = 0, n = 0; const pts = [];
   for (const pn of partNames) for (const t of SGm.parts[pn]) for (let k = 0; k < 3; k++) { const i = t * 3 + k, y = G.pos[i * 3 + 1]; if (Math.abs(y - py) < band) { pts.push(i); cx += G.pos[i * 3]; cz += G.pos[i * 3 + 2]; n++; } }
   if (!n) return null; cx /= n; cz /= n;
   let rx = 0, rz = 0, R = 0, Gc = 0, Bc = 0;
   for (const i of pts) { rx += Math.abs(G.pos[i * 3] - cx); rz += Math.abs(G.pos[i * 3 + 2] - cz);
-    const u = Math.min(data.width - 1, Math.max(0, Math.round(G.uv[i * 2] * (data.width - 1)))), v = Math.min(data.height - 1, Math.max(0, Math.round((1 - G.uv[i * 2 + 1]) * (data.height - 1)))), o = (v * data.width + u) * 4;
-    R += data.data[o]; Gc += data.data[o + 1]; Bc += data.data[o + 2]; }
-  return { cx, cz, rx: rx / n * 1.5, rz: rz / n * 1.5, col: new THREE.Color().setRGB(R / n / 255, Gc / n / 255, Bc / n / 255, THREE.SRGBColorSpace) };
+  }
+  return { cx, cz, rx: rx / n * 1.5, rz: rz / n * 1.5, col: null };
 }
 function dmBall(parent, j, x, y, z, sx, sy, sz) {
   if (!j) return null;
@@ -8003,8 +8036,8 @@ function buildDogFromMesh(cfg, collarColor) {
   DM.texData = DM.texData || {};
   const name = cfg.name, B = BREED[name] || BREED.Husky, G = DM.geo, SGm = DM.seg, PV = SGm.piv, K = DM.K, S = SEG;
   const g = new THREE.Group();
-  const coat = dmCoatTexture(name);
-  const furM = new THREE.MeshStandardMaterial({ map: coat, roughness: 0.85, metalness: 0 });
+  const coat = null;
+  const furM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
   const maskCol = B.mask ? new THREE.Color(B.mask) : null;
   // pug mask: dark muzzle and ears painted on through vertex colours
   const headM = furM;
@@ -8015,14 +8048,14 @@ function buildDogFromMesh(cfg, collarColor) {
   // torso: pivot at the hips
   const torso = new THREE.Group(); torso.position.y = hipY; g.add(torso);
   const hipP = [S.c0, S.hipY, PV.hip[2]];
-  const torsoM = furM.clone(); torsoM.side = THREE.DoubleSide; torso.add(dmPartMesh(G, SGm.parts.torso, 'torso', B, hipP, torsoM));
+  const torsoM = furM.clone(); torsoM.side = THREE.DoubleSide; torso.add(dmPartMesh(G, SGm.parts.torso, 'torso', B, hipP, torsoM, (x, y, z, i) => dmFur(B, 'torso', x, y, z, i)));
   // neck filler + collar
   const neckPos = [(nk[0] - S.c0) * K, (nk[1] - S.hipY) * K, (nk[2] - PV.hip[2]) * K];
   const collar = new THREE.Mesh(torG(0.36 * B.body[0], 0.06, 40), stdM(collarColor, { roughness: 0.35, metalness: 0.2 }), neckPos[0], neckPos[1] - 0.12, neckPos[2], torso); collar.rotation.x = Math.PI / 2;
 
   // head: pivot at the neck
-  const head = new THREE.Group(); head.position.set(neckPos[0], hipY + neckPos[1] - 0.1, neckPos[2]); head.scale.setScalar(B.head); head.scale.x *= B.headW || 1; g.add(head);
-  head.add(dmPartMesh(G, SGm.parts.head, 'head', B, PV.neck, headM, headCol));
+  const head = new THREE.Group(); head.position.set(neckPos[0], hipY + neckPos[1] - 0.16, neckPos[2]); head.scale.setScalar(B.head); head.scale.x *= B.headW || 1; g.add(head);
+  head.add(dmPartMesh(G, SGm.parts.head, 'head', B, PV.neck, headM, (x, y, z, i) => dmFur(B, 'head', x, y, z, i)));
   const lw = B.limbW || 1, limbM = new THREE.MeshStandardMaterial({ color: B.limb || B.coat[0], roughness: 0.82 }), pawM = new THREE.MeshStandardMaterial({ color: B.paw || B.coat[1], roughness: 0.85 });
   const V3 = (a, b) => new THREE.Vector3((b[0] - a[0]) * K, (b[1] - a[1]) * K, (b[2] - a[2]) * K);
   const tipOf = (tris, from) => { let best = []; for (const t of tris) for (let k = 0; k < 3; k++) { const i = (t * 3 + k) * 3; best.push([Math.hypot(G.pos[i] - from[0], G.pos[i + 1] - from[1], G.pos[i + 2] - from[2]), G.pos[i], G.pos[i + 1], G.pos[i + 2]]); } best.sort((a, b) => b[0] - a[0]); best = best.slice(0, Math.max(3, best.length * 0.12 | 0)); const o = [0, 0, 0]; for (const q of best) { o[0] += q[1]; o[1] += q[2]; o[2] += q[3]; } return o.map(v => v / best.length); };
@@ -8147,6 +8180,7 @@ async function loadDogMesh(base = '') {
     new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = rej; im.src = base + 'assets/dog_albedo.jpg'; }),
   ]);
   DM.geo = dmDecode(j); DM.img = img; DM.seg = dmSegment(DM.geo);
+  { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g2 = c.getContext('2d'); g2.drawImage(img, 0, 0); DM.alb = { w: c.width, h: c.height, d: g2.getImageData(0, 0, c.width, c.height).data }; }
   DM.pawEnd = {}; for (const sd of ['L', 'R']) { const e = DM.seg.piv['el' + sd], G = DM.geo; let mx = 0; for (const t of DM.seg.parts['fore' + sd]) for (let k = 0; k < 3; k++) { const i = (t * 3 + k) * 3; mx = Math.max(mx, Math.hypot(G.pos[i] - e[0], G.pos[i + 1] - e[1], G.pos[i + 2] - e[2])); } DM.pawEnd[sd] = mx; } DM.ready = true;
   return DM;
 }

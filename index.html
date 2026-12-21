@@ -4180,7 +4180,7 @@ const PEER_PREFIX = 'barkarena3d-';
 // Relay for friends whose network blocks direct connections (some home routers, most mobile data, school/work Wi-Fi).
 // Make a free account at metered.ca (Open Relay: 20 GB a month), then put your app name and API key here.
 // With these empty the game still works, it just can't relay for those blocked networks.
-const TURN_RELAY = { meteredApp: '', apiKey: '' };
+const TURN_RELAY = { meteredApp: 'dogdays', apiKey: '8947567bcbadaa29a94166e6d4d319d89763' };
 let iceCache = null;
 function getIceServers() {
   if (iceCache) return iceCache;
@@ -6184,7 +6184,17 @@ buildBackdrop = function (key) {
       const beam = mk(coneG(4, 16, 24, 1, true), new THREE.MeshBasicMaterial({ color: pick([0xfff59d, 0xf8bbd0, 0xb3e5fc]), transparent: true, opacity: 0.035, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }), 0, -7, 5, head, false); beam.rotation.x = -0.4;
       backdropAnim.push(t => { head.rotation.y = Math.sin(t * 0.0006 + x) * 0.6; });
     }
-    for (let side = 0; side < 4; side++) for (let k = -3; k <= 3; k++) { const a = side * Math.PI / 2; const along = k * 7; const x = side % 2 ? (side === 1 ? D + 2.5 : -D - 2.5) : along, z = side % 2 ? along : (side === 0 ? -D - 2.5 : D + 2.5); const fl = mk(coneG(0.4, 0.8, 3), stdM(pick([0xe53935, 0xffd54f, 0x1e88e5, 0x43a047])), x, 4.8, z, bd, false); fl.rotation.x = Math.PI; }
+    // bunting: strings of flat pennant flags draped along the front of each stand
+    { const tri = new THREE.Shape(); tri.moveTo(-0.32, 0); tri.lineTo(0.32, 0); tri.lineTo(0, -0.7); tri.closePath(); const triG = new THREE.ShapeGeometry(tri);
+      const cols = [0xe53935, 0xffd54f, 0x1e88e5, 0x43a047, 0xffffff].map(c => stdM(c, { side: THREE.DoubleSide, roughness: 0.8 })), ropeM = stdM(0xeeeeee);
+      for (let side = 0; side < 4; side++) {
+        const st = grp(bd, 0, 0, 0, side * Math.PI / 2), off = D + 2.2, L = D * 2 - 2, n = Math.round(L / 1.1);
+        for (let i = 0; i <= n; i++) {
+          const u = i / n, x = -L / 2 + u * L, sag = Math.sin(u * Math.PI * 3 % Math.PI) * 0.45, y = 4.6 - sag;
+          if (i < n) { const x2 = x + L / n, u2 = (i + 1) / n, y2 = 4.6 - Math.sin(u2 * Math.PI * 3 % Math.PI) * 0.45; const r = mk(cylG(0.025, 0.025, Math.hypot(x2 - x, y2 - y), 4), ropeM, (x + x2) / 2, (y + y2) / 2, -off, st, false); r.rotation.z = Math.PI / 2 + Math.atan2(y2 - y, x2 - x); }
+          const f = mk(triG, cols[i % cols.length], x, y, -off, st, false); f.rotation.y = 0;
+        }
+      } }
   } else if (key === 'rooftop') {
     const wt = windowsTex();
     const roofDrop = mk(boxG(ARENA + 6, 92, ARENA + 6), new THREE.MeshStandardMaterial({ color: 0x5d4037, emissive: 0xffffff, emissiveMap: wt, emissiveIntensity: 0.35 }), 0, -46.4, 0, bd, false);

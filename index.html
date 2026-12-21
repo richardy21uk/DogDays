@@ -7656,7 +7656,7 @@ applyCosmetics = function (m, cos) {
   else if (hat === 'chef') { mk(cylG(0.34, 0.32, 0.3, 32), stdM(0xffffff, { roughness: 0.9 }), 0, 0.15, 0, h, false); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; mk(sphG(0.2, 16), stdM(0xffffff, { roughness: 0.9 }), Math.cos(a) * 0.2, 0.42, Math.sin(a) * 0.2, h, false); } mk(sphG(0.24, 16), stdM(0xffffff, { roughness: 0.9 }), 0, 0.48, 0, h, false); }
   else if (hat === 'viking') { const v = half(0.48, M.metal('viking', '#9e9e9e')); v.scale.y = 0.8; v.position.y = -0.04; mk(torG(0.47, 0.05, 40), stdM(0x6d4c41), 0, -0.02, 0, h, false).rotation.x = Math.PI / 2; for (const s of [-1, 1]) { const horn = mk(coneG(0.09, 0.5, 16), stdM(0xfff3e0, { roughness: 0.4 }), s * 0.5, 0.22, 0, h, false); horn.rotation.z = -s * 0.9; } }
   else if (hat === 'flowers') { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28, x = Math.cos(a) * 0.38, z = Math.sin(a) * 0.38; mk(sphG(0.07, 10), stdM(0x43a047), x, 0.02, z, h, false); for (let k = 0; k < 5; k++) { const b = k / 5 * 6.28; mk(sphG(0.045, 8), stdM(pick([0xff80ab, 0xffffff, 0xffeb3b, 0xba68c8])), x + Math.cos(b) * 0.06, 0.06, z + Math.sin(b) * 0.06, h, false); } mk(sphG(0.035, 8), stdM(0xffc107), x, 0.08, z, h, false); } }
-  else if (hat === 'bow') { const red = stdM(0xff4081, { roughness: 0.5 }); mk(sphG(0.09, 14), red, 0.22, 0.05, 0.1, h, false); for (const s of [-1, 1]) { const l = mk(sphG(0.16, 18), red, 0.22 + s * 0.17, 0.05, 0.1, h, false); l.scale.set(1.2, 0.8, 0.45); } }
+  else if (hat === 'bow') { const red = stdM(0xff4081, { roughness: 0.5 }); mk(sphG(0.09, 14), red, 0.2, 0.24, 0.12, h, false); for (const s of [-1, 1]) { const l = mk(sphG(0.16, 18), red, 0.2 + s * 0.17, 0.24, 0.12, h, false); l.scale.set(1.2, 0.8, 0.45); } }
   else if (hat === 'headphones') { const band = mk(new THREE.TorusGeometry(0.52, 0.045, 12, 40, Math.PI), DARK(), 0, -0.2, 0, h, false); band.rotation.z = 0; for (const s of [-1, 1]) { const cup = mk(cylG(0.17, 0.17, 0.12, 24), stdM(0x29b6f6), s * 0.53, -0.25, 0, h, false); cup.rotation.z = Math.PI / 2; mk(cylG(0.13, 0.13, 0.13, 24), DARK(), s * 0.56, -0.25, 0, h, false).rotation.z = Math.PI / 2; } }
   else if (hat === 'santa') { const c = mk(coneG(0.36, 0.7, 32), stdM(0xd32f2f, { roughness: 0.9 }), 0.08, 0.32, -0.02, h, false); c.rotation.z = -0.5; mk(torG(0.37, 0.08, 40), stdM(0xffffff, { roughness: 1 }), 0, 0.0, 0, h, false).rotation.x = Math.PI / 2; mk(sphG(0.1, 16), stdM(0xffffff, { roughness: 1 }), 0.4, 0.5, -0.02, h, false); }
   else if (hat === 'cap') { const cp = half(0.47, stdM(0x1e88e5)); cp.scale.y = 0.7; cp.position.y = -0.04; const peak = mk(new THREE.CylinderGeometry(0.32, 0.32, 0.04, 32, 1, false, -Math.PI / 2, Math.PI), stdM(0x1565c0), 0, -0.02, 0.32, h, false); peak.scale.z = 1.4; mk(sphG(0.05, 10), stdM(0xffffff), 0, 0.3, 0, h, false); }
@@ -8309,7 +8309,7 @@ async function loadDogMesh(base = '') {
     baseApplyCos(m, cos);
     if (!m || !m.meshDog) return;
     const P = m.parts, fit = HAT_FIT[m.breed] || { s: 0.95 }, s = m.faceS;
-    if (m.hatS) { P.hat.position.set(0, m.hatY, 0); P.hat.scale.setScalar(m.hatS); P.hat.rotation.x = -0.08; }
+    if (m.hatS) { const onHead = m.hatYHead !== undefined && ['headphones'].includes(cos && cos.hat); P.hat.position.set(0, onHead ? m.hatYHead : m.hatY, 0); P.hat.scale.setScalar(onHead ? m.hatSHead : m.hatS); P.hat.rotation.x = -0.08; }
     else { P.hat.position.set(0, m.hatY + (m.breed === 'Poodle' ? 0.28 : 0), 0.06); P.hat.scale.setScalar(fit.s * 0.78); }
     P.face.scale.setScalar(s); P.face.position.set(0, m.eyeY - 0.02 * s, m.eyeZ - 0.58 * s + 0.04);
   };
@@ -8641,7 +8641,7 @@ function bdBuildDog(cfg, collarColor) {
   const sh = piv[3], hv = D.hand(1), armLen = Math.hypot(hv[0] - sh[0], hv[1] - sh[1], hv[2] - sh[2]) * S;
   const hw = D.B.wideHead || 1, headTop = D.B.poodle ? (H.head + 0.46 - piv[2][1]) * S + 0.15 * S : (H.head - piv[2][1]) * S + 0.48 * 0.5 * S, eyeY = (H.head + 0.06 - piv[2][1]) * S, eyeZ = 0.62;
   return { group: g, parts, mats: [skinM, skinM], ring, ptr, hipY, armLen, baseScale: base, blinkT: 99999, breed: name, meshDog: true,
-    headY: hp[1] - hipY, hatY: headTop, hatS: D.B.poodle ? 0.44 * S / 0.5 : 0.56 * hw * S * 0.877 / 0.5, eyeY, eyeZ, faceS: 1.03 * hw, holdZ: 0.55 };
+    headY: hp[1] - hipY, hatY: headTop, hatS: D.B.poodle ? 0.44 * S / 0.5 : 0.56 * hw * S * 0.877 / 0.5, hatYHead: D.B.poodle ? (H.head - piv[2][1]) * S + 0.48 * 0.5 * S : undefined, hatSHead: 0.56 * hw * S * 0.877 / 0.5, eyeY, eyeZ, faceS: 1.03 * hw, holdZ: 0.55 };
 }
 
 // ---------- skies: a gradient dome per arena with sun glow, drifting clouds, and stars at night ----------
@@ -8701,6 +8701,63 @@ function applySky(key) {
   buildArena = function (key, layout) { const r = baseBuild(key, layout); applySky(key); return r; };
 }
 if (themeKey) applySky(themeKey);
+
+// ---------- the area outside the ring burns: charred ground with flames, and a wall of fire at the edge ----------
+const FIRE_NOISE = `float fh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+  float fn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(fh(i),fh(i+vec2(1,0)),f.x),mix(fh(i+vec2(0,1)),fh(i+vec2(1,1)),f.x),f.y); }
+  float ff(vec2 p){ float a=0.5, s=0.0; for(int i=0;i<5;i++){ s+=a*fn(p); p*=2.07; a*=0.5; } return s; }`;
+const fireU = { zr: { value: 100 }, time: { value: 0 } };
+const fireGroundMat = new THREE.ShaderMaterial({ uniforms: fireU, transparent: true, depthWrite: false, fog: false,
+  vertexShader: 'varying vec2 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `uniform float zr, time; varying vec2 vW; ${FIRE_NOISE}
+    void main(){ float r = length(vW); float edge = r - zr; if (edge < 0.0) discard;
+      float n = ff(vW * 0.55 + vec2(0.0, -time * 1.6)), n2 = ff(vW * 1.3 + vec2(time * 0.7, -time * 2.4));
+      float flame = smoothstep(0.47, 0.9, n * 0.65 + n2 * 0.55);
+      vec3 coal = mix(vec3(0.08,0.03,0.02), vec3(0.35,0.08,0.02), smoothstep(0.3,0.7,n2));
+      vec3 fire = mix(vec3(1.0,0.32,0.04), vec3(1.0,0.85,0.3), smoothstep(0.65,1.0,n * 0.6 + n2 * 0.6));
+      vec3 c = mix(coal, fire * 1.35, flame);
+      float near = 1.0 - smoothstep(0.0, 3.0, edge);            // brightest right at the ring
+      c += vec3(1.0,0.45,0.08) * near * 0.55;
+      float a = clamp(0.72 + flame * 0.28 + near * 0.2, 0.0, 0.97) * smoothstep(0.0, 0.35, edge);
+      gl_FragColor = vec4(c, a);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` });
+const fireWallMat = new THREE.ShaderMaterial({ uniforms: fireU, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
+  vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `uniform float zr, time; varying vec2 vUv; varying vec3 vW; ${FIRE_NOISE}
+    void main(){ float ang = atan(vW.z, vW.x) * zr * 0.9; float y = vUv.y;
+      float n = ff(vec2(ang * 0.5, y * 2.2 - time * 2.8)) * 0.7 + ff(vec2(ang * 1.4 + 9.0, y * 4.0 - time * 4.2)) * 0.5;
+      float tongue = smoothstep(0.0, 1.0, n - y * 1.05 + 0.25);
+      vec3 c = mix(vec3(1.0,0.25,0.03), vec3(1.0,0.9,0.45), smoothstep(0.35, 0.9, tongue));
+      gl_FragColor = vec4(c * tongue * 2.2, tongue);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` });
+let fireGround = null, fireWall = null;
+function buildFire() {
+  if (!arenaGroup) return;
+  fireGround = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), fireGroundMat); fireGround.rotation.x = -Math.PI / 2; fireGround.position.y = 0.07; fireGround.renderOrder = 2; fireGround.visible = false; arenaGroup.add(fireGround);
+  fireWall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 128, 1, true), fireWallMat); fireWall.renderOrder = 3; fireWall.visible = false; arenaGroup.add(fireWall);
+}
+{
+  const baseBuild2 = buildArena;
+  buildArena = function (key, layout) { const r = baseBuild2(key, layout); buildFire(); return r; };
+  const baseZone = updateZoneVisual;
+  updateZoneVisual = function (t) {
+    baseZone(t);
+    if (!zoneMesh || !fireGround) return;
+    const vis = zoneMesh.visible;
+    zoneMesh.visible = false;                                    // the old red curtain is replaced by real flames
+    if (zoneRing) zoneRing.material.color.set(0xffa13a);
+    fireGround.visible = fireWall.visible = vis;
+    if (!vis) return;
+    fireU.zr.value = zoneR; fireU.time.value = t / 1000;
+    const size = (HALF + 6) * 2; fireGround.scale.set(size, size, 1);
+    fireWall.scale.set(zoneR, 3.2, zoneR); fireWall.position.y = 1.6;
+  };
+}
+if (arenaGroup && !fireGround) buildFire();
 
 wireExtras();
 // Keep the host's game running if its tab is in the background

@@ -9151,7 +9151,7 @@ function tagTex(text, color) {
     ctx.fillStyle = color; ctx.fillText(text, w / 2, h / 2 + 1);
   });
 }
-const tagName = p => p.netName ? p.netName.slice(0, 12) : localHuman(p) ? (players.filter(localHuman).length > 1 ? 'P' + (p.id + 1) : 'You') : p.isBot ? 'AI ' + p.name : 'P' + (p.id + 1);
+const tagName = p => p.netName ? p.netName.slice(0, 12) : localHuman(p) ? (players.filter(localHuman).length > 1 ? 'P' + (p.id + 1) : 'You') : p.isBot ? 'AI' : 'P' + (p.id + 1);
 function nameTags() {
   for (const p of players) {
     const show = state === 'playing' || state === 'roundEnd' || state === 'countdown';

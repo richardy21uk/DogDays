@@ -141,6 +141,52 @@
   .breedRow { gap: 6px; } .breedBtn { display: flex; flex-direction: column; align-items: center; padding: 6px 10px; min-width: 86px; font-size: 0.82rem; line-height: 1.15; }
   .breedBtn small { font-size: 0.62rem; color: #ffd27a; font-weight: 600; margin-top: 2px; } .breedBtn.sel { background: #2ecc71; border-color: #2ecc71; } .breedBtn.sel small { color: #fff; }
   .bdot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; margin-bottom: 3px; border: 2px solid rgba(255,255,255,0.7); }
+
+  /* ---------- slim score strip during a match ---------- */
+  body.inMatch #cards { top: 4px; left: 8px; right: 8px; transform: none; justify-content: space-between; gap: 6px; }
+  body.inMatch #cards .card { flex: 1 1 0; max-width: 168px; min-width: 0; width: auto; padding: 3px 7px 4px; border-width: 0 0 3px 0; border-radius: 8px; background: rgba(10,12,22,0.62); box-shadow: none;
+    display: grid; grid-template-columns: 1fr auto; grid-template-areas: "n w" "b b"; align-items: center; column-gap: 6px; text-align: left; }
+  body.inMatch #cards .cname { grid-area: n; font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.inMatch #cards .wpn { grid-area: w; margin: 0; font-size: 0.72rem; }
+  body.inMatch #cards .bar { grid-area: b; height: 5px; margin: 2px 0 0; }
+  body.inMatch #cards .score, body.inMatch #cards .stat, body.inMatch #cards .rbar, body.inMatch #cards .tog, body.inMatch #cards .netTag { display: none; }
+  body.inMatch #cards .card.dead { opacity: 0.35; }
+  body.inMatch #topbar { top: 40px; }
+  body.inMatch #cards.many .card { padding: 2px 5px 3px; } body.inMatch #cards.many .cname { font-size: 0.7rem; }
+
+  /* ---------- menu ---------- */
+  :root { --acc: #ff9a2e; --acc2: #ffcc66; --glass: rgba(16,14,30,0.78); --line: rgba(255,255,255,0.10); }
+  #menu { padding-top: 0; align-items: center; justify-content: center; background: radial-gradient(ellipse at 30% 20%, rgba(255,150,60,0.18), transparent 60%), linear-gradient(180deg, rgba(10,8,20,0.25), rgba(10,8,20,0.65)); }
+  #menu .panel.mx { width: min(1180px, 96vw); max-height: 94vh; overflow-y: auto; padding: 22px 26px 18px; text-align: left; background: var(--glass); border: 1px solid var(--line); border-radius: 22px;
+    display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr); grid-template-areas: "head head" "play side"; gap: 18px 24px; }
+  #menu .mxHead { grid-area: head; display: flex; align-items: center; gap: 18px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+  #menu .mxHead h1 { margin: 0; white-space: nowrap; font-size: 2.6rem; letter-spacing: 2px; background: linear-gradient(180deg, #ffe08a, #ff8a2a); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 3px 0 #6b2c0d); }
+  #menu .mxHead .tag { margin: 0; opacity: 0.8; }
+  #menu .mxPlay { grid-area: play; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  #menu .mxSide { grid-area: side; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  #menu .sect { background: rgba(255,255,255,0.035); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px 12px; }
+  #menu .label, #settings .label { text-transform: uppercase; letter-spacing: 1.5px; font-size: 0.7rem; color: var(--acc2); opacity: 0.85; margin: 10px 0 6px; text-align: left; }
+  #menu .row, #settings .row { justify-content: flex-start; flex-wrap: wrap; gap: 6px; }
+  #menu button, #settings button, #wardrobe button { border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); }
+  #menu button:hover, #settings button:hover { background: rgba(255,255,255,0.12); }
+  #menu button.sel, #settings button.sel { background: var(--acc); border-color: var(--acc); color: #1d1004; }
+  #menu .breedBtn { border-radius: 12px; padding: 6px 10px; }
+  #menu .breedBtn.sel { box-shadow: 0 0 0 2px #fff3 inset; }
+  #menu #startBtn { width: 100%; margin-top: 14px; padding: 16px; font-size: 1.35rem; border-radius: 16px; background: linear-gradient(180deg, #ffb347, #ff7a1a); color: #200e00; border: none; box-shadow: 0 6px 0 #a3480f, 0 10px 24px rgba(255,120,30,0.35); letter-spacing: 1px; }
+  #menu #startBtn:hover { transform: translateY(-2px); box-shadow: 0 8px 0 #a3480f, 0 14px 28px rgba(255,120,30,0.45); }
+  #menu .mxSide .row button { flex: 1 1 auto; }
+  #menu details.ms { background: rgba(255,255,255,0.035); border: 1px solid var(--line); border-radius: 14px; padding: 8px 14px; margin: 0; }
+  #menu details.ms summary { cursor: pointer; font-weight: 700; }
+  #menu .controls { font-size: 0.72rem; }
+  #menu .txt { border-radius: 999px; }
+  @media (max-width: 860px) { #menu .panel.mx { grid-template-columns: 1fr; grid-template-areas: "head" "play" "side"; } #menu .mxHead { flex-direction: column; align-items: flex-start; gap: 4px; } }
+
+  /* ---------- settings ---------- */
+  #settings .panel.sx { width: min(940px, 94vw); text-align: left; background: var(--glass); border: 1px solid var(--line); border-radius: 22px; padding: 20px 24px; }
+  #settings .sxGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 6px; }
+  #settings .sxItem { background: rgba(255,255,255,0.035); border: 1px solid var(--line); border-radius: 14px; padding: 4px 12px 10px; }
+  #settings .sxItem.wide { grid-column: 1 / -1; }
+  #settings .sxFoot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 </style>
 </head>
 <body>
@@ -192,6 +238,7 @@
     </div>
     <div class="label">Bot difficulty</div>
     <div class="row" id="diffRow">
+      <button data-diff="sleepy">💤 Sleepy</button>
       <button data-diff="easy">🐶 Puppy</button>
       <button data-diff="normal" class="sel">🐕 Good Boy</button>
       <button data-diff="hard">🐺 Alpha</button>
@@ -804,6 +851,7 @@ const PICKUP_INFO = {
 const VERBS = { blaster: 'barked down', kibble: 'kibbled', tennis: 'fetched', squeaky: 'squeaked out', bone: 'bonked', bite: 'chomped', bomb: 'blew up', zone: 'got caught by the Dog Catcher' };
 
 const DIFF = {
+  sleepy: { turn: 0.028, jitter: 0.6, lead: 0, react: 55, cone: 0.42, dodge: 0.04, slow: 0.65, dumb: true },
   easy: { turn: 0.045, jitter: 0.35, lead: 0.3, react: 30, cone: 0.3, dodge: 0.25 },
   normal: { turn: 0.075, jitter: 0.14, lead: 0.7, react: 14, cone: 0.22, dodge: 0.65 },
   hard: { turn: 0.13, jitter: 0.05, lead: 1.0, react: 5, cone: 0.16, dodge: 1.0 },
@@ -1924,7 +1972,8 @@ function addObstacle(type, x, z, rot) {
 // =====================================================================
 let state = 'menu';            // menu | countdown | playing | roundEnd | matchEnd
 let paused = false;
-let mode = 'lds', difficulty = load('diff', 'normal'), gore = load('gore', 'full');
+let mode = 'lds', difficulty = load('diff', 'normal'); if (!['sleepy', 'easy', 'normal', 'hard'].includes(difficulty)) difficulty = 'normal'; let gore = load('gore', 'full');
+let _unusedDiff = 0;
 let WIN_ROUNDS = 3, DM_TIME = 120 * 60;
 let p_zoneWasShrinking = false, p_zoneTick = -1;
 let ZONE_MAX = 32, ZONE_MIN = 6, zoneCX = 0, zoneCZ = 0, zoneDrift = [0, 0];
@@ -3005,9 +3054,9 @@ function renderHUD() {
     const reloading = p.alive && p.reloadT > 0;
     let wpn = 'Ready to bark';
     if (state !== 'menu') {
-      if (!p.alive) wpn = MODES[mode].respawn && state === 'playing' ? `💀 Respawning in ${Math.max(1, Math.ceil(p.respawnT / 60))}…` : '💀 KO!';
-      else if (reloading) wpn = '🔄 Reloading…';
-      else { const w = WEAPONS[p.weapon]; wpn = `${w.icon} ${w.name} [${p.mag}/${w.mag}] ${p.reserve === Infinity ? '∞' : p.reserve}`; }
+      if (!p.alive) wpn = MODES[mode].respawn && state === 'playing' ? `💀 ${Math.max(1, Math.ceil(p.respawnT / 60))}s` : '💀 KO';
+      else if (reloading) wpn = '🔄';
+      else { const w = WEAPONS[p.weapon]; wpn = `${w.icon} ${p.mag}/${w.mag}${p.reserve === Infinity ? '' : ' +' + p.reserve}`; }
     }
     const score = mode === 'dm' ? `Frags: ${p.frags}` : isTeam() ? `Team ${TEAM_NAMES[p.team]}${mode === 'fetch' && p.score ? ' · 🎾' + p.score : ''}` : mode === 'koth' ? `👑 ${p.score}s` : mode === 'waves' ? `🐱 ${p.score}` : (p.score ? '🏆'.repeat(Math.min(p.score, 6)) : '—');
     let st = '';
@@ -4843,6 +4892,13 @@ const PERSONA_KEYS = Object.keys(PERSONAS);
   botInput = function (p, dt) {
     if (practice) { return { mx: 0, mz: 0, shoot: false, reload: false, dash: false, bite: false, special: false }; }
     const out = baseBot(p, dt), ps = p.persona || 'balanced';
+    if (DIFF[difficulty].dumb) {
+      const D = DIFF[difficulty]; out.mx *= D.slow; out.mz *= D.slow; out.dash = false; out.special = false; out.throwDist = undefined; if (Math.random() < 0.6) out.bite = false;
+      p.aiNap = (p.aiNap || 0) - dt; if (p.aiNap < -rand(160, 320)) p.aiNap = rand(40, 90);       // stops to sniff around now and then
+      if (p.aiNap > 0) { out.mx *= 0.15; out.mz *= 0.15; out.shoot = false; }
+      if (Math.random() < 0.45) out.shoot = false;                                                   // trigger-shy
+      return out;
+    }
     if (ps === 'balanced') return out;
     let tgt = null, bd = Infinity;
     for (const e of enemiesOf(p)) { const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < bd) { bd = d; tgt = e; } }
@@ -8385,6 +8441,9 @@ async function loadDogMesh(base = '') {
     baseApplyCos(m, cos);
     if (!m || !m.meshDog) return;
     const P = m.parts, fit = HAT_FIT[m.breed] || { s: 0.95 }, s = m.faceS;
+    // pointed ears fold flat under anything that covers the crown, so they don't poke through
+    if (m.meshDog && P.ears) { const covers = ['beanie', 'cowboy', 'tophat', 'propeller', 'chef', 'viking', 'santa', 'cap', 'wizard', 'headphones'].includes(cos && cos.hat), key = BD_KEY[m.breed], pointy = key && BAD.BREEDS[key].ears === 'pointy';
+      P.ears.forEach(e => { e.scale.set(1, covers && pointy ? 0.32 : 1, covers && pointy ? 0.8 : 1); }); }
     if (m.hatS) { const onHead = m.hatYHead !== undefined && ['headphones'].includes(cos && cos.hat); P.hat.position.set(0, onHead ? m.hatYHead : m.hatY, 0); P.hat.scale.setScalar(onHead ? m.hatSHead : m.hatS); P.hat.rotation.x = -0.08; }
     else { P.hat.position.set(0, m.hatY + (m.breed === 'Poodle' ? 0.28 : 0), 0.06); P.hat.scale.setScalar(fit.s * 0.78); }
     P.face.scale.setScalar(s); P.face.position.set(0, m.eyeY - 0.02 * s, m.eyeZ - 0.58 * s + 0.04);
@@ -9029,6 +9088,47 @@ function fillOuter(key) {
     cards.classList.toggle('peek', hide);
   };
 }
+
+// ---------- menu and settings layout ----------
+(function remakeMenu() {
+  const panel = document.querySelector('#menu .panel'); if (!panel || panel.classList.contains('mx')) return;
+  panel.classList.add('mx');
+  const kids = [...panel.children];
+  const head = document.createElement('div'); head.className = 'mxHead';
+  const play = document.createElement('div'); play.className = 'mxPlay';
+  const side = document.createElement('div'); side.className = 'mxSide';
+  const sect = (...els) => { const d = document.createElement('div'); d.className = 'sect'; els.forEach(e => e && d.appendChild(e)); return d; };
+  const byId = id => document.getElementById(id);
+  const h1 = panel.querySelector('h1'), tag = panel.querySelector('.tag');
+  head.append(h1, tag);
+  const labels = kids.filter(k => k.classList && k.classList.contains('label'));
+  const lab = t => labels.find(l => l.textContent.toLowerCase().includes(t));
+  const help = kids.find(k => k.classList && k.classList.contains('tag') && k.textContent.includes('player card'));
+  play.append(sect(lab('dog'), byId('breedRow')), sect(lab('mode'), byId('modeRow'), lab('difficulty'), byId('diffRow'), help), byId('customOff') && byId('customOff').parentElement, byId('startBtn'));
+  const ms = kids.find(k => k.tagName === 'DETAILS' && k.classList.contains('ms') && k.id !== 'dailyBox');
+  const tools = byId('settingsBtn').parentElement;
+  const online = sect(lab('online'), byId('hostBtn').parentElement, byId('lobby'), byId('netMsg'));
+  const controls = panel.querySelector('.controls');
+  let ctl = null; if (controls) { ctl = document.createElement('details'); ctl.className = 'ms'; ctl.innerHTML = '<summary>🎮 Controls</summary>'; ctl.appendChild(controls); }
+  side.append(byId('profileCard'), sect(tools), online, ms, byId('dailyBox'), ctl);
+  panel.textContent = '';
+  panel.append(head, play, side);
+  for (const k of kids) if (k.isConnected === false && k.querySelector && k.querySelector('button, input, select')) side.appendChild(k);   // never lose a control
+})();
+(function remakeSettings() {
+  const panel = document.querySelector('#settings .panel'); if (!panel || panel.classList.contains('sx')) return;
+  panel.classList.add('sx');
+  const kids = [...panel.children], h2 = kids.shift(), grid = document.createElement('div'); grid.className = 'sxGrid';
+  const foot = document.createElement('div'); foot.className = 'sxFoot';
+  let cur = null;
+  for (const k of kids) {
+    if (k.querySelector && (k.querySelector('#closeSettings') || k.querySelector('#resetKeys'))) { foot.append(...k.children); continue; }
+    if (k.classList.contains('label')) { cur = document.createElement('div'); cur.className = 'sxItem'; if (/keys/i.test(k.textContent)) cur.classList.add('wide'); grid.appendChild(cur); }
+    (cur || grid).appendChild(k);
+  }
+  panel.textContent = ''; panel.append(h2, grid, foot);
+  const close = document.getElementById('closeSettings'); if (close) close.style.marginTop = '0';
+})();
 
 wireExtras();
 // Keep the host's game running if its tab is in the background

@@ -1286,10 +1286,25 @@ function buildWeaponModel(type) {
 // Point an arm (shoulder pivot, hanging along -Y) at a target in the dog's own space
 const _v3 = new THREE.Vector3(), _down = new THREE.Vector3(0, -1, 0);
 function aimArm(arm, tx, ty, tz, len, maxStretch = 1.35) {
+  if (arm.userData.ik) return ikArm(arm, tx, ty, tz);
   _v3.set(tx - arm.position.x, ty - arm.position.y, tz - arm.position.z);
   const d = _v3.length(); _v3.normalize();
   arm.quaternion.setFromUnitVectors(_down, _v3);
   arm.scale.set(1, clamp(d / len, 0.7, maxStretch), 1);
+}
+const _ikQ = new THREE.Quaternion(), _ikQ2 = new THREE.Quaternion(), _ikV = new THREE.Vector3(), _ikX = new THREE.Vector3(1, 0, 0);
+function ikArm(arm, tx, ty, tz) {
+  const a = arm.userData.ik.a, el = arm.userData.elbow;
+  _v3.set(tx - arm.position.x, ty - arm.position.y, tz - arm.position.z);
+  const reach = clamp(_v3.length(), 0.25 * a, 1.96 * a); _v3.normalize();
+  const al = Math.acos(clamp(reach / (2 * a), -1, 1));
+  arm.scale.set(1, 1, 1);
+  _ikQ.setFromUnitVectors(_down, _v3);
+  // bend the elbow whichever way puts it lower (elbows hang down and out, never up)
+  let best = 1, lowY = Infinity;
+  for (const sg of [1, -1]) { _ikQ2.setFromAxisAngle(_ikX, sg * al); _ikV.set(0, -a, 0).applyQuaternion(_ikQ2).applyQuaternion(_ikQ); if (_ikV.y < lowY) { lowY = _ikV.y; best = sg; } }
+  _ikQ2.setFromAxisAngle(_ikX, best * al); arm.quaternion.copy(_ikQ).multiply(_ikQ2);
+  if (el) el.rotation.set(-best * 2 * al, 0, 0);
 }
 function poseArms(m, maxStretch) {
   const h = m.parts.holder, w = h.children[0], gr = (w && w.userData.grips) || DEFAULT_GRIPS;
@@ -7588,7 +7603,7 @@ DOGS.forEach(d => { const b = BODY[d.name]; if (b) { d.leg = b.leg; d.scale = b.
       const s = Math.sin(ph + (i ? Math.PI : 0) + Math.PI / 2);
       k.rotation.x = p.lowT > 0 ? 0.2 : Math.max(0, s) * 1.0 * mv + 0.08;
     });
-    m.parts.arms.forEach((a, i) => { const e = a.userData.elbow; if (e) e.rotation.x = -0.28 - Math.max(0, Math.sin(ph + (i ? 0 : Math.PI))) * 0.25 * mv; });
+    m.parts.arms.forEach((a, i) => { const e = a.userData.elbow; if (e && !a.userData.ik) e.rotation.x = -0.28 - Math.max(0, Math.sin(ph + (i ? 0 : Math.PI))) * 0.25 * mv; });
     if (m.holdZ) m.parts.holder.position.z += m.holdZ - 0.5;
     { const w = m.parts.holder.children[0]; if (w && w.userData.barker) w.userData.barker.pose(p.recoil || 0); }
     if (m.headY) m.parts.head.position.y += m.headY - 1.72;
@@ -8577,11 +8592,18 @@ function bdParts(name) {
       M.premultiply(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(d, new THREE.Vector3(0, -1, 0))));
     }
     g.applyMatrix4(M); g.computeBoundingSphere();
+    if (k == 3 || k == 4) {
+      const sgn = k == 3 ? 1 : -1, hv = hand(sgn), L = Math.hypot(hv[0] - pv[0], hv[1] - pv[1], hv[2] - pv[2]) * S, half = L / 2;
+      const ix = g.index.array, pa = g.attributes.position, up = [], lo = [];
+      for (let i = 0; i < ix.length; i += 3) { const cy = (pa.getY(ix[i]) + pa.getY(ix[i + 1]) + pa.getY(ix[i + 2])) / 3; (cy > -half ? up : lo).push(ix[i], ix[i + 1], ix[i + 2]); }
+      const gf = g.clone(); gf.setIndex(lo); gf.translate(0, half, 0); gf.computeBoundingSphere(); g.setIndex(up);
+      out[k + 'f'] = { geo: gf, ex: [] }; out[k + 'L'] = L;
+    }
     const ex = (k == 2 || k == 8 || k == 9) ? EX.map(e => [(e[0] - pv[0]) * S, (e[1] - pv[1]) * S, (e[2] - pv[2]) * S, e[3] * S]) : [];
     out[k] = { geo: g, ex };
   }
   const st = BAD.FUR[B.fur];
-  const res = { out, H, piv, S, B, hand, fur: { len: st.len * S, dens: st.dens / S, droop: st.droop, curl: st.curl }, shells: 3 };
+  const res = { out, H, piv, S, B, hand, fur: { len: st.len * S, dens: st.dens / S, droop: st.droop, curl: st.curl }, shells: Math.max(3, Math.round(st.shells * q.shellMul)) };
   BD_CACHE[name] = res; return res;
 }
 function bdBuildDog(cfg, collarColor) {
@@ -8592,7 +8614,7 @@ function bdBuildDog(cfg, collarColor) {
   const addPart = (parent, k) => {
     const P = out[k]; if (!P) return null;
     const m = new THREE.Mesh(P.geo, skinM); m.castShadow = true; m.receiveShadow = true; parent.add(m);
-    if (false) for (const i of shellMs) { const sm = new THREE.Mesh(P.geo, BAD.shellMat(D.fur, i / D.shells, P.ex)); sm.raycast = () => {}; m.add(sm); }
+    for (const i of shellMs) { const sm = new THREE.Mesh(P.geo, BAD.shellMat(D.fur, i / D.shells, P.ex)); sm.raycast = () => {}; m.add(sm); }
     return m;
   };
   const at = (pv) => [pv[0] * S, pv[1] * S, pv[2] * S];
@@ -8601,7 +8623,7 @@ function bdBuildDog(cfg, collarColor) {
   const hp = at(piv[2]), head = new THREE.Group(); head.position.set(0, hp[1], hp[2]); g.add(head); addPart(head, 2);
   const ears = []; for (const k of [8, 9]) { const e = new THREE.Group(); head.add(e); addPart(e, k); ears.push(e); }
   const legs = [5, 6].map(k => { const pv = at(piv[k]), l = new THREE.Group(); l.position.set(pv[0], pv[1], pv[2]); g.add(l); addPart(l, k); const knee = new THREE.Group(); knee.position.y = -pv[1] * 0.5; l.add(knee); l.userData.knee = knee; return l; });
-  const arms = [3, 4].map(k => { const pv = at(piv[k]), a = new THREE.Group(); a.position.set(pv[0], pv[1], pv[2]); g.add(a); addPart(a, k); const el = new THREE.Group(); el.position.y = -0.3; a.add(el); a.userData.elbow = el; return a; });
+  const arms = [4, 3].map(k => { const pv = at(piv[k]), a = new THREE.Group(); a.position.set(pv[0], pv[1], pv[2]); g.add(a); addPart(a, k); const L = out[k + 'L'], el = new THREE.Group(); el.position.y = -L / 2; a.add(el); addPart(el, k + 'f'); a.userData.elbow = el; a.userData.ik = { a: L / 2 }; return a; });
   const tp = at(piv[7]), tail = new THREE.Group(); tail.position.set(tp[0], tp[1], tp[2]); g.add(tail); addPart(tail, 7);
   const parts = { legs, arms, torso, head, tail, ears, eyes: [], brows: [], mouth: new THREE.Group(), cos: new THREE.Group() };
   head.add(parts.mouth); head.add(parts.cos);

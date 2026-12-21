@@ -3984,18 +3984,23 @@ function makePeerRoom() {
         const peer = await openPeer(id);
         const b = base(peer), conns = new Map();
         peer.on('connection', c => {
-          c.on('open', () => {
-            c._seen = performance.now(); conns.set(c.peer, c);
-            const entry = { peer: c.peer, isMe: false, sameTab: false, kind: 'viewer', guest: false, presence: {} };
-            b.others.set(c.peer, entry); b.fire([entry]);
-          });
+          // a joiner's first message can arrive before this side's 'open' event, so register on whichever comes first
+          const register = () => {
+            c._seen = performance.now(); const prev = conns.get(c.peer); conns.set(c.peer, c); if (prev && prev !== c) { try { prev.close(); } catch (e) {} }
+            let entry = b.others.get(c.peer);
+            if (!entry) { entry = { peer: c.peer, isMe: false, sameTab: false, kind: 'viewer', guest: false, presence: {} }; b.others.set(c.peer, entry); b.fire([entry]); }
+            if (!c._hi && c.open) { c._hi = 1; try { c.send({ t: 'hi' }); } catch (e) {} }   // lets the joiner know the line really works
+            return entry;
+          };
+          c.on('open', register);
           c.on('data', d => {
             c._seen = performance.now();
-            const e = b.others.get(c.peer);
-            if (!e || !d || typeof d !== 'object') return;
-            if (d.t === 'pres' && d.p && typeof d.p === 'object' && JSON.stringify(d.p).length < 4096) { e.presence = { ...e.presence, ...d.p }; b.fire(); }
+            if (!d || typeof d !== 'object') return;
+            const e = register();
+            if (d.t === 'pres' && d.p && typeof d.p === 'object') { const js = JSON.stringify(d.p); if (js.length < 4096 && js !== e._presJs) { e._presJs = js; e.presence = { ...e.presence, ...d.p }; b.fire(); } }
           });
-          const gone = () => { const e = b.others.get(c.peer); conns.delete(c.peer); if (e) { b.others.delete(c.peer); b.fire([], [e]); } };
+          const gone = () => { if (conns.has(c.peer) && conns.get(c.peer) !== c) return;   // an older, replaced line closing: ignore
+            const e = b.others.get(c.peer); conns.delete(c.peer); if (e) { b.others.delete(c.peer); b.fire([], [e]); } };
           c.on('close', gone); c.on('error', gone);
         });
         peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
@@ -4016,25 +4021,33 @@ function makePeerRoom() {
       }
       const peer = await openPeer(null);
       const b = base(peer);
-      const c = peer.connect(id, { serialization: 'json' });
-      await new Promise((res, rej) => {
-        const t = setTimeout(() => rej({ code: 'no-host' }), 15000);
-        c.on('open', () => { clearTimeout(t); res(); });
-        c.on('error', () => { clearTimeout(t); rej({ code: 'no-host' }); });
-        peer.on('error', e => { clearTimeout(t); rej({ code: e && e.type === 'peer-unavailable' ? 'no-host' : (e && e.type) || 'error' }); });
-      });
+      // Sometimes a link reports 'open' but never carries anything. Wait for the host's hello,
+      // and if it doesn't come, hang up and dial again (up to 4 tries) instead of sitting there stuck.
+      let c;
+      for (let attempt = 0; ; attempt++) {
+        c = peer.connect(id, { serialization: 'json' });
+        await new Promise((res, rej) => {
+          const t = setTimeout(() => rej({ code: 'no-host' }), 15000);
+          c.on('open', () => { clearTimeout(t); res(); });
+          c.on('error', () => { clearTimeout(t); rej({ code: 'no-host' }); });
+          peer.on('error', e => { clearTimeout(t); rej({ code: e && e.type === 'peer-unavailable' ? 'no-host' : (e && e.type) || 'error' }); });
+        });
+        const live = await new Promise(res => { const t = setTimeout(() => res(false), 5000); c.on('data', () => { clearTimeout(t); res(true); }); });
+        if (live || attempt >= 3) break;
+        try { c.close(); } catch (e) {}
+      }
       const hostEntry = { peer: id, isMe: false, sameTab: false, kind: 'viewer', guest: false, presence: { role: 'host' } };
       b.others.set(id, hostEntry); setTimeout(() => b.fire([hostEntry]), 0);
       c.on('data', d => { if (d && d.t === 'emit' && typeof d.topic === 'string') b.deliver(id, d.topic, d.data); });
       c.on('close', () => { clearInterval(ping); b.others.delete(id); b.fire([], [hostEntry]); });
-      const ping = setInterval(() => { try { if (c.open) c.send({ t: 'ping' }); } catch (e) {} }, 1500);
-      let pending = null, timer = null;
+      let pending = null, timer = null, allPres = null;
+      const ping = setInterval(() => { try { if (c.open) c.send(allPres ? { t: 'pres', p: allPres } : { t: 'ping' }); } catch (e) {} }, 1500);
       const flush = () => { timer = null; if (pending && c.open) { try { c.send({ t: 'pres', p: pending }); } catch (e) {} } pending = null; };
       return {
         name: code,
         emit: async () => {},
         on: (topic, f) => { (b.subs[topic] = b.subs[topic] || []).push(f); return () => {}; },
-        presence: async p => { b.setMine(p); pending = { ...(pending || {}), ...p }; if (!timer) timer = setTimeout(flush, 30); },
+        presence: async p => { b.setMine(p); allPres = { ...(allPres || {}), ...p }; pending = { ...(pending || {}), ...p }; if (!timer) timer = setTimeout(flush, 30); },
         peers: b.list,
         onPeers: f => { b.peerSubs.push(f); return () => {}; },
         leave: async () => { clearInterval(ping); try { c.close(); } catch (e) {} try { peer.destroy(); } catch (e) {} },

@@ -1184,37 +1184,37 @@ function createBlaster(){
   add(new THREE.BoxGeometry(.04,.04,.14),C.bone,[0,0,0],[0,0,0],[1,1,1],bone);
   for(const z of[-.07,.07])for(const x of[-.025,.025])add(ico(0),C.bone,[x,0,z],[0,0,0],[.03,.03,.03],bone);
 
-  // ---- the barking head (redesigned front) ----
+  // ---- the barking head: a round cartoon dog face whose open mouth is the barrel ----
   const head=new THREE.Group();head.position.set(0,.34,.48);root.add(head);
-  add(ico(1),C.orange,[0,0,0],[0,0,0],[.3,.29,.3],head);
-  add(new THREE.TorusGeometry(.2,.035,5,14),C.blue,[0,0,-.2],[0,0,0],[1,1,1],head);  // collar
-  add(ico(0),C.yellow,[0,-.2,-.16],[0,0,0],[.04,.04,.02],head);                         // collar tag
+  const sm=(hex,o={})=>M(hex,{flatShading:false,roughness:.45,...o});
+  const ball=(hex,pos,sc,parent=head,o)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),sm(hex,o));m.position.set(...pos);m.scale.set(...sc);m.castShadow=true;parent.add(m);return m;};
+  ball(C.orange,[0,.02,0],[.29,.27,.27]);                                                     // skull
+  add(new THREE.TorusGeometry(.205,.035,8,20),C.blue,[0,-.02,-.19],[0,0,0],[1,1,1],head);    // collar where it meets the body
+  add(ico(0),C.yellow,[0,-.22,-.15],[0,0,0],[.04,.04,.02],head);                             // collar tag
   for(const s of[-1,1]){
-    add(ico(1),C.white,[s*.14,.13,.18],[0,0,0],[.07,.075,.05],head);
-    add(ico(0),C.black,[s*.15,.13,.225],[0,0,0],[.035,.04,.02],head);
-    const ear=add(ico(1),C.brown,[s*.27,-.02,-.02],[0,0,s*.25],[.06,.2,.1],head);ear.name='ear';ear.userData.s=s;
+    ball(C.white,[s*.12,.13,.21],[.075,.085,.05]);                                            // eyes look forward
+    ball(C.black,[s*.12,.13,.255],[.04,.05,.02]);
+    ball(C.white,[s*.105,.16,.272],[.012,.012,.006]);
+    const ear=ball(C.brown,[s*.27,.02,-.02],[.065,.2,.11]);ear.rotation.z=s*.25;ear.name='ear';ear.userData.s=s;
   }
-  // upper jaw (snout + nose on top)
-  const upper=new THREE.Group();upper.position.set(0,.02,.16);head.add(upper);
-  add(cyl(.17,.2,.28,10),C.beige,[0,.04,.14],[0,0,0],[1,.55,1],upper);
-  add(ico(1),C.black,[0,.12,.27],[0,0,0],[.07,.05,.05],upper);
-  for(const s of[-1,1])add(new THREE.ConeGeometry(.025,.06,4),C.white,[s*.1,-.02,.24],[Math.PI,0,0],[1,1,1],upper);
-  // lower jaw + tongue
-  const lower=new THREE.Group();lower.position.set(0,-.06,.16);head.add(lower);
-  add(cyl(.15,.17,.24,10),C.beige,[0,-.04,.11],[0,0,0],[1,.4,1],lower);
-  add(ico(1),C.pink,[0,0,.12],[0,0,0],[.09,.025,.11],lower);
-  // megaphone in the mouth: this is where the barks come out
-  const horn=new THREE.Group();horn.position.set(0,-.01,.2);head.add(horn);
-  add(cyl(.16,.06,.22,14,true),C.mouth,[0,0,.08],[0,0,0],[1,.7,1],horn,{side:THREE.DoubleSide});
-  const core=add(new THREE.CircleGeometry(.06,12),C.glow,[0,0,-.025],[0,0,0],[1,.7,1],horn,{emissive:C.glow,emissiveIntensity:.6});
-  const rim=add(new THREE.TorusGeometry(.16,.02,5,14),C.yellow,[0,0,.19],[0,0,0],[1,.7,1],horn);
-
+  // upper muzzle with the nose on top; lower jaw below; they part when it barks
+  const upper=new THREE.Group();upper.position.set(0,.02,.17);head.add(upper);
+  ball(C.beige,[0,.03,.1],[.16,.08,.15],upper);
+  ball(C.black,[0,.09,.235],[.055,.04,.035],upper);
+  const lower=new THREE.Group();lower.position.set(0,-.13,.17);head.add(lower);
+  ball(C.beige,[0,-.05,.07],[.14,.065,.14],lower);
+  ball(C.pink,[0,-.01,.17],[.05,.015,.05],lower);
+  // the barrel mouth: a dark round opening with a glowing core and a gold rim, facing straight ahead
+  const horn=new THREE.Group();horn.position.set(0,-.085,.35);head.add(horn);
+  add(new THREE.CylinderGeometry(.1,.085,.1,24,1,true).rotateX(Math.PI/2),C.mouth,[0,0,-.02],[0,0,0],[1,1,1],horn,{side:THREE.DoubleSide,flatShading:false});
+  const core=add(new THREE.CircleGeometry(.085,24),C.glow,[0,0,-.06],[0,0,0],[1,1,1],horn,{emissive:C.glow,emissiveIntensity:.6,flatShading:false});
+  const rim=add(new THREE.TorusGeometry(.1,.018,8,28),C.yellow,[0,0,.03],[0,0,0],[1,1,1],horn,{flatShading:false,metalness:.4});
   root.position.y = -0.32; root.position.z = -0.0;   // barrel on the holder line
   return { object: root,
     /** r: 1 right after a shot, falling to 0. Snaps the jaw, pulses the horn and flaps the ears. */
     pose(r) { const snap = Math.sin(Math.min(1, r) * Math.PI * 0.5);
-      upper.rotation.x = -.18 - snap * .35; lower.rotation.x = .22 + snap * .4;
-      horn.scale.setScalar(1 + snap * .25); core.material.emissiveIntensity = .6 + snap * 2.5; rim.position.z = .19 + snap * .03;
+      upper.rotation.x = -snap * .25; lower.rotation.x = snap * .3;
+      horn.scale.setScalar(1 + snap * .3); core.material.emissiveIntensity = .6 + snap * 2.5; rim.position.z = .03 + snap * .03;
       head.position.z = .48 - snap * .04;
       head.children.forEach(c => { if (c.name === 'ear') c.rotation.z = c.userData.s * (.25 + snap * .6); }); } };
 }
@@ -1228,7 +1228,7 @@ function buildWeaponModel(type) {
     // sized and pushed forward so it pokes out past the dogs' big heads in the top-down view
     const bl = BBL.createBlaster(), S = 0.78, OZ = 0.42, holderPivot = new THREE.Group(); holderPivot.scale.setScalar(S); holderPivot.position.z = OZ; holderPivot.add(bl.object); w.add(holderPivot);
     w.userData.barker = bl; bl.pose(0);
-    grips = { r: [0.03, (-0.02 - 0.32) * S, -0.36 * S + OZ], l: [-0.12, (0.18 - 0.32) * S, 0.25 * S + OZ] }; muzzle = 0.92 * S + OZ;
+    grips = { r: [0.03, (-0.02 - 0.32) * S, -0.36 * S + OZ], l: [-0.12, (0.18 - 0.32) * S, 0.25 * S + OZ] }; muzzle = 0.88 * S + OZ;
   } else if (type === 'blaster_old') {
     rotX(mk(cylG(0.15, 0.18, 0.6, 20), plastic(0xff8a1f), 0, 0, 0.18, w));
     for (const z of [0.0, 0.16, 0.32]) mk(torG(0.185, 0.03, 20), stdM(0x3fa7ff, { emissive: 0x0a3a66, roughness: 0.3 }), 0, 0, z, w);
@@ -8592,7 +8592,7 @@ function bdBuildDog(cfg, collarColor) {
   const addPart = (parent, k) => {
     const P = out[k]; if (!P) return null;
     const m = new THREE.Mesh(P.geo, skinM); m.castShadow = true; m.receiveShadow = true; parent.add(m);
-    for (const i of shellMs) { const sm = new THREE.Mesh(P.geo, BAD.shellMat(D.fur, i / D.shells, P.ex)); sm.raycast = () => {}; m.add(sm); }
+    if (false) for (const i of shellMs) { const sm = new THREE.Mesh(P.geo, BAD.shellMat(D.fur, i / D.shells, P.ex)); sm.raycast = () => {}; m.add(sm); }
     return m;
   };
   const at = (pv) => [pv[0] * S, pv[1] * S, pv[2] * S];

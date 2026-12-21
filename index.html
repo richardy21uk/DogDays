@@ -7544,6 +7544,7 @@ function frondGeo() {
 const FROND_G = frondGeo();
 function palm2(parent, x, z, s) {
   const t = grp(parent, x, 0, z, rand(0, 6), s);
+  if (Math.hypot(x, z) > HALF) t.rotation.y = Math.atan2(-z, x) + rand(-0.6, 0.6);   // lean away from the arena, never over the wall
   const lean = rand(0.15, 0.35), segs = 9; let px = 0, py = 0;
   const trunkM = texMat('palmtrunk', barkTex(), { m: { color: 0xc8a878, roughness: 0.95 } });
   for (let i = 0; i < segs; i++) { const r0 = 0.34 - i * 0.02; const seg = mk(cylG(r0 - 0.02, r0, 0.82, 14), trunkM, px, py + 0.41, 0, t); seg.rotation.z = -lean * (i / segs); mk(torG(r0 + 0.01, 0.05, 14), stdM(0x8d6e4a), px, py + 0.05, 0, t, false).rotation.x = Math.PI / 2; px += Math.sin(lean * (i / segs)) * 0.8; py += 0.78; }
@@ -9026,7 +9027,7 @@ const SC = {
   rock(g, x, z, s = 1) { const r = mk(new THREE.DodecahedronGeometry(0.7 * s, 0), stdM(pick([0x8d8d8d, 0x9e9e9e, 0x7b7b7b]), { roughness: 0.9 }), x, 0.35 * s, z, g, false); r.rotation.set(Math.random(), Math.random(), 0); r.scale.y = 0.7; },
   pine(g, x, z, s = 1) { mk(cylG(0.2 * s, 0.25 * s, 1.2 * s, 6), stdM(0x5d4037), x, 0.6 * s, z, g, false); for (let i = 0; i < 3; i++) mk(coneG((1.4 - i * 0.35) * s, 1.4 * s, 10), stdM(0x2e7d32, { roughness: 0.9 }), x, (1.5 + i * 0.85) * s, z, g, false); mk(coneG(0.5 * s, 0.4 * s, 10), stdM(0xffffff), x, 3.4 * s, z, g, false); },
   snowman(g, x, z) { mk(sphG(0.6, 14), stdM(0xffffff), x, 0.6, z, g, false); mk(sphG(0.42, 14), stdM(0xffffff), x, 1.45, z, g, false); mk(sphG(0.3, 12), stdM(0xffffff), x, 2.05, z, g, false); mk(coneG(0.06, 0.3, 8), stdM(0xff7043), x, 2.05, z + 0.38, g, false).rotation.x = Math.PI / 2; },
-  palm(g, x, z, s = 1) { const lean = (Math.random() - 0.5) * 0.4; for (let i = 0; i < 5; i++) mk(cylG(0.22 * s, 0.28 * s, 0.9 * s, 8), stdM(0x8d6e63), x + lean * i * 0.6 * s, (0.45 + i * 0.85) * s, z, g, false);
+  palm(g, x, z, s = 1) { return palm2(g, x, z, s); const lean = (Math.random() - 0.5) * 0.4; for (let i = 0; i < 5; i++) mk(cylG(0.22 * s, 0.28 * s, 0.9 * s, 8), stdM(0x8d6e63), x + lean * i * 0.6 * s, (0.45 + i * 0.85) * s, z, g, false);
     const tx = x + lean * 3 * s, ty = 4.4 * s; for (let i = 0; i < 6; i++) { const f = mk(boxG(0.5 * s, 0.05, 2.4 * s), stdM(0x43a047, { side: THREE.DoubleSide }), tx, ty, z, g, false); f.rotation.set(0.5, i / 6 * Math.PI * 2, 0); f.translateZ(1.0 * s); } },
   umbrella(g, x, z) { mk(cylG(0.05, 0.05, 2.2, 6), stdM(0xeeeeee), x, 1.1, z, g, false); mk(coneG(1.3, 0.6, 12), stdM(pick([0xef5350, 0x42a5f5, 0xffca28, 0x66bb6a])), x, 2.3, z, g, false); },
   towel(g, x, z) { const t = mk(boxG(1, 0.03, 1.9), stdM(pick([0xef5350, 0x42a5f5, 0xab47bc, 0xffca28])), x, 0.02, z, g, false); t.rotation.y = Math.random() * 3; },
@@ -9041,11 +9042,12 @@ const SC = {
   shed(g, x, z, r) { const c = grp(g, x, 0, z, r); mk(boxG(3, 2.2, 2.4), stdM(pick([0x8d6e63, 0x6d8a5a, 0xb0bec5])), 0, 1.1, 0, c, false); const roof = mk(boxG(3.4, 0.15, 2.8), stdM(0x5d4037), 0, 2.45, 0, c, false); roof.rotation.z = 0.15; },
 };
 const FILL = {
-  park: [['tree', 30], ['bush', 18], ['flowers', 8], ['bench', 6], ['rock', 8], ['lamp', 6]],
-  yard: [['tree', 22], ['bush', 24], ['flowers', 10], ['shed', 4], ['rock', 5], ['bench', 4]],
-  snow: [['pine', 40], ['snowman', 5], ['rock', 12]],
-  beach: [['palm', 22], ['umbrella', 12], ['towel', 14], ['rock', 8]],
-  night: [['junkcar', 12], ['tires', 16], ['barrel', 14], ['crate', 10], ['lamp', 10, 0xffb74d]],
+  park: [['tree', 70], ['bush', 40], ['flowers', 16], ['bench', 12], ['rock', 16], ['lamp', 12]],
+  yard: [['tree', 50], ['bush', 45], ['flowers', 18], ['shed', 8], ['rock', 10], ['bench', 6]],
+  snow: [['pine', 95], ['snowman', 8], ['rock', 22]],
+  beach: [['palm', 30], ['umbrella', 22], ['towel', 26], ['rock', 14]],
+  show: [],
+  night: [['junkcar', 30], ['tires', 34], ['barrel', 26], ['crate', 22], ['lamp', 16, 0xffb74d]],
 };
 let fillGroup = null;
 function fillOuter(key) {
@@ -9064,7 +9066,7 @@ function fillOuter(key) {
   for (const [kind, n0, arg] of list) {
     const n = Math.round(n0 * (lite ? 0.5 : 1));
     for (let i = 0, tries = 0; i < n && tries < n * 30; tries++) {
-      const side = Math.floor(Math.random() * 4), along = (Math.random() * 2 - 1) * (HALF + 30), out = wallOut + 0.5 + Math.random() * 30;
+      const tall = ['tree', 'pine', 'palm', 'shed', 'junkcar'].includes(kind), side = Math.floor(Math.random() * 4), along = (Math.random() * 2 - 1) * (HALF + 60), out = wallOut + (tall ? 4 : 0.5) + Math.pow(Math.random(), 0.8) * 58;
       const x = side < 2 ? along : (side === 2 ? out : -out), z = side < 2 ? (side ? out : -out) : along;
       const r = { tree: 1.8, pine: 1.6, palm: 1.8, junkcar: 2.4, shed: 2.4, cupboard: 1.6, chairs: 1.4 }[kind] || 1;
       if (!clear(x, z, r)) continue;
@@ -9072,6 +9074,20 @@ function fillOuter(key) {
       const rot = Math.round(Math.atan2(x, z) / (Math.PI / 2)) * (Math.PI / 2);
       SC[kind](fillGroup, x, z, kind === 'lamp' ? arg : (['tree', 'pine', 'palm', 'rock'].includes(kind) ? 0.8 + Math.random() * 0.5 : rot));
     }
+  }
+  // ground runs on to the horizon so distant things never stand on nothing
+  arenaGroup.children.forEach(o => { if (o.geometry && o.geometry.type === 'PlaneGeometry' && o.geometry.parameters.width === 260 && key !== 'rooftop' && !o.userData.wide) { o.userData.wide = 1; o.scale.set(3, 3, 1); if (o.material.map) { o.material.map = o.material.map.clone(); o.material.map.repeat.multiplyScalar(3); o.material.map.needsUpdate = true; } } });
+  // the show hall gets walls, banners and roof beams behind the stands instead of a void
+  if (key === 'show') {
+    const hall = new THREE.Group(); fillGroup.add(hall); const R = HALF + 26, H = 26;
+    const wallM = stdM(0x2a1f45, { roughness: 0.9 }), beamM = M.metal('truss', '#3b3550');
+    [[0, -R, 0], [0, R, Math.PI], [-R, 0, Math.PI / 2], [R, 0, -Math.PI / 2]].forEach(([x, z, ry], i) => {
+      const w = grp(hall, x, 0, z, ry);
+      mk(boxG(R * 2 + 2, H, 1), wallM, 0, H / 2, -0.5, w, false);
+      for (let k = -2; k <= 2; k++) { const col = [0xef5350, 0x42a5f5, 0xffca28, 0x66bb6a, 0xab47bc][(k + 2 + i) % 5]; mk(boxG(3.2, 7, 0.15), stdM(col, { roughness: 0.7 }), k * (R * 0.36), H - 6, 0.1, w, false); mk(boxG(3.4, 0.3, 0.3), M.metal('bannerbar', '#c9a227'), k * (R * 0.36), H - 2.4, 0.2, w, false); }
+      for (let k = -6; k <= 6; k++) mk(sphG(0.35, 8), basicM(0xfff2c0), k * (R / 6.5), H - 0.6, 0.4, w, false);
+    });
+    const fl = mk(new THREE.PlaneGeometry(R * 2, R * 2), stdM(0x1b1530, { roughness: 0.95 }), 0, -0.05, 0, hall, false); fl.rotation.x = -Math.PI / 2;
   }
 }
 {

@@ -388,6 +388,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = THREE.MathUtils.clamp;
 const lerp = THREE.MathUtils.lerp;
 const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
+const VARY_SIZE = new Set(['rock', 'crate', 'tree', 'bush', 'hedge', 'pine', 'palm', 'snowman', 'snowpile', 'barrel', 'tires', 'scrapcube', 'sandcastle', 'pillar', 'ice', 'plantpot', 'woodpile', 'statue', 'xmastree']);
 const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -1944,19 +1945,21 @@ function buildArena(key, layout = null) {
     list = [];
     const spawns = DOGS.map(d => d.spawn), placed = [];
     const okAt = (x, z, gap = 6.0) => Math.abs(x) < HALF - 3 && Math.abs(z) < HALF - 3 && !(Math.abs(x) < 3.2 && Math.abs(z) < 3.2) && spawns.every(([sx, sz]) => Math.hypot(sx - x, sz - z) > 6) && placed.every(([px, pz]) => Math.hypot(px - x, pz - z) > gap);
-    const pairs = Math.round(rand(8, 11) * AS), cov = theme.cover;
-    for (let tries = 0, made = 0; tries < 400 && made < pairs; tries++) {
-      const x = rand(-HALF + 3, HALF - 3), z = rand(-HALF + 3, HALF - 3);
-      const x2 = -x + rand(-1.5, 1.5), z2 = -z + rand(-1.5, 1.5);
-      if (!okAt(x, z) || !okAt(x2, z2) || Math.hypot(x - x2, z - z2) < 5) continue;
-      const t1 = made < 2 ? 'crate' : pick(cov), t2 = Math.random() < 0.45 ? pick(cov) : t1;
+    const pairs = Math.round(rand(7, 11) * AS), cov = theme.cover.filter(t => own(PROPS, t)), basic = ['night', 'rooftop', 'yard'].includes(key) ? 'crate' : null;
+    const sz = t => r2(VARY_SIZE.has(t) ? rand(0.78, 1.32) : rand(0.9, 1.1));
+    for (let tries = 0, made = 0; tries < 500 && made < pairs; tries++) {
+      // roughly balanced halves, but never a mirror image: big jitter, and some pieces stand alone
+      const x = rand(-HALF + 3, HALF - 3), z = rand(-HALF + 3, HALF - 3), alone = Math.random() < 0.35;
+      const x2 = alone ? rand(-HALF + 3, HALF - 3) : -x + rand(-5, 5), z2 = alone ? rand(-HALF + 3, HALF - 3) : -z + rand(-5, 5);
+      if (!okAt(x, z, rand(5, 7)) || !okAt(x2, z2, rand(5, 7)) || Math.hypot(x - x2, z - z2) < 5) continue;
+      const t1 = made < 2 && basic ? basic : pick(cov), t2 = Math.random() < 0.6 ? pick(cov) : t1;
       placed.push([x, z], [x2, z2]); made++;
-      list.push([t1, r1(x), r1(z), Math.random() < 0.5 ? 1 : 0], [t2, r1(x2), r1(z2), Math.random() < 0.5 ? 1 : 0]);
+      list.push([t1, r1(x), r1(z), Math.random() < 0.5 ? 1 : 0, sz(t1)], [t2, r1(x2), r1(z2), Math.random() < 0.5 ? 1 : 0, sz(t2)]);
     }
     for (let tries = 0, made = 0; tries < 200 && made < 3; tries++) { const x = rand(-HALF + 3, HALF - 3), z = rand(-HALF + 3, HALF - 3); if (!okAt(x, z, 6.5)) continue; placed.push([x, z]); made++; list.push([pick(cov), r1(x), r1(z), Math.random() < 0.5 ? 1 : 0]); }
     if (Math.random() < 0.6) list.push([pick(theme.center || ['pillar']), 0, 0, 0]);
   }
-  list.forEach(([t, x, z, r]) => addObstacle(t, x, z, !!r));
+  list.forEach(([t, x, z, r, sc]) => addObstacle(t, x, z, !!r, Number.isFinite(+sc) ? clamp(+sc, 0.6, 1.5) : 1));
   currentLayout = list;
 
   for (let i = 0; i < 30; i++) {
@@ -3816,7 +3819,7 @@ function updateHazard(dt) {
     else if (hz.ph === 1) { hz.t -= dt; if (hz.t <= 0) hz.ph = 2; }
     else {
       hz.z += 0.3 * dt;
-      for (const p of players) if (p.alive && Math.abs(p.z - hz.z) < 2) { p.kz += 0.05 * dt; if (!hz.hit.includes(p.id)) { hz.hit.push(p.id); damage(p, 8, null, 0, 1, 'wave'); } }
+      for (const p of players) if (p.alive && Math.abs(p.z - hz.z) < 2 && !sheltered(p, 0, 1)) { p.kz += 0.05 * dt; if (!hz.hit.includes(p.id)) { hz.hit.push(p.id); damage(p, 8, null, 0, 1, 'wave'); } }
       for (const n of npcs) if (n.alive && Math.abs(n.z - hz.z) < 2) n.vz += 0.05 * dt;
       if (hz.z > 28) { hz.ph = 0; hz.t = rand(700, 1000); }
     }
@@ -7337,6 +7340,10 @@ THEMES.night.cover.push('scrapcube', 'forklift');
 THEMES.vet.cover.push('waitchairs', 'plantpot');
 THEMES.kitchen.cover.push('table', 'bin');
 THEMES.show.cover.push('weave', 'agtunnel', 'trophycase');
+// keep each arena's cover believable for the place
+{ const drop = { vet: ['pillar', 'barrel', 'crate'], kitchen: ['crate', 'barrel'], show: ['pillar', 'crate'], night: ['pillar'] };
+  for (const [k, bad] of Object.entries(drop)) THEMES[k].cover = THEMES[k].cover.filter(t => !bad.includes(t));
+  THEMES.vet.cover.push('cabinet', 'plantpot'); THEMES.show.cover.push('trophycase'); THEMES.kitchen.cover.push('counter'); }
 THEMES.rooftop.cover.push('chimney', 'solar', 'dish');
 THEMES.park.center = ['fountain', 'statue', ...(THEMES.park.center || [])];
 Object.assign(COVER_HP, { woodpile: 120, sled: 70, snowfort: 110, surfrack: 80, waitchairs: 90, plantpot: 60, table: 110, bin: 60, weave: 50, trophycase: 100, solar: 90, bbq: 90 });
@@ -7662,7 +7669,7 @@ function waveGeo(W) {
       if (hz.ph === 0) { hz.t -= dt; if (hz.t <= 0) { hz.ph = 1; hz.t = 110; hz.z = -(HALF + 6); hz.hit = []; announce('🌊 Big wave!', false); } return; }
       if (hz.ph === 1) { hz.t -= dt; if (hz.t <= 0) hz.ph = 2; return; }
       hz.z += 0.3 * dt;
-      for (const p of players) if (p.alive && Math.abs(p.z - (hz.z + 0.3)) < 2.2) { p.kz += 0.05 * dt; if (!hz.hit.includes(p.id)) { hz.hit.push(p.id); damage(p, 8, null, 0, 1, 'wave'); } }
+      for (const p of players) if (p.alive && Math.abs(p.z - (hz.z + 0.3)) < 2.2 && !sheltered(p, 0, 1)) { p.kz += 0.05 * dt; if (!hz.hit.includes(p.id)) { hz.hit.push(p.id); damage(p, 8, null, 0, 1, 'wave'); } }
       for (const n of npcs) if (n.alive && Math.abs(n.z - hz.z) < 2.2) n.vz += 0.05 * dt;
       if (fball && Math.abs(fball.z - hz.z) < 2) fball.vz += 0.06 * dt;
       if (hz.z > HALF + 8) { hz.ph = 0; hz.t = rand(700, 1000); }
@@ -7796,10 +7803,11 @@ DOGS.forEach(d => { const b = BODY[d.name]; if (b) { d.leg = b.leg; d.scale = b.
 const PROP_SCALE = { car: 1.35, tires: 1.1, dumpster: 1.2, fridge: 1.25, counter: 1.1, stove: 1.1, palm: 1.25, tree: 1.25, pine: 1.25, xmastree: 1.15, tikihut: 1.15, forklift: 1.25, fountain: 1.1, playslide: 1.15, bench: 0.95, hydrant: 0.85, cooler: 0.9, bin: 0.85, plantpot: 0.95, snowman: 1.1, tank: 1.1, acunit: 1.0 };
 {
   const baseAdd2 = addObstacle;
-  addObstacle = function (type, x, z, rot) {
+  addObstacle = function (type, x, z, rot, sc = 1) {
     baseAdd2(type, x, z, rot);
-    const o = obstacles[obstacles.length - 1], k = PROP_SCALE[type];
-    if (o && k && k !== 1) { o.mesh.scale.setScalar(k); o.hx *= k; o.hz *= k; }
+    const o = obstacles[obstacles.length - 1], k = (PROP_SCALE[type] || 1) * (sc || 1);
+    if (o && k !== 1) { o.mesh.scale.setScalar(k); o.hx *= k; o.hz *= k; }
+    if (o) o.sc = sc || 1;
   };
 }
 
@@ -8514,13 +8522,37 @@ async function loadDogMesh(base = '') {
     const P = m.parts, fit = HAT_FIT[m.breed] || { s: 0.95 }, s = m.faceS;
     // pointed ears fold flat under anything that covers the crown, so they don't poke through
     if (m.meshDog && P.ears) { const covers = ['beanie', 'cowboy', 'tophat', 'propeller', 'chef', 'viking', 'santa', 'cap', 'wizard', 'headphones'].includes(cos && cos.hat), key = BD_KEY[m.breed], pointy = key && BAD.BREEDS[key].ears === 'pointy';
-      P.ears.forEach(e => { e.scale.set(1, covers && pointy ? 0.32 : 1, covers && pointy ? 0.8 : 1); }); }
+      P.ears.forEach(e => {
+        if (!e.userData.s0) { e.userData.s0 = e.scale.clone(); e.userData.p0 = e.position.clone(); const b = new THREE.Box3().setFromObject(e); e.updateMatrixWorld(true); e.userData.baseY = e.parent ? e.parent.worldToLocal(new THREE.Vector3(0, b.min.y, 0)).y : 0; }
+        const fold = covers && pointy, s0 = e.userData.s0, p0 = e.userData.p0, sy = fold ? 0.32 : 1;
+        e.scale.set(s0.x, s0.y * sy, s0.z * (fold ? 0.8 : 1));
+        e.position.set(p0.x, p0.y + (e.userData.baseY - p0.y) * (1 - sy), p0.z);       // fold down onto the head, not into it
+      }); }
     if (m.hatS) { const onHead = m.hatYHead !== undefined && ['headphones'].includes(cos && cos.hat); P.hat.position.set(0, onHead ? m.hatYHead : m.hatY, 0); P.hat.scale.setScalar(onHead ? m.hatSHead : m.hatS); P.hat.rotation.x = -0.08; }
     else { P.hat.position.set(0, m.hatY + (m.breed === 'Poodle' ? 0.28 : 0), 0.06); P.hat.scale.setScalar(fit.s * 0.78); }
     P.face.scale.setScalar(s); P.face.position.set(0, m.eyeY - 0.02 * s, m.eyeZ - 0.58 * s + 0.04);
+    seatFace(m);
   };
 }
 
+
+// sit the eyes on the skin of the head: find where the face surface really is at eye height and move the face there
+const _rc = new THREE.Raycaster();
+function seatFace(m) {
+  const P = m.parts, head = P.head; if (!head || !P.face) return;
+  const skin = head.children.find(c => c.isMesh && c.geometry && c.geometry.attributes.position && c.geometry.attributes.position.count > 200); if (!skin) return;
+  if (m._faceZ === undefined) {
+    const g = m.group, sv = g.scale.clone(), pv = g.position.clone(), rv = g.rotation.clone(); g.scale.set(1, 1, 1); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.updateMatrixWorld(true);
+    const s = m.faceS, y = P.face.position.y + 0.02 * s, hits = [];
+    for (const ex of [-0.2 * s, 0.2 * s, -0.12 * s, 0.12 * s]) {
+      const o = head.localToWorld(new THREE.Vector3(ex, y, 3)), d = head.localToWorld(new THREE.Vector3(ex, y, -3)).sub(o).normalize();
+      _rc.set(o, d); const h = _rc.intersectObject(skin, false)[0]; if (h) hits.push(head.worldToLocal(h.point.clone()).z);
+    }
+    g.scale.copy(sv); g.position.copy(pv); g.rotation.copy(rv); g.updateMatrixWorld(true);
+    m._faceZ = hits.length ? Math.min(...hits.slice(0, 2)) : null;
+  }
+  if (m._faceZ !== null) P.face.position.z = m._faceZ - 0.58 * m.faceS - 0.035 * m.faceS;
+}
 
 // ===== Bark Arena Dogs (from bark-dogs.js): 8 breeds built from smooth shapes, painted fur, shell fur =====
 const BAD = (() => {
@@ -8661,9 +8693,9 @@ function buildDog(B,q){
   for(const s of[-1,1]){
     const ex=s*.19*hw;
     // eye built in its own frame (turned outward), then placed on the head surface
-    const ey=head+.06,ez=onHead(ex,ey,0)[2]-.012,ry=s*-.3,cy=Math.cos(ry),sy=Math.sin(ry);
+    const ey=head+.06,ez=onHead(ex,ey,0)[2]-.03,ry=s*-.42,cy=Math.cos(ry),sy=Math.sin(ry);   // sunk into the head and turned with its curve, so they don't bulge out at the sides
     const at=(lx,ly,lz)=>[ex+lx*cy+lz*sy,ey+ly,ez-lx*sy+lz*cy],tilt=[0,ry,0];
-    const EYE=[.08,.09,.055]; // eyeball radii
+    const EYE=[.08,.09,.048]; // eyeball radii
     const surf=(lx,ly)=>EYE[2]*Math.sqrt(Math.max(0,1-(lx/EYE[0])**2-(ly/EYE[1])**2));
     EX.push([...at(0,0,.02),.13]);
     blob('eye',2,at(0,0,0),EYE,tilt);
@@ -9463,7 +9495,7 @@ function bevUpdate(dt) {
     else if (bev.ph === 2) {
       bev.spr.forEach((s, i) => {
         const ang = roundTime * 0.045 + i * 1.7;
-        for (const p of players) { if (!p.alive) continue; const dx = p.x - s[0], dz = p.z - s[1], d = Math.hypot(dx, dz); if (d < 5 && d > 0.01) { const f = (1 - d / 5) * 0.05 * dt; p.kx += dx / d * f + Math.sin(ang) * f * 0.6; p.kz += dz / d * f + Math.cos(ang) * f * 0.6; p.slowT = Math.max(p.slowT || 0, 10); } }
+        for (const p of players) { if (!p.alive) continue; const dx = p.x - s[0], dz = p.z - s[1], d = Math.hypot(dx, dz); if (d < 5 && d > 0.01 && !sheltered(p, dx / d, dz / d, 2.5)) { const f = (1 - d / 5) * 0.05 * dt; p.kx += dx / d * f + Math.sin(ang) * f * 0.6; p.kz += dz / d * f + Math.cos(ang) * f * 0.6; p.slowT = Math.max(p.slowT || 0, 10); } }
       });
       if (bev.t <= 0) { bev.ph = 0; bev.t = rand(1700, 2500); }
     }
@@ -9471,7 +9503,7 @@ function bevUpdate(dt) {
     if (bev.ph === 1) { addShake(0.12); if (bev.t <= 0) bev.ph = 2; }
     else {
       bev.z += 0.32 * bev.a * dt; addShake(0.08);
-      for (const p of players) if (p.alive && Math.abs(p.z - bev.z) < 2.6) { p.kz += 0.07 * bev.a * dt; p.slowT = Math.max(p.slowT || 0, 30); if (!bev.hit.includes(p.id)) { bev.hit.push(p.id); damage(p, 14, null, 0, bev.a, 'avalanche'); } }
+      for (const p of players) if (p.alive && Math.abs(p.z - bev.z) < 2.6 && !sheltered(p, 0, bev.a)) { p.kz += 0.07 * bev.a * dt; p.slowT = Math.max(p.slowT || 0, 30); if (!bev.hit.includes(p.id)) { bev.hit.push(p.id); damage(p, 14, null, 0, bev.a, 'avalanche'); } }
       for (const n of npcs) if (n.alive && Math.abs(n.z - bev.z) < 2.6) n.vz = (n.vz || 0) + 0.06 * bev.a * dt;
       if (Math.abs(bev.z) > HALF + 10) { bev.ph = 0; bev.t = rand(1700, 2500); }
     }
@@ -9493,7 +9525,7 @@ function bevUpdate(dt) {
     if (bev.ph === 1) { bev.x += (bev.tx - bev.x) * 0.03 * dt; bev.z += (bev.tz - bev.z) * 0.03 * dt; bev.y = 16 - (1 - Math.max(0, bev.t) / 150) * 6; if (bev.t <= 0) { bev.ph = 2; bev.t = 380; } }
     else if (bev.ph === 2) {
       bev.x += Math.sin(roundTime * 0.01) * 0.02 * dt;
-      for (const p of players) { if (!p.alive) continue; const dx = p.x - bev.x, dz = p.z - bev.z, d = Math.hypot(dx, dz); if (d < 11 && d > 0.05) { const f = Math.pow(1 - d / 11, 0.7) * 0.075 * dt; p.kx += dx / d * f; p.kz += dz / d * f; } }
+      for (const p of players) { if (!p.alive) continue; const dx = p.x - bev.x, dz = p.z - bev.z, d = Math.hypot(dx, dz); if (d < 11 && d > 0.05 && !sheltered(p, dx / d, dz / d, 3.5)) { const f = Math.pow(1 - d / 11, 0.7) * 0.075 * dt; p.kx += dx / d * f; p.kz += dz / d * f; } }
       for (const n of npcs) { const dx = n.x - bev.x, dz = n.z - bev.z, d = Math.hypot(dx, dz); if (n.alive && d < 11 && d > 0.05) { n.vx = (n.vx || 0) + dx / d * 0.03 * dt; n.vz = (n.vz || 0) + dz / d * 0.03 * dt; } }
       if (bev.t <= 0) { bev.ph = 3; bev.t = 160; }
     } else if (bev.ph === 3) { bev.x += 0.35 * bev.a * dt; bev.y += 0.05 * dt; if (bev.t <= 0) { bev.ph = 0; bev.t = rand(1700, 2500); } }
@@ -9861,7 +9893,38 @@ function mergeStatic(group) {
 { const baseX5 = extrasFrame; extrasFrame = function (dt, t) { baseX5(dt, t);
   for (const f of [() => { if (bevAuth()) bevUpdate(dt); }, () => bevRender(t), () => trails(dt), () => emoteAnims(dt, t), padWheelTick, replayTick, padPanels]) { try { f(); } catch (e) { window.__b3Err = String(e && e.stack || e); } }
 }; }
+window.__THREE = THREE;
 window.__b3 = { get rp() { return { ok: replay.ok, recs: replay.recs.length, mime: replay.ok ? recMime() : '', setting: settings.replays }; }, get bev() { return bev; }, set bevT(v) { if (bev) { bev.ph = 0; bev.t = v; } }, saveReplay, get clips() { return replay.clips.length; }, get merge() { return window.__mergeStats; } };
+
+
+// ---------- safe pockets: tuck in right behind solid cover and the wave, snow or downdraft can't shove you ----------
+function sheltered(p, dx, dz, depth = 4) {
+  for (let k = 0.5; k <= depth; k += 0.35) {
+    const px = p.x - dx * k, pz = p.z - dz * k;
+    for (const o of obstacles) if (o.active !== false && o.hx >= 0.5 && o.hz >= 0.4 && Math.abs(px - o.x) < o.hx + 0.2 && Math.abs(pz - o.z) < o.hz + 0.2) return true;
+  }
+  return false;
+}
+let shelterVis = null;
+function shelterOverlay(t) {
+  let dirOf = null, col = 0x4fc3f7;
+  if (hz && hz.k === 'beach' && (hz.ph === 1 || hz.ph === 2)) dirOf = () => [0, 1];
+  else if (bev && bev.k === 'aval' && bev.ph > 0) { dirOf = () => [0, bev.a || 1]; col = 0x4fc3f7; }
+  else if (bev && bev.k === 'heli' && bev.ph === 2) { dirOf = o => { const dx = o.x - bev.x, dz = o.z - bev.z, d = Math.hypot(dx, dz) || 1; return d < 13 ? [dx / d, dz / d] : null; }; col = 0x80d8ff; }
+  if (!shelterVis || !shelterVis.parent) { shelterVis = new THREE.Group(); scene.add(shelterVis); shelterVis.userData.pool = []; }
+  const pool = shelterVis.userData.pool; let n = 0;
+  if (dirOf && netRole !== 'none') for (const o of obstacles) {
+    if (o.active === false || o.hx < 0.5 || o.hz < 0.4) continue;
+    const d = dirOf(o); if (!d) continue;
+    let m = pool[n]; if (!m) { m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.3 })); m.rotation.order = 'YXZ'; shelterVis.add(m); pool.push(m); }
+    const ext = Math.abs(d[0]) * o.hx + Math.abs(d[1]) * o.hz, wid = (Math.abs(d[1]) * o.hx + Math.abs(d[0]) * o.hz) * 2, L = 3.2;
+    m.visible = true; m.material.color.set(col); m.material.opacity = 0.34 + Math.abs(Math.sin(t * 0.006)) * 0.2;
+    m.position.set(o.x + d[0] * (ext + L / 2), 0.08, o.z + d[1] * (ext + L / 2)); m.rotation.set(-Math.PI / 2, 0, 0); m.rotation.y = Math.atan2(d[0], d[1]); m.scale.set(wid, L, 1);
+    n++;
+  }
+  for (let i = n; i < pool.length; i++) pool[i].visible = false;
+}
+{ const baseX6 = extrasFrame; extrasFrame = function (dt, t) { baseX6(dt, t); try { shelterOverlay(t); } catch (e) {} }; }
 
 wireExtras();
 // Keep the host's game running if its tab is in the background

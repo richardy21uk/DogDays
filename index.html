@@ -334,6 +334,7 @@
 <div id="settings" class="overlay hidden" style="z-index:40">
   <div class="panel">
     <h2>🔧 Settings</h2>
+    <div class="label">HDR / wide colour</div><div class="row" id="setHdr"><button data-v="auto">🖥️ Auto</button><button data-v="on">🌈 On</button><button data-v="off">Off</button></div><div class="tag" id="hdrMsg" style="font-size:0.72rem;opacity:0.75"></div>
     <div class="label">Graphics</div><div class="row" id="setQuality"><button data-v="auto">⚡ Auto</button><button data-v="high">✨ High</button><button data-v="low">🥔 Low (faster)</button></div>
     <div class="label">Aim markers</div><div class="row" id="setXhair"><button data-v="on">🎯 Screen target: on</button><button data-v="off">Off</button></div><div class="row" id="setFloorMark"><button data-v="on">🟡 Floor marker: on</button><button data-v="off">Off</button></div><div class="tag">Texture detail updates straight away on the menu, or from the next match.</div>
     <div class="label">Camera</div><div class="row" id="setCamera"><button data-v="arena">🗺️ Whole arena</button><button data-v="follow">🐕 Follow my dog</button></div>
@@ -5258,6 +5259,21 @@ function applyQuality2() {
   bloomOn = !low;
 }
 applyQuality = function () { applyQuality2(); texQualityChanged(); };
+// ---------- HDR: full-range lighting with AgX tone mapping, wide colour on P3 screens ----------
+const hdrScreen = !!(window.matchMedia && matchMedia('(dynamic-range: high)').matches), p3Screen = !!(window.matchMedia && matchMedia('(color-gamut: p3)').matches);
+function applyHdr() {
+  const mode = settings.hdr || 'auto', on = mode === 'on' || (mode === 'auto' && (hdrScreen || p3Screen));
+  renderer.toneMapping = on ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = on ? (hdrScreen ? 1.25 : 1.12) : 0.95;
+  let wide = false;
+  try { if (on && p3Screen && THREE.DisplayP3ColorSpace) { renderer.outputColorSpace = THREE.DisplayP3ColorSpace; wide = true; } else renderer.outputColorSpace = THREE.SRGBColorSpace; } catch (e) { renderer.outputColorSpace = THREE.SRGBColorSpace; }
+  bloomPass.strength = on ? 0.42 : 0.3;
+  const m = document.getElementById('hdrMsg');
+  if (m) m.textContent = on ? `On — full-range lighting${wide ? ' + wide P3 colour' : ''}${hdrScreen ? ' (HDR screen detected)' : ''}.` : (hdrScreen || p3Screen ? 'Off. Your screen supports it.' : 'Off. No HDR or wide-colour screen detected — On still gives richer highlights.');
+}
+applyHdr();
+{ const r = document.getElementById('setHdr'); if (r) { const mark = () => r.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === (settings.hdr || 'auto'))); mark();
+  r.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; settings.hdr = b.dataset.v; saveSettings(); applyHdr(); mark(); }); } }
 applyQuality2();
 const perf = { n: 0, ms: 0, last: performance.now(), stage: 0 };
 function autoQuality(now) {
@@ -7803,7 +7819,16 @@ applyCosmetics = function (m, cos) {
     if (gl === 'shades') { lens(0x111111); bridge(0x222222); arms(0x222222); }
     else if (gl === 'monocle') { const r = mk(torG(0.14, 0.018, 24), GOLD(), ex, ey, ez + 0.035, f, false); r.rotation.y = 0.15; mk(cylG(0.006, 0.006, 0.45, 4), GOLD(), ex + 0.1, ey - 0.25, ez - 0.02, f, false).rotation.z = 0.3; }
     else if (gl === 'nerd') { for (const s of [-1, 1]) { const r = mk(torG(0.15, 0.025, 24), DARK(), s * ex, ey, ez, f, false); r.rotation.y = s * 0.3; } bridge(0x111111); arms(0x111111); }
-    else if (gl === 'stars') for (const s of [-1, 1]) { const st = mk(new THREE.OctahedronGeometry(0.16, 0), new THREE.MeshStandardMaterial({ color: 0xffd600, emissive: 0xff9800, emissiveIntensity: 0.5 }), s * ex, ey, ez + 0.02, f, false); st.scale.z = 0.25; }
+    else if (gl === 'stars') {
+      // star-shaped frames with see-through tinted lenses, so the eyes still show
+      const star = (ro, ri) => { const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? ri : ro; sh[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } sh.closePath(); return sh; };
+      const outer = star(0.2, 0.09), hole = star(0.165, 0.072); outer.holes.push(hole);
+      const frameG = new THREE.ExtrudeGeometry(outer, { depth: 0.025, bevelEnabled: false }), lensG = new THREE.ShapeGeometry(star(0.17, 0.075));
+      const frameM = new THREE.MeshStandardMaterial({ color: 0xffc400, emissive: 0xff8f00, emissiveIntensity: 0.35, metalness: 0.4, roughness: 0.35 });
+      const lensM = new THREE.MeshPhysicalMaterial({ color: 0xff80ab, transparent: true, opacity: 0.28, roughness: 0.05, depthWrite: false });
+      for (const s of [-1, 1]) { mk(frameG, frameM, s * ex, ey, ez + 0.035, f, false); mk(lensG, lensM, s * ex, ey, ez + 0.045, f, false); }
+      mk(boxG(Math.max(0.05, ex * 2 - 0.34), 0.025, 0.025), frameM, 0, ey + 0.03, ez + 0.05, f, false);
+    }
     else if (gl === 'heart') { const hs = new THREE.Shape(); hs.moveTo(0, -0.12); hs.bezierCurveTo(-0.2, 0.02, -0.12, 0.16, 0, 0.06); hs.bezierCurveTo(0.12, 0.16, 0.2, 0.02, 0, -0.12); for (const s of [-1, 1]) { const hm = mk(new THREE.ExtrudeGeometry(hs, { depth: 0.03, bevelEnabled: false }), stdM(0xff1744, { roughness: 0.2 }), s * ex, ey, ez, f, false); hm.rotation.y = s * 0.3; } bridge(0xff4081); arms(0xff4081); }
     else if (gl === 'goggles') { const strap = mk(new THREE.TorusGeometry(0.58, 0.04, 10, 48), stdM(0xff7043), 0, ey, 0, f, false); strap.rotation.x = Math.PI / 2; const fr = mk(boxG(0.66, 0.24, 0.1), stdM(0x37474f), 0, ey, ez, f, false); mk(boxG(0.6, 0.18, 0.04), new THREE.MeshStandardMaterial({ color: 0xff9100, metalness: 0.9, roughness: 0.05 }), 0, ey, ez + 0.05, f, false); }
     else if (gl === 'threed') { for (const s of [-1, 1]) mk(boxG(0.22, 0.16, 0.02), stdM(s < 0 ? 0xff1744 : 0x00e5ff, { transparent: true, opacity: 0.8 }), s * ex, ey, ez + 0.02, f, false); mk(boxG(0.62, 0.22, 0.02), stdM(0xffffff), 0, ey, ez, f, false); arms(0xffffff); }

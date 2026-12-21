@@ -1152,11 +1152,84 @@ function buildBomb(s = 1) {
 }
 // Weapon models live in the dog's "holder" space: +z forward. grips = where each paw goes.
 const DEFAULT_GRIPS = { r: [0.08, -0.16, -0.02], l: [-0.1, -0.06, 0.3] };
+
+// ===== Bark Blaster model (from bark-blaster.js) =====
+const BBL = (() => {
+const C={blue:0x46aee6,yellow:0xffc83a,orange:0xe88a3a,brown:0x7a4426,beige:0xf0d8a8,black:0x1d1a1a,white:0xffffff,red:0xe5453a,pink:0xd9566e,mouth:0x6e1e2a,glow:0x7ff3ff,bone:0xf2e2c0};
+
+function createBlaster(){
+  const root=new THREE.Group();root.name='BarkBlaster';
+  const mats={};const M=(hex,o={})=>{const k=hex+JSON.stringify(o);return mats[k]??=new THREE.MeshStandardMaterial({color:hex,flatShading:true,roughness:.55,...o});};
+  const add=(geo,hex,pos=[0,0,0],rot=[0,0,0],sc=[1,1,1],parent=root,o)=>{const m=new THREE.Mesh(geo,M(hex,o));m.position.set(...pos);m.rotation.set(...rot);m.scale.set(...sc);m.castShadow=true;parent.add(m);return m;};
+  const cyl=(r1,r2,h,s=10,open=false)=>new THREE.CylinderGeometry(r1,r2,h,s,1,open).rotateX(Math.PI/2); // along Z
+  const ico=d=>new THREE.IcosahedronGeometry(1,d);
+
+  // ---- body ----
+  add(cyl(.2,.2,.8,12),C.yellow,[0,.32,-.05]);
+  for(let i=0;i<4;i++)add(new THREE.TorusGeometry(.235,.05,6,14),C.blue,[0,.32,-.33+i*.16]);
+  add(cyl(.22,.2,.12,12),C.blue,[0,.32,-.5]);
+  add(cyl(.13,.15,.12,10),C.yellow,[0,.32,-.61]);
+  add(cyl(.09,.13,.06,10),C.blue,[0,.32,-.69]);
+  add(new THREE.BoxGeometry(.16,.12,.5),C.blue,[0,.18,-.25]);             // underside rail
+  // grip
+  const grip=add(new THREE.BoxGeometry(.15,.48,.2),C.blue,[0,-.08,-.38],[-.28,0,0]);
+  add(new THREE.BoxGeometry(.03,.34,.12),C.yellow,[.075,-.06,-.39],[-.28,0,0]);
+  add(new THREE.BoxGeometry(.03,.34,.12),C.yellow,[-.075,-.06,-.39],[-.28,0,0]);
+  // trigger + guard
+  const guard=new THREE.TorusGeometry(.09,.022,5,10,Math.PI);guard.rotateY(Math.PI/2);
+  add(guard,C.blue,[0,.12,-.17],[Math.PI,0,0]);
+  add(new THREE.BoxGeometry(.035,.1,.04),C.red,[0,.11,-.17],[.3,0,0]);
+  // bone charm on top
+  const bone=new THREE.Group();bone.position.set(0,.6,-.42);root.add(bone);
+  add(new THREE.BoxGeometry(.04,.04,.14),C.bone,[0,0,0],[0,0,0],[1,1,1],bone);
+  for(const z of[-.07,.07])for(const x of[-.025,.025])add(ico(0),C.bone,[x,0,z],[0,0,0],[.03,.03,.03],bone);
+
+  // ---- the barking head (redesigned front) ----
+  const head=new THREE.Group();head.position.set(0,.34,.48);root.add(head);
+  add(ico(1),C.orange,[0,0,0],[0,0,0],[.3,.29,.3],head);
+  add(new THREE.TorusGeometry(.2,.035,5,14),C.blue,[0,0,-.2],[0,0,0],[1,1,1],head);  // collar
+  add(ico(0),C.yellow,[0,-.2,-.16],[0,0,0],[.04,.04,.02],head);                         // collar tag
+  for(const s of[-1,1]){
+    add(ico(1),C.white,[s*.14,.13,.18],[0,0,0],[.07,.075,.05],head);
+    add(ico(0),C.black,[s*.15,.13,.225],[0,0,0],[.035,.04,.02],head);
+    const ear=add(ico(1),C.brown,[s*.27,-.02,-.02],[0,0,s*.25],[.06,.2,.1],head);ear.name='ear';ear.userData.s=s;
+  }
+  // upper jaw (snout + nose on top)
+  const upper=new THREE.Group();upper.position.set(0,.02,.16);head.add(upper);
+  add(cyl(.17,.2,.28,10),C.beige,[0,.04,.14],[0,0,0],[1,.55,1],upper);
+  add(ico(1),C.black,[0,.12,.27],[0,0,0],[.07,.05,.05],upper);
+  for(const s of[-1,1])add(new THREE.ConeGeometry(.025,.06,4),C.white,[s*.1,-.02,.24],[Math.PI,0,0],[1,1,1],upper);
+  // lower jaw + tongue
+  const lower=new THREE.Group();lower.position.set(0,-.06,.16);head.add(lower);
+  add(cyl(.15,.17,.24,10),C.beige,[0,-.04,.11],[0,0,0],[1,.4,1],lower);
+  add(ico(1),C.pink,[0,0,.12],[0,0,0],[.09,.025,.11],lower);
+  // megaphone in the mouth: this is where the barks come out
+  const horn=new THREE.Group();horn.position.set(0,-.01,.2);head.add(horn);
+  add(cyl(.16,.06,.22,14,true),C.mouth,[0,0,.08],[0,0,0],[1,.7,1],horn,{side:THREE.DoubleSide});
+  const core=add(new THREE.CircleGeometry(.06,12),C.glow,[0,0,-.025],[0,0,0],[1,.7,1],horn,{emissive:C.glow,emissiveIntensity:.6});
+  const rim=add(new THREE.TorusGeometry(.16,.02,5,14),C.yellow,[0,0,.19],[0,0,0],[1,.7,1],horn);
+
+  root.position.y = -0.32; root.position.z = -0.0;   // barrel on the holder line
+  return { object: root,
+    /** r: 1 right after a shot, falling to 0. Snaps the jaw, pulses the horn and flaps the ears. */
+    pose(r) { const snap = Math.sin(Math.min(1, r) * Math.PI * 0.5);
+      upper.rotation.x = -.18 - snap * .35; lower.rotation.x = .22 + snap * .4;
+      horn.scale.setScalar(1 + snap * .25); core.material.emissiveIntensity = .6 + snap * 2.5; rim.position.z = .19 + snap * .03;
+      head.position.z = .48 - snap * .04;
+      head.children.forEach(c => { if (c.name === 'ear') c.rotation.z = c.userData.s * (.25 + snap * .6); }); } };
+}
+return { createBlaster };
+})();
 function buildWeaponModel(type) {
   const w = new THREE.Group();
   let grips = DEFAULT_GRIPS, muzzle = 0.9;
   const plastic = c => stdM(c, { roughness: 0.38, metalness: 0.05 });
   if (type === 'blaster') {
+    // sized and pushed forward so it pokes out past the dogs' big heads in the top-down view
+    const bl = BBL.createBlaster(), S = 0.78, OZ = 0.42, holderPivot = new THREE.Group(); holderPivot.scale.setScalar(S); holderPivot.position.z = OZ; holderPivot.add(bl.object); w.add(holderPivot);
+    w.userData.barker = bl; bl.pose(0);
+    grips = { r: [0.03, (-0.02 - 0.32) * S, -0.36 * S + OZ], l: [-0.12, (0.18 - 0.32) * S, 0.25 * S + OZ] }; muzzle = 0.92 * S + OZ;
+  } else if (type === 'blaster_old') {
     rotX(mk(cylG(0.15, 0.18, 0.6, 20), plastic(0xff8a1f), 0, 0, 0.18, w));
     for (const z of [0.0, 0.16, 0.32]) mk(torG(0.185, 0.03, 20), stdM(0x3fa7ff, { emissive: 0x0a3a66, roughness: 0.3 }), 0, 0, z, w);
     const head = mk(sphG(0.21, 20), plastic(0x8d5524), 0, 0.02, 0.58, w); head.scale.set(1, 0.95, 1.05);
@@ -7517,6 +7590,7 @@ DOGS.forEach(d => { const b = BODY[d.name]; if (b) { d.leg = b.leg; d.scale = b.
     });
     m.parts.arms.forEach((a, i) => { const e = a.userData.elbow; if (e) e.rotation.x = -0.28 - Math.max(0, Math.sin(ph + (i ? 0 : Math.PI))) * 0.25 * mv; });
     if (m.holdZ) m.parts.holder.position.z += m.holdZ - 0.5;
+    { const w = m.parts.holder.children[0]; if (w && w.userData.barker) w.userData.barker.pose(p.recoil || 0); }
     if (m.headY) m.parts.head.position.y += m.headY - 1.72;
   };
 }
@@ -8219,7 +8293,8 @@ async function loadDogMesh(base = '') {
     baseApplyCos(m, cos);
     if (!m || !m.meshDog) return;
     const P = m.parts, fit = HAT_FIT[m.breed] || { s: 0.95 }, s = m.faceS;
-    P.hat.position.set(0, m.hatY + (m.breed === 'Poodle' ? 0.28 : 0), 0.06); P.hat.scale.setScalar(fit.s * 0.78);
+    if (m.hatS) { P.hat.position.set(0, m.hatY, 0); P.hat.scale.setScalar(m.hatS); P.hat.rotation.x = -0.08; }
+    else { P.hat.position.set(0, m.hatY + (m.breed === 'Poodle' ? 0.28 : 0), 0.06); P.hat.scale.setScalar(fit.s * 0.78); }
     P.face.scale.setScalar(s); P.face.position.set(0, m.eyeY - 0.02 * s, m.eyeZ - 0.58 * s + 0.04);
   };
 }
@@ -8539,9 +8614,9 @@ function bdBuildDog(cfg, collarColor) {
   const ptr = mk(coneG(0.3, 0.6, 4), basicM(0xffffff), 0, 0.06, 1.85, g, false); ptr.rotation.x = Math.PI / 2;
   const base = BD_SIZE[name] || 1; g.scale.setScalar(base);
   const sh = piv[3], hv = D.hand(1), armLen = Math.hypot(hv[0] - sh[0], hv[1] - sh[1], hv[2] - sh[2]) * S;
-  const headTop = (H.head + 0.5 - piv[2][1]) * S, eyeY = (H.head + 0.06 - piv[2][1]) * S, eyeZ = 0.47 * S;
+  const hw = D.B.wideHead || 1, headTop = D.B.poodle ? (H.head + 0.46 - piv[2][1]) * S + 0.15 * S : (H.head - piv[2][1]) * S + 0.48 * 0.5 * S, eyeY = (H.head + 0.06 - piv[2][1]) * S, eyeZ = 0.62;
   return { group: g, parts, mats: [skinM, skinM], ring, ptr, hipY, armLen, baseScale: base, blinkT: 99999, breed: name, meshDog: true,
-    headY: hp[1] - hipY, hatY: headTop, eyeY, eyeZ, faceS: 1.0, holdZ: 0.55 };
+    headY: hp[1] - hipY, hatY: headTop, hatS: D.B.poodle ? 0.44 * S / 0.5 : 0.56 * hw * S * 0.877 / 0.5, eyeY, eyeZ, faceS: 1.03 * hw, holdZ: 0.55 };
 }
 
 wireExtras();
@@ -8563,7 +8638,7 @@ requestAnimationFrame(frame);
 { const c = parseCode(location.hash); if (c) openJoinPanel(c); }
 
 // Exposed for automated testing
-window.__bark = { players, get state() { return state; }, get bullets() { return bullets; }, setTheme: k => { buildArena(k); }, startMatch, get gibs() { return gibs; }, get mode() { return mode; }, get bombsN() { return bombs.length; }, dbg: () => ({ state, mode, netRole, mySlot, wave: waveInfo, npcs: npcs.length, cnpcs: clientNpcs.size, snapAge: Math.round(performance.now() - lastSnapAt), chat: document.getElementById('chatLog').textContent }), set timeScale(v) { timeScale = v; }, dbg2: () => ({ arena: ARENA, half: HALF, zone: ZONE_MAX, n: players.length, spawn7: DOGS[7].spawn, role: netRole, walls: obstacles.length }), ext: { hz: () => hz, hzGo: () => { if (hz && hz.ph === 0) hz.t = 1; }, setPlayerCount, cfg, setCustom: a => { customArena = validArena(a); useCustom = !!customArena; }, get killcam() { return killcam; }, get practice() { return practice; }, get hostSlot() { return hostSlot; }, startPractice, get fxN() { return fxSprites.length; } }, endNow: () => endMatch(), setGore: g => { gore = g; }, camOverride: null };
+window.__bark = { applyCos: (m, c) => applyCosmetics(m, c), get COS() { return COS; }, players, get state() { return state; }, get bullets() { return bullets; }, setTheme: k => { buildArena(k); }, startMatch, get gibs() { return gibs; }, get mode() { return mode; }, get bombsN() { return bombs.length; }, dbg: () => ({ state, mode, netRole, mySlot, wave: waveInfo, npcs: npcs.length, cnpcs: clientNpcs.size, snapAge: Math.round(performance.now() - lastSnapAt), chat: document.getElementById('chatLog').textContent }), set timeScale(v) { timeScale = v; }, dbg2: () => ({ arena: ARENA, half: HALF, zone: ZONE_MAX, n: players.length, spawn7: DOGS[7].spawn, role: netRole, walls: obstacles.length }), ext: { hz: () => hz, hzGo: () => { if (hz && hz.ph === 0) hz.t = 1; }, setPlayerCount, cfg, setCustom: a => { customArena = validArena(a); useCustom = !!customArena; }, get killcam() { return killcam; }, get practice() { return practice; }, get hostSlot() { return hostSlot; }, startPractice, get fxN() { return fxSprites.length; } }, endNow: () => endMatch(), setGore: g => { gore = g; }, camOverride: null };
 </script>
 </body>
 </html>

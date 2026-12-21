@@ -6041,16 +6041,47 @@ buildBackdrop = function (key) {
     for (let side = 0; side < 4; side++) for (let k = -3; k <= 3; k++) { const a = side * Math.PI / 2; const along = k * 7; const x = side % 2 ? (side === 1 ? D + 2.5 : -D - 2.5) : along, z = side % 2 ? along : (side === 0 ? -D - 2.5 : D + 2.5); const fl = mk(coneG(0.4, 0.8, 3), stdM(pick([0xe53935, 0xffd54f, 0x1e88e5, 0x43a047])), x, 4.8, z, bd, false); fl.rotation.x = Math.PI; }
   } else if (key === 'rooftop') {
     const wt = windowsTex();
-    const roofDrop = mk(boxG(ARENA + 6, 40, ARENA + 6), new THREE.MeshStandardMaterial({ color: 0x5d4037, emissive: 0xffffff, emissiveMap: wt, emissiveIntensity: 0.35 }), 0, -20.4, 0, bd, false);
-    roofDrop.material.emissiveMap = wt.clone(); roofDrop.material.emissiveMap.wrapS = roofDrop.material.emissiveMap.wrapT = THREE.RepeatWrapping; roofDrop.material.emissiveMap.repeat.set(6, 4); roofDrop.material.emissiveMap.needsUpdate = true;
+    const roofDrop = mk(boxG(ARENA + 6, 92, ARENA + 6), new THREE.MeshStandardMaterial({ color: 0x5d4037, emissive: 0xffffff, emissiveMap: wt, emissiveIntensity: 0.35 }), 0, -46.4, 0, bd, false);
+    roofDrop.material.emissiveMap = wt.clone(); roofDrop.material.emissiveMap.wrapS = roofDrop.material.emissiveMap.wrapT = THREE.RepeatWrapping; roofDrop.material.emissiveMap.repeat.set(6, 9); roofDrop.material.emissiveMap.needsUpdate = true;
     for (let i = 0; i < 60 * q; i++) {
       const a = rand(0, 6.28), d = D + rand(36, 100), h = rand(10, 60), w = rand(6, 14);
       const b = BD.tower(bd, Math.cos(a) * d, Math.sin(a) * d, w, h, w, wt);
+      { const top = b.position.y + h / 2; b.scale.y = (top + 46) / h; b.position.y = (top - 46) / 2; }   // reach down to the street
       b.material.emissiveMap = wt.clone(); b.material.emissiveMap.wrapS = b.material.emissiveMap.wrapT = THREE.RepeatWrapping; b.material.emissiveMap.repeat.set(w / 6, h / 12); b.material.emissiveMap.needsUpdate = true;
     }
+    // the arena sits on top of one building: fill the gap with neighbouring roofs at different heights, and a lit street far below
+    arenaGroup.children.forEach(o => { if (o.geometry && o.geometry.type === 'PlaneGeometry' && o.geometry.parameters.width === 260) { o.position.y = -46; o.material = stdM(0x1e2028, { roughness: 1 }); } });
+    const street = canvasTex('street', 256, 256, (c, w, h) => { c.fillStyle = '#25262d'; c.fillRect(0, 0, w, h); c.fillStyle = '#d8b04a'; for (let i = 0; i < 8; i++) c.fillRect(i * 32 + 4, 124, 18, 6); c.fillStyle = '#3a3c45'; c.fillRect(0, 0, w, 14); c.fillRect(0, h - 14, w, 14); });
+    for (const [x, z, rot] of [[0, -D - 10, 0], [0, D + 10, 0], [-D - 10, 0, Math.PI / 2], [D + 10, 0, Math.PI / 2]]) { const r = mk(new THREE.PlaneGeometry(220, 10), new THREE.MeshStandardMaterial({ map: street, roughness: 0.9 }), x, -45.9, z, bd, false); r.rotation.set(-Math.PI / 2, 0, rot); }
+    for (let i = 0; i < 26; i++) { const lamp = mk(sphG(0.4, 8), basicM(0xffd38a), rand(-60, 60), -40, (Math.random() < 0.5 ? -1 : 1) * (D + rand(5, 15)), bd, false); if (Math.random() < 0.5) { lamp.position.set(lamp.position.z, -40, lamp.position.x); } }
+    const roofCol = [0x4a4d57, 0x55525a, 0x5d5248, 0x474a55, 0x605a55], g2 = new THREE.BoxGeometry(1, 1, 1);
+    const cells = [];
+    for (let gx = -4; gx <= 4; gx++) for (let gz = -4; gz <= 4; gz++) {
+      const cx = gx * 15, cz = gz * 15, edge = Math.max(Math.abs(cx), Math.abs(cz));
+      if (edge < D + 9 || edge > D + 70) continue;               // leave a gap (the street) right around our building
+      cells.push([cx, cz]);
+    }
+    for (const [cx, cz] of cells) {
+      if (Math.random() < 0.12) continue;
+      const w = rand(9, 13), d2 = rand(9, 13), top = -rand(2, 16) - Math.max(0, Math.hypot(cx, cz) - D - 20) * 0.15;
+      const col = pick(roofCol), body = mk(boxG(w, 60, d2), new THREE.MeshStandardMaterial({ color: col, emissive: 0xffffff, emissiveMap: wt, emissiveIntensity: 0.4, roughness: 0.8 }), cx, top - 30, cz, bd, false);
+      body.material.emissiveMap = wt.clone(); body.material.emissiveMap.wrapS = body.material.emissiveMap.wrapT = THREE.RepeatWrapping; body.material.emissiveMap.repeat.set(w / 6, 5); body.material.emissiveMap.needsUpdate = true;
+      mk(boxG(w, 0.2, d2), stdM(0x3c3e45, { roughness: 1 }), cx, top + 0.1, cz, bd, false);                              // roof surface
+      for (const [ox, oz, lw, ld] of [[0, d2 / 2, w, 0.3], [0, -d2 / 2, w, 0.3], [w / 2, 0, 0.3, d2], [-w / 2, 0, 0.3, d2]]) mk(boxG(lw, 0.8, ld), stdM(0x8d8a86), cx + ox, top + 0.4, cz + oz, bd, false);   // parapet
+      const n = 1 + Math.floor(Math.random() * 3);
+      for (let k = 0; k < n; k++) {
+        const px = cx + rand(-w / 3, w / 3), pz = cz + rand(-d2 / 3, d2 / 3), kind = Math.random();
+        if (kind < 0.4) { mk(boxG(1.6, 1, 1.2), stdM(0xb0b4ba, { metalness: 0.4, roughness: 0.5 }), px, top + 0.5, pz, bd, false); mk(cylG(0.4, 0.4, 0.05, 12), DARK(), px, top + 1.03, pz, bd, false); }
+        else if (kind < 0.65) { mk(cylG(1.1, 1.1, 2, 14), stdM(0x8d5b3a, { roughness: 0.8 }), px, top + 3, pz, bd, false); mk(coneG(1.2, 0.8, 14), stdM(0x6d4428), px, top + 4.4, pz, bd, false); for (const [lx, lz] of [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]) mk(boxG(0.12, 2, 0.12), stdM(0x37474f), px + lx, top + 1, pz + lz, bd, false); }
+        else if (kind < 0.85) { mk(boxG(2.2, 1.6, 1.8), stdM(0x6d6a66), px, top + 0.8, pz, bd, false); mk(boxG(0.8, 1.8, 0.1), stdM(0x3e2723), px, top + 0.9, pz + 0.91, bd, false); }   // stair hut
+        else { for (let j = 0; j < 3; j++) mk(boxG(1.5, 0.05, 0.9), new THREE.MeshStandardMaterial({ color: 0x1a237e, metalness: 0.6, roughness: 0.2 }), px + j * 1.6 - 1.6, top + 0.6, pz, bd, false).rotation.x = -0.5; }
+      }
+    }
+    // the billboard stands on its own building behind ours, not on thin air
+    { const bw = 22, bdp = 10, top = -0.4; mk(boxG(bw, 60, bdp), new THREE.MeshStandardMaterial({ color: 0x4e4a55, roughness: 0.85 }), 0, top - 30, -D - 5 - bdp / 2 + 2, bd, false); mk(boxG(bw, 0.2, bdp), stdM(0x3c3e45, { roughness: 1 }), 0, top + 0.1, -D - 5 - bdp / 2 + 2, bd, false); }
     const bb = grp(bd, 0, 0, -D - 5); mk(boxG(16, 6, 0.4), new THREE.MeshBasicMaterial({ map: canvasTex('billboard', 512, 192, (c, w, h) => { const g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#ff6f00'); g.addColorStop(1, '#ff4081'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = 'bold 72px sans-serif'; c.textAlign = 'center'; c.fillText('WOOF COLA', w / 2, 115); c.font = 'bold 28px sans-serif'; c.fillText('the fizz that makes tails wag', w / 2, 165); }) }), 0, 8, 0, bb, false);
     for (const sx of [-6, 6]) mk(boxG(0.4, 8.6, 0.4), M.metal('bb', '#546e7a'), sx, 4.3, -0.45, bb, false);   // posts stand behind the board
-    for (const [x, z] of [[-D - 3, D + 3], [D + 3, D + 3]]) { mk(cylG(0.15, 0.15, 7, 8), M.metal('ant', '#90a4ae'), x, 3.5, z, bd, false); const bl = mk(sphG(0.3, 10), basicM(0xff1744), x, 7.2, z, bd, false); backdropAnim.push(t => { bl.visible = Math.sin(t * 0.004 + x) > 0; }); }
+    for (const [x, z] of [[-D - 1.5, D + 1.5], [D + 1.5, D + 1.5]]) { mk(cylG(0.15, 0.15, 7, 8), M.metal('ant', '#90a4ae'), x, 3.5, z, bd, false); const bl = mk(sphG(0.3, 10), basicM(0xff1744), x, 7.2, z, bd, false); backdropAnim.push(t => { bl.visible = Math.sin(t * 0.004 + x) > 0; }); }
     for (let i = 0; i < 3; i++) { const bird = grp(bd, 0, 18 + i * 2, 0); mk(boxG(1.2, 0.05, 0.3), DARK(), 0, 0, 0, bird, false); backdropAnim.push(t => { const a = t * 0.00025 + i * 2; bird.position.set(Math.cos(a) * (D + 18), 18 + i * 2 + Math.sin(t * 0.002) * 0.5, Math.sin(a) * (D + 18)); bird.rotation.y = -a; bird.scale.y = 1 + Math.sin(t * 0.02 + i) * 3; }); }
   }
 };
@@ -8743,11 +8774,11 @@ if (themeKey) applySky(themeKey);
 const FIRE_NOISE = `float fh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
   float fn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(fh(i),fh(i+vec2(1,0)),f.x),mix(fh(i+vec2(0,1)),fh(i+vec2(1,1)),f.x),f.y); }
   float ff(vec2 p){ float a=0.5, s=0.0; for(int i=0;i<5;i++){ s+=a*fn(p); p*=2.07; a*=0.5; } return s; }`;
-const fireU = { zr: { value: 100 }, time: { value: 0 }, zc: { value: new THREE.Vector2() } };
+const fireU = { zr: { value: 100 }, time: { value: 0 }, zc: { value: new THREE.Vector2() }, halfA: { value: 22 } };
 const fireGroundMat = new THREE.ShaderMaterial({ uniforms: fireU, transparent: true, depthWrite: false, fog: false,
   vertexShader: 'varying vec2 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
-  fragmentShader: `uniform float zr, time; uniform vec2 zc; varying vec2 vW; ${FIRE_NOISE}
-    void main(){ float r = length(vW - zc); float edge = r - zr; if (edge < 0.0) discard;
+  fragmentShader: `uniform float zr, time, halfA; uniform vec2 zc; varying vec2 vW; ${FIRE_NOISE}
+    void main(){ if (abs(vW.x) > halfA || abs(vW.y) > halfA) discard; float r = length(vW - zc); float edge = r - zr; if (edge < 0.0) discard;
       float n = ff(vW * 0.55 + vec2(0.0, -time * 1.6)), n2 = ff(vW * 1.3 + vec2(time * 0.7, -time * 2.4));
       float flame = smoothstep(0.47, 0.9, n * 0.65 + n2 * 0.55);
       vec3 coal = mix(vec3(0.08,0.03,0.02), vec3(0.35,0.08,0.02), smoothstep(0.3,0.7,n2));
@@ -8762,8 +8793,8 @@ const fireGroundMat = new THREE.ShaderMaterial({ uniforms: fireU, transparent: t
     }` });
 const fireWallMat = new THREE.ShaderMaterial({ uniforms: fireU, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
   vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-  fragmentShader: `uniform float zr, time; uniform vec2 zc; varying vec2 vUv; varying vec3 vW; ${FIRE_NOISE}
-    void main(){ float ang = atan(vW.z - zc.y, vW.x - zc.x) * zr * 0.9; float y = vUv.y;
+  fragmentShader: `uniform float zr, time, halfA; uniform vec2 zc; varying vec2 vUv; varying vec3 vW; ${FIRE_NOISE}
+    void main(){ if (abs(vW.x) > halfA || abs(vW.z) > halfA) discard; float ang = atan(vW.z - zc.y, vW.x - zc.x) * zr * 0.9; float y = vUv.y;
       float n = ff(vec2(ang * 0.5, y * 2.2 - time * 2.8)) * 0.7 + ff(vec2(ang * 1.4 + 9.0, y * 4.0 - time * 4.2)) * 0.5;
       float tongue = smoothstep(0.0, 1.0, n - y * 1.05 + 0.25);
       vec3 c = mix(vec3(1.0,0.25,0.03), vec3(1.0,0.9,0.45), smoothstep(0.35, 0.9, tongue));
@@ -8786,8 +8817,8 @@ function fireFx(t) {
   const lite = settings.quality === 'low' || window.__autoLow;
   // embers drifting up off the flames
   emberT -= 1; if (emberT <= 0) { emberT = lite ? 6 : 2;
-    const a = Math.random() * 6.283, r = zoneR + Math.random() * 3;
-    addSprite({ x: zoneCX + Math.cos(a) * r, y: 0.4 + Math.random() * 1.6, z: zoneCZ + Math.sin(a) * r, vx: (Math.random() - 0.5) * 0.02, vy: 0.03 + Math.random() * 0.03, vz: (Math.random() - 0.5) * 0.02, color: Math.random() < 0.5 ? 0xffb030 : 0xff6a10, size: 0.12 + Math.random() * 0.12, life: 70, opacity: 1, add: true }); }
+    const a = Math.random() * 6.283, r = zoneR + Math.random() * 3, ex = zoneCX + Math.cos(a) * r, ez = zoneCZ + Math.sin(a) * r;
+    if (Math.abs(ex) < HALF - 0.5 && Math.abs(ez) < HALF - 0.5) addSprite({ x: zoneCX + Math.cos(a) * r, y: 0.4 + Math.random() * 1.6, z: zoneCZ + Math.sin(a) * r, vx: (Math.random() - 0.5) * 0.02, vy: 0.03 + Math.random() * 0.03, vz: (Math.random() - 0.5) * 0.02, color: Math.random() < 0.5 ? 0xffb030 : 0xff6a10, size: 0.12 + Math.random() * 0.12, life: 70, opacity: 1, add: true }); }
   // dogs standing in the fire smoke and glow orange
   for (const p of players) {
     if (!p.alive || !p.model || !zoneOut(p.x, p.z)) continue;
@@ -8816,7 +8847,7 @@ function buildFire() {
     if (zoneRing) zoneRing.material.color.set(0xffa13a);
     fireGround.visible = fireWall.visible = vis;
     if (!vis) return;
-    fireU.zr.value = zoneR; fireU.time.value = t / 1000; fireU.zc.value.set(zoneCX, zoneCZ);
+    fireU.zr.value = zoneR; fireU.time.value = t / 1000; fireU.zc.value.set(zoneCX, zoneCZ); fireU.halfA.value = HALF - 0.4;
     const size = (HALF + 6) * 2; fireGround.scale.set(size, size, 1);
     fireWall.scale.set(zoneR, 3.2, zoneR); fireWall.position.set(zoneCX, 1.6, zoneCZ);
     fireFx(t);
@@ -8871,6 +8902,81 @@ const tumbles = [];
       if (!u.p.model || u.p.model.group !== u.g || u.t > 30) { scene.remove(u.piv); tumbles.splice(i, 1); }
     }
   };
+}
+
+// ---------- fill the space outside every arena: textured ground and themed scenery ----------
+const OUTER_TEX = {
+  park: ['#4f8f3c', ['rgba(90,160,60,0.5)', 'rgba(30,80,30,0.4)']], yard: ['#5a9d43', ['rgba(110,175,70,0.5)', 'rgba(35,85,30,0.4)']],
+  snow: ['#e8eef5', ['rgba(255,255,255,0.8)', 'rgba(185,205,225,0.5)']], beach: ['#e9d39c', ['rgba(255,245,210,0.6)', 'rgba(185,150,90,0.35)']],
+  night: ['#2c3038', ['rgba(70,75,85,0.6)', 'rgba(15,15,20,0.6)']], vet: ['#dfe9ea', ['rgba(255,255,255,0.6)', 'rgba(170,195,200,0.4)']],
+  kitchen: ['#c9b89a', ['rgba(230,215,185,0.5)', 'rgba(120,100,70,0.35)']],
+};
+function outerTex(key) {
+  const d = OUTER_TEX[key]; if (!d) return null;
+  const t = canvasTex('outer_' + key, 512, 512, (c, w, h) => { c.fillStyle = d[0]; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) { c.fillStyle = d[1][i % 2]; const r = Math.random() * 3 + 0.5; c.beginPath(); c.arc(Math.random() * w, Math.random() * h, r, 0, 7); c.fill(); }
+    if (key === 'vet' || key === 'kitchen') { c.strokeStyle = 'rgba(0,0,0,0.12)'; c.lineWidth = 2; for (let i = 0; i <= w; i += 64) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.moveTo(0, i); c.lineTo(w, i); c.stroke(); } } });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(26, 26); return t;
+}
+const SC = {
+  tree(g, x, z, s = 1) { mk(cylG(0.25 * s, 0.35 * s, 2.4 * s, 8), stdM(0x6d4c41, { roughness: 0.9 }), x, 1.2 * s, z, g, false); const lc = pick([0x4caf50, 0x43a047, 0x66bb6a, 0x388e3c]); for (let i = 0; i < 3; i++) mk(sphG((1.1 + Math.random() * 0.5) * s, 10), stdM(lc, { roughness: 0.9 }), x + (Math.random() - 0.5) * s, (2.7 + i * 0.55) * s, z + (Math.random() - 0.5) * s, g, false); },
+  bush(g, x, z) { const c = pick([0x558b2f, 0x689f38, 0x43a047]); for (let i = 0; i < 3; i++) mk(sphG(0.5 + Math.random() * 0.3, 10), stdM(c, { roughness: 0.95 }), x + (Math.random() - 0.5) * 0.9, 0.35, z + (Math.random() - 0.5) * 0.9, g, false); },
+  flowers(g, x, z) { mk(cylG(1.2, 1.2, 0.2, 16), stdM(0x6d4c41, { roughness: 1 }), x, 0.1, z, g, false); for (let i = 0; i < 9; i++) mk(sphG(0.13, 6), stdM(pick([0xff80ab, 0xffeb3b, 0xffffff, 0xba68c8, 0xff7043])), x + (Math.random() - 0.5) * 1.8, 0.32, z + (Math.random() - 0.5) * 1.8, g, false); },
+  bench(g, x, z, r) { const b = grp(g, x, 0, z, r); mk(boxG(1.8, 0.08, 0.5), stdM(0x8d6e63), 0, 0.5, 0, b, false); mk(boxG(1.8, 0.4, 0.06), stdM(0x8d6e63), 0, 0.8, -0.24, b, false); for (const sx of [-0.8, 0.8]) mk(boxG(0.08, 0.5, 0.45), DARK(), sx, 0.25, 0, b, false); },
+  rock(g, x, z, s = 1) { const r = mk(new THREE.DodecahedronGeometry(0.7 * s, 0), stdM(pick([0x8d8d8d, 0x9e9e9e, 0x7b7b7b]), { roughness: 0.9 }), x, 0.35 * s, z, g, false); r.rotation.set(Math.random(), Math.random(), 0); r.scale.y = 0.7; },
+  pine(g, x, z, s = 1) { mk(cylG(0.2 * s, 0.25 * s, 1.2 * s, 6), stdM(0x5d4037), x, 0.6 * s, z, g, false); for (let i = 0; i < 3; i++) mk(coneG((1.4 - i * 0.35) * s, 1.4 * s, 10), stdM(0x2e7d32, { roughness: 0.9 }), x, (1.5 + i * 0.85) * s, z, g, false); mk(coneG(0.5 * s, 0.4 * s, 10), stdM(0xffffff), x, 3.4 * s, z, g, false); },
+  snowman(g, x, z) { mk(sphG(0.6, 14), stdM(0xffffff), x, 0.6, z, g, false); mk(sphG(0.42, 14), stdM(0xffffff), x, 1.45, z, g, false); mk(sphG(0.3, 12), stdM(0xffffff), x, 2.05, z, g, false); mk(coneG(0.06, 0.3, 8), stdM(0xff7043), x, 2.05, z + 0.38, g, false).rotation.x = Math.PI / 2; },
+  palm(g, x, z, s = 1) { const lean = (Math.random() - 0.5) * 0.4; for (let i = 0; i < 5; i++) mk(cylG(0.22 * s, 0.28 * s, 0.9 * s, 8), stdM(0x8d6e63), x + lean * i * 0.6 * s, (0.45 + i * 0.85) * s, z, g, false);
+    const tx = x + lean * 3 * s, ty = 4.4 * s; for (let i = 0; i < 6; i++) { const f = mk(boxG(0.5 * s, 0.05, 2.4 * s), stdM(0x43a047, { side: THREE.DoubleSide }), tx, ty, z, g, false); f.rotation.set(0.5, i / 6 * Math.PI * 2, 0); f.translateZ(1.0 * s); } },
+  umbrella(g, x, z) { mk(cylG(0.05, 0.05, 2.2, 6), stdM(0xeeeeee), x, 1.1, z, g, false); mk(coneG(1.3, 0.6, 12), stdM(pick([0xef5350, 0x42a5f5, 0xffca28, 0x66bb6a])), x, 2.3, z, g, false); },
+  towel(g, x, z) { const t = mk(boxG(1, 0.03, 1.9), stdM(pick([0xef5350, 0x42a5f5, 0xab47bc, 0xffca28])), x, 0.02, z, g, false); t.rotation.y = Math.random() * 3; },
+  tires(g, x, z) { for (let i = 0; i < 2 + Math.floor(Math.random() * 3); i++) mk(torG(0.45, 0.18, 14), stdM(0x212121, { roughness: 0.9 }), x, 0.18 + i * 0.34, z, g, false).rotation.x = Math.PI / 2; },
+  junkcar(g, x, z) { const c = grp(g, x, 0, z, Math.random() * 6); const col = stdM(pick([0x8d6e63, 0x546e7a, 0x6d4c41, 0x7b1fa2, 0x2e7d32]), { roughness: 0.7 }); mk(boxG(3.6, 0.9, 1.7), col, 0, 0.75, 0, c, false); mk(boxG(1.9, 0.7, 1.5), col, -0.2, 1.5, 0, c, false); mk(boxG(1.7, 0.55, 1.55), stdM(0x263238, { roughness: 0.2 }), -0.2, 1.5, 0, c, false); for (const [wx, wz] of [[1.2, 0.85], [-1.2, 0.85], [1.2, -0.85], [-1.2, -0.85]]) mk(cylG(0.4, 0.4, 0.3, 12), DARK(), wx, 0.4, wz, c, false).rotation.x = Math.PI / 2; },
+  barrel(g, x, z) { mk(cylG(0.45, 0.45, 1.2, 14), stdM(pick([0x1565c0, 0x2e7d32, 0xc62828, 0x6a1b9a]), { roughness: 0.6, metalness: 0.3 }), x, 0.6, z, g, false); },
+  lamp(g, x, z, col = 0xffe0a0) { mk(cylG(0.07, 0.09, 4, 8), M.metal('lamp', '#546e7a'), x, 2, z, g, false); mk(sphG(0.25, 10), basicM(col), x, 4.1, z, g, false); },
+  chairs(g, x, z, r) { const c = grp(g, x, 0, z, r); for (let i = 0; i < 3; i++) { mk(boxG(0.6, 0.08, 0.6), stdM(0x26a69a), i * 0.7 - 0.7, 0.5, 0, c, false); mk(boxG(0.6, 0.6, 0.08), stdM(0x26a69a), i * 0.7 - 0.7, 0.8, -0.28, c, false); } mk(boxG(2.2, 0.06, 0.06), M.metal('chairbar', '#90a4ae'), 0, 0.25, 0, c, false); },
+  plant(g, x, z) { mk(cylG(0.35, 0.28, 0.6, 12), stdM(0xd2691e), x, 0.3, z, g, false); for (let i = 0; i < 5; i++) mk(sphG(0.3, 8), stdM(0x43a047), x + (Math.random() - 0.5) * 0.5, 0.85 + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.5, g, false); },
+  cupboard(g, x, z, r) { const c = grp(g, x, 0, z, r); mk(boxG(2.4, 0.9, 0.8), stdM(0xa1887f, { roughness: 0.7 }), 0, 0.45, 0, c, false); mk(boxG(2.5, 0.06, 0.85), stdM(0x9e9e9e, { roughness: 0.4 }), 0, 0.93, 0, c, false); },
+  crate(g, x, z) { mk(boxG(1.1, 1.1, 1.1), stdM(0xb07a45, { roughness: 0.8 }), x, 0.55, z, g, false).rotation.y = Math.random(); },
+  shed(g, x, z, r) { const c = grp(g, x, 0, z, r); mk(boxG(3, 2.2, 2.4), stdM(pick([0x8d6e63, 0x6d8a5a, 0xb0bec5])), 0, 1.1, 0, c, false); const roof = mk(boxG(3.4, 0.15, 2.8), stdM(0x5d4037), 0, 2.45, 0, c, false); roof.rotation.z = 0.15; },
+};
+const FILL = {
+  park: [['tree', 30], ['bush', 18], ['flowers', 8], ['bench', 6], ['rock', 8], ['lamp', 6]],
+  yard: [['tree', 22], ['bush', 24], ['flowers', 10], ['shed', 4], ['rock', 5], ['bench', 4]],
+  snow: [['pine', 40], ['snowman', 5], ['rock', 12]],
+  beach: [['palm', 22], ['umbrella', 12], ['towel', 14], ['rock', 8]],
+  night: [['junkcar', 12], ['tires', 16], ['barrel', 14], ['crate', 10], ['lamp', 10, 0xffb74d]],
+};
+let fillGroup = null;
+function fillOuter(key) {
+  if (fillGroup && fillGroup.parent) fillGroup.parent.remove(fillGroup);
+  fillGroup = null;
+  if (!arenaGroup) return;
+  const tex = outerTex(key);
+  arenaGroup.children.forEach(o => { if (o.geometry && o.geometry.type === 'PlaneGeometry' && o.geometry.parameters.width === 260 && key !== 'rooftop' && tex) { o.material = new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }); } });
+  const list = FILL[key]; if (!list) return;
+  fillGroup = new THREE.Group(); arenaGroup.add(fillGroup);
+  const placed = [], lite = settings.quality === 'low' || window.__autoLow, wallOut = HALF + 2.5;
+  // keep clear of anything already standing out here (houses, paths, stands, roads)
+  const box = new THREE.Box3(), others = [];
+  arenaGroup.traverse(o => { if (o.isMesh && o !== fillGroup && o.geometry && o.geometry.type !== 'PlaneGeometry') { box.setFromObject(o); if (Math.max(Math.abs(box.min.x), Math.abs(box.max.x), Math.abs(box.min.z), Math.abs(box.max.z)) > wallOut && box.max.y - box.min.y < 30 && box.max.x - box.min.x < 30 && box.max.z - box.min.z < 30) others.push(box.clone()); } });
+  const clear = (x, z, r) => { if (placed.some(([px, pz, pr]) => Math.hypot(px - x, pz - z) < pr + r)) return false; for (const b of others) if (x > b.min.x - r && x < b.max.x + r && z > b.min.z - r && z < b.max.z + r) return false; return true; };
+  for (const [kind, n0, arg] of list) {
+    const n = Math.round(n0 * (lite ? 0.5 : 1));
+    for (let i = 0, tries = 0; i < n && tries < n * 30; tries++) {
+      const side = Math.floor(Math.random() * 4), along = (Math.random() * 2 - 1) * (HALF + 30), out = wallOut + 0.5 + Math.random() * 30;
+      const x = side < 2 ? along : (side === 2 ? out : -out), z = side < 2 ? (side ? out : -out) : along;
+      const r = { tree: 1.8, pine: 1.6, palm: 1.8, junkcar: 2.4, shed: 2.4, cupboard: 1.6, chairs: 1.4 }[kind] || 1;
+      if (!clear(x, z, r)) continue;
+      placed.push([x, z, r]); i++;
+      const rot = Math.round(Math.atan2(x, z) / (Math.PI / 2)) * (Math.PI / 2);
+      SC[kind](fillGroup, x, z, kind === 'lamp' ? arg : (['tree', 'pine', 'palm', 'rock'].includes(kind) ? 0.8 + Math.random() * 0.5 : rot));
+    }
+  }
+}
+{
+  const baseBuildF = buildArena;
+  buildArena = function (key, layout) { const r = baseBuildF(key, layout); try { fillOuter(key); } catch (e) { console.warn('scenery', e); } return r; };
 }
 
 wireExtras();

@@ -1916,7 +1916,7 @@ function addObstacle(type, x, z, rot) {
   p.g.position.set(x, 0, z);
   p.g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   arenaGroup.add(p.g);
-  obstacles.push({ mesh: p.g, x, z, hx, hz, shifting: type === 'crate', active: true, targetY: 0 });
+  obstacles.push({ type, mesh: p.g, x, z, hx, hz, shifting: type === 'crate', active: true, targetY: 0 });
 }
 
 // =====================================================================
@@ -6026,7 +6026,7 @@ buildBackdrop = function (key) {
       b.material.emissiveMap = wt.clone(); b.material.emissiveMap.wrapS = b.material.emissiveMap.wrapT = THREE.RepeatWrapping; b.material.emissiveMap.repeat.set(w / 6, h / 12); b.material.emissiveMap.needsUpdate = true;
     }
     const bb = grp(bd, 0, 0, -D - 5); mk(boxG(16, 6, 0.4), new THREE.MeshBasicMaterial({ map: canvasTex('billboard', 512, 192, (c, w, h) => { const g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#ff6f00'); g.addColorStop(1, '#ff4081'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = 'bold 72px sans-serif'; c.textAlign = 'center'; c.fillText('WOOF COLA', w / 2, 115); c.font = 'bold 28px sans-serif'; c.fillText('the fizz that makes tails wag', w / 2, 165); }) }), 0, 8, 0, bb, false);
-    for (const sx of [-6, 6]) mk(boxG(0.4, 8, 0.4), M.metal('bb', '#546e7a'), sx, 4, 0.4, bb, false);
+    for (const sx of [-6, 6]) mk(boxG(0.4, 8.6, 0.4), M.metal('bb', '#546e7a'), sx, 4.3, -0.45, bb, false);   // posts stand behind the board
     for (const [x, z] of [[-D - 3, D + 3], [D + 3, D + 3]]) { mk(cylG(0.15, 0.15, 7, 8), M.metal('ant', '#90a4ae'), x, 3.5, z, bd, false); const bl = mk(sphG(0.3, 10), basicM(0xff1744), x, 7.2, z, bd, false); backdropAnim.push(t => { bl.visible = Math.sin(t * 0.004 + x) > 0; }); }
     for (let i = 0; i < 3; i++) { const bird = grp(bd, 0, 18 + i * 2, 0); mk(boxG(1.2, 0.05, 0.3), DARK(), 0, 0, 0, bird, false); backdropAnim.push(t => { const a = t * 0.00025 + i * 2; bird.position.set(Math.cos(a) * (D + 18), 18 + i * 2 + Math.sin(t * 0.002) * 0.5, Math.sin(a) * (D + 18)); bird.rotation.y = -a; bird.scale.y = 1 + Math.sin(t * 0.02 + i) * 3; }); }
   }
@@ -7166,7 +7166,7 @@ Object.assign(PROPS, {
       const x = -0.8 + i * 1.6, panel = grp(g, x, 1.05, 0); panel.rotation.x = -0.75;
       mk(boxG(1.5, 0.08, 1.3), pan, 0, 0, 0, panel); mk(boxG(1.56, 0.1, 0.06), fr, 0, 0, 0.66, panel, false); mk(boxG(1.56, 0.1, 0.06), fr, 0, 0, -0.66, panel, false);
       for (let k = 1; k < 4; k++) mk(boxG(0.02, 0.09, 1.3), stdM(0x9fa8da), -0.75 + k * 0.375, 0, 0, panel, false);
-      mk(boxG(0.08, 0.6, 0.08), fr, x, 0.3, 0.45, g); mk(boxG(0.08, 1.4, 0.08), fr, x, 0.7, -0.45, g);
+      mk(boxG(0.08, 1.4, 0.08), fr, x, 0.7, 0.45, g); mk(boxG(0.08, 0.56, 0.08), fr, x, 0.28, -0.45, g);   // legs end under the tilted panel
     }
     return { g, hx: 1.6, hz: 0.6, rotatable: true };
   },
@@ -8468,7 +8468,7 @@ function buildDog(B,q){
       case 'pointy':cone('ear',[s*.3,head+.42+.04*es,-.02],.18*es,.42*es,[0,0,-s*.3]);cone('earIn',[s*.29,head+.4+.04*es,.04],.12*es,.3*es,[0,0,-s*.3]);break;
       case 'floppy':blob('ear',1,[s*.53,head-.06,-.02],[.09,.28,.18],[0,0,s*.22]);break;
       case 'long':blob('ear',1,[s*.55,head-.22,-.02],[.08,.45,.21],[0,0,s*.1]);break;
-      case 'rose':blob('ear',0,[s*.42*hw,head+.38,.02],[.16,.07,.14],[0,0,s*.55]);break;
+      case 'rose':blob('ear',1,[s*.43*hw,head+.37,.06],[.15,.05,.12],[-.75,0,s*.4]);blob('ear',1,[s*.46*hw,head+.31,.15],[.1,.04,.08],[-1.1,0,s*.5]);break;   // flaps that fold forward over the top corners   // folded flaps on the sides of the skull, not a disc on top
       case 'puff':blob('ear',1,[s*.56,head-.22,-.02],[.16,.36,.17],[0,0,s*.1]);break;
     }
   }
@@ -8602,7 +8602,7 @@ function bdParts(name) {
     const ex = (k == 2 || k == 8 || k == 9) ? EX.map(e => [(e[0] - pv[0]) * S, (e[1] - pv[1]) * S, (e[2] - pv[2]) * S, e[3] * S]) : [];
     out[k] = { geo: g, ex };
   }
-  const st = BAD.FUR[B.fur];
+  const st = BAD.FUR[B.fur === 'long' ? 'double' : B.fur];   // long coat read as a fuzzy halo in game; use the same coat as the others
   const res = { out, H, piv, S, B, hand, fur: { len: st.len * S, dens: st.dens / S, droop: st.droop, curl: st.curl }, shells: Math.max(3, Math.round(st.shells * q.shellMul)) };
   BD_CACHE[name] = res; return res;
 }
@@ -8628,7 +8628,7 @@ function bdBuildDog(cfg, collarColor) {
   const parts = { legs, arms, torso, head, tail, ears, eyes: [], brows: [], mouth: new THREE.Group(), cos: new THREE.Group() };
   head.add(parts.mouth); head.add(parts.cos);
   const neckY = (H.shoulder + 0.02) * S;
-  parts.neckCos = new THREE.Group(); parts.neckCos.position.set(0, neckY - 0.05, 0.05); parts.neckCos.scale.set(0.95, 1, 0.95); g.add(parts.neckCos);
+  parts.neckCos = new THREE.Group(); parts.neckCos.position.set(0, (H.shoulder - 0.03) * S, 0.02); parts.neckCos.scale.set(0.97, 1, 0.8); g.add(parts.neckCos);
   const holder = new THREE.Group(); holder.position.set(0, hipY + 0.75, 0.5); g.add(holder); parts.holder = holder;
   const bombHand = buildBomb(0.75); bombHand.visible = false; g.add(bombHand); parts.bombHand = bombHand;
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.5, 48), new THREE.MeshBasicMaterial({ color: cfg.color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
@@ -8660,7 +8660,7 @@ requestAnimationFrame(frame);
 { const c = parseCode(location.hash); if (c) openJoinPanel(c); }
 
 // Exposed for automated testing
-window.__bark = { applyCos: (m, c) => applyCosmetics(m, c), get COS() { return COS; }, players, get state() { return state; }, get bullets() { return bullets; }, setTheme: k => { buildArena(k); }, startMatch, get gibs() { return gibs; }, get mode() { return mode; }, get bombsN() { return bombs.length; }, dbg: () => ({ state, mode, netRole, mySlot, wave: waveInfo, npcs: npcs.length, cnpcs: clientNpcs.size, snapAge: Math.round(performance.now() - lastSnapAt), chat: document.getElementById('chatLog').textContent }), set timeScale(v) { timeScale = v; }, dbg2: () => ({ arena: ARENA, half: HALF, zone: ZONE_MAX, n: players.length, spawn7: DOGS[7].spawn, role: netRole, walls: obstacles.length }), ext: { hz: () => hz, hzGo: () => { if (hz && hz.ph === 0) hz.t = 1; }, setPlayerCount, cfg, setCustom: a => { customArena = validArena(a); useCustom = !!customArena; }, get killcam() { return killcam; }, get practice() { return practice; }, get hostSlot() { return hostSlot; }, startPractice, get fxN() { return fxSprites.length; } }, endNow: () => endMatch(), setGore: g => { gore = g; }, camOverride: null };
+window.__bark = { applyCos: (m, c) => applyCosmetics(m, c), get COS() { return COS; }, players, get state() { return state; }, get bullets() { return bullets; }, setTheme: k => { buildArena(k); }, startMatch, get gibs() { return gibs; }, get obstacles() { return obstacles; }, get mode() { return mode; }, get bombsN() { return bombs.length; }, dbg: () => ({ state, mode, netRole, mySlot, wave: waveInfo, npcs: npcs.length, cnpcs: clientNpcs.size, snapAge: Math.round(performance.now() - lastSnapAt), chat: document.getElementById('chatLog').textContent }), set timeScale(v) { timeScale = v; }, dbg2: () => ({ arena: ARENA, half: HALF, zone: ZONE_MAX, n: players.length, spawn7: DOGS[7].spawn, role: netRole, walls: obstacles.length }), ext: { hz: () => hz, hzGo: () => { if (hz && hz.ph === 0) hz.t = 1; }, setPlayerCount, cfg, setCustom: a => { customArena = validArena(a); useCustom = !!customArena; }, get killcam() { return killcam; }, get practice() { return practice; }, get hostSlot() { return hostSlot; }, startPractice, get fxN() { return fxSprites.length; } }, endNow: () => endMatch(), setGore: g => { gore = g; }, camOverride: null };
 </script>
 </body>
 </html>

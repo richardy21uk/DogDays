@@ -1926,6 +1926,7 @@ let state = 'menu';            // menu | countdown | playing | roundEnd | matchE
 let paused = false;
 let mode = 'lds', difficulty = load('diff', 'normal'), gore = load('gore', 'full');
 let WIN_ROUNDS = 3, DM_TIME = 120 * 60;
+let p_zoneWasShrinking = false, p_zoneTick = -1;
 let ZONE_MAX = 32, ZONE_MIN = 6, zoneCX = 0, zoneCZ = 0, zoneDrift = [0, 0];
 const zoneOut = (x, z, m = 0) => Math.hypot(x - zoneCX, z - zoneCZ) > zoneR - m;
 // battle-royale style: hold, shrink, hold, shrink... (seconds from round start)
@@ -2276,7 +2277,7 @@ function damage(t, amt, attacker, dx, dz, cause) {
   }
   if (t.shield > 0 && cause !== 'zone') { t.shield--; if (t.shield <= 0) t.pw.shield = 0; shieldFx(t); t.kx += dx / L * 0.1; t.kz += dz / L * 0.1; return; }
   if (t.pw.big > 0) amt *= 0.6;
-  t.hp -= amt; t.flash = 1; t.hurtT = 18;
+  t.hp -= amt; t.flash = 1; t.hurtT = 18; if (attacker && attacker !== t) t.aiGrudge = attacker;
   if (attacker && attacker.st && attacker !== t) { attacker.st.dmg += amt; attacker.st.hits++; }
   const kb = cause === 'bite' ? 0.5 : cause === 'charge' ? 0.9 : Math.min(0.35, amt * 0.014) + ((WEAPONS[cause] && WEAPONS[cause].knock) || 0);
   t.kx += dx / L * kb; t.kz += dz / L * kb;
@@ -2368,7 +2369,8 @@ function nearestPickup(p, filter, maxD) {
 function botInput(p, dt) {
   const D = DIFF[difficulty], out = { mx: 0, mz: 0, shoot: false, reload: false, dash: false, bite: false, special: false };
   p.aiDecision -= dt;
-  if (p.aiDecision <= 0) { p.aiDecision = rand(25, 55); if (Math.random() < 0.55) p.aiStrafe *= -1; p.aiJitter = (Math.random() - 0.5) * 2 * D.jitter; }
+  if (p.aiDecision <= 0) { p.aiDecision = rand(14, 45); if (Math.random() < 0.6) p.aiStrafe *= -1; p.aiJitter = (Math.random() - 0.5) * 2 * D.jitter; p.aiPause = Math.random() < 0.18 ? rand(8, 22) : 0; }
+  p.aiPause = Math.max(0, (p.aiPause || 0) - dt);
   p.aiSpecCd = (p.aiSpecCd || 0) - dt;
   if (mode === 'potato') return botPotato(p, dt, D, out);
   const foes = [...enemiesOf(p), ...npcEnemies(p)];
@@ -2378,7 +2380,9 @@ function botInput(p, dt) {
     return out;
   }
   let target = null, best = Infinity;
-  for (const e of foes) { const d = Math.hypot(e.x - p.x, e.z - p.z), s = d - (hasLOS(p.x, p.z, e.x, e.z) ? 8 : 0) - (e.type === 'boss' ? 4 : 0); if (s < best) { best = s; target = e; } }
+  if (p.aiBrave === undefined) p.aiBrave = 0.35 + Math.random() * 0.65;          // each bot gets its own nerve
+  for (const e of foes) { const d = Math.hypot(e.x - p.x, e.z - p.z), s = d - (hasLOS(p.x, p.z, e.x, e.z) ? 8 : 0) - (e.type === 'boss' ? 4 : 0) - (e.hp !== undefined && e.hp < 40 ? 7 * p.aiBrave : 0) - (e === p.aiGrudge ? 6 : 0) - (e === p.aiTarget ? 3 : 0); if (s < best) { best = s; target = e; } }
+  p.aiTarget = target;
   if (obj && obj.kind === 'fetch' && obj.carrier >= 0 && players[obj.carrier].team !== p.team && players[obj.carrier].alive) target = players[obj.carrier];
   const ex = target.x, ez = target.z, dist = Math.hypot(ex - p.x, ez - p.z);
   const clear = hasLOS(p.x, p.z, ex, ez);
@@ -2386,10 +2390,11 @@ function botInput(p, dt) {
   const w = WEAPONS[p.weapon], reloading = p.reloadT > 0, toE = Math.atan2(ex - p.x, ez - p.z);
   let ang = toE;
   const treat = nearestPickup(p, t => t === 'treat', 22);
-  const loot = p.weapon === 'blaster' ? nearestPickup(p, t => t !== 'treat', 18) : null;
-  if (MODES[mode].zone && zoneOut(p.x, p.z, 3) && zoneR < ZONE_MAX - 1) { p.aiState = 'ZONE'; ang = Math.atan2(zoneCX - p.x, zoneCZ - p.z); }
-  else if (p.hp < 50 && treat) { p.aiState = 'HEAL'; ang = Math.atan2(treat.x - p.x, treat.z - p.z); }
-  else if (!p.carrying && (reloading || (p.hp < 35 && dist < 16))) {
+  const loot = nearestPickup(p, t => t !== 'treat', p.weapon === 'blaster' ? 16 : 6);
+  const finishHim = target.hp !== undefined && target.hp < 35 && clear && dist < 14 && p.hp > 25;   // smell blood: press in
+  if (MODES[mode].zone && zoneOut(p.x, p.z, p.aiBrave > 0.7 && finishHim ? -1.5 : 1.2) && zoneR < ZONE_MAX - 1) { p.aiState = 'ZONE'; ang = Math.atan2(zoneCX - p.x, zoneCZ - p.z); }
+  else if (p.hp < 30 + 25 * (1 - p.aiBrave) && treat && !finishHim) { p.aiState = 'HEAL'; ang = Math.atan2(treat.x - p.x, treat.z - p.z); }
+  else if (!p.carrying && !finishHim && ((reloading && dist < 9 && p.aiBrave < 0.75) || (p.hp < 18 + 20 * (1 - p.aiBrave) && dist < 14))) {
     p.aiState = 'COVER';
     p.aiCoverT -= dt;
     if (!p.aiCover || p.aiCoverT <= 0 || !p.aiCover.obs.active || hasLOS(ex, ez, p.aiCover.x, p.aiCover.z, 0.1)) { p.aiCover = findCover(p, [target, ...foes.filter(f => f !== target)]); p.aiCoverT = 30; }
@@ -2397,13 +2402,14 @@ function botInput(p, dt) {
     else ang = Math.atan2(p.x - ex, p.z - ez) + 0.5 * p.aiStrafe;
   }
   else if (loot && !goal) { p.aiState = 'LOOT'; ang = Math.atan2(loot.x - p.x, loot.z - p.z); }
+  else if (finishHim) { p.aiState = 'PUSH'; ang = toE + 0.25 * p.aiStrafe; if (dist > 5 && p.dashCd <= 0 && Math.random() < 0.02 * dt * p.aiBrave) out.dash = true; }
   else if (!clear) { p.aiState = 'FLANK'; ang = toE + 0.65 * p.aiStrafe; }
   else {
     p.aiState = 'ENGAGE';
     const range = { kibble: 6, bone: 10, squeaky: 14, hose: 5, flea: 10, sniper: 20, frisbee: 12 }[p.weapon] || 12;
-    const fwd = dist > range + 2 ? 0.85 : dist < range - 2 ? -0.85 : 0;
-    const sa = toE + Math.PI / 2 * p.aiStrafe;
-    ang = Math.atan2(Math.sin(toE) * fwd + Math.sin(sa) * 0.85, Math.cos(toE) * fwd + Math.cos(sa) * 0.85);
+    const r2 = range * (1.15 - p.aiBrave * 0.45), fwd = dist > r2 + 2 ? 0.9 : dist < r2 - 2 ? -0.6 : 0.25 * p.aiBrave;
+    const sa = toE + Math.PI / 2 * p.aiStrafe, side = (p.aiPause > 0 ? 0.15 : 0.85);
+    ang = Math.atan2(Math.sin(toE) * fwd + Math.sin(sa) * side, Math.cos(toE) * fwd + Math.cos(sa) * side);
   }
   if (goal && p.aiState !== 'HEAL' && p.aiState !== 'ZONE' && (p.carrying || dist > 8 || p.aiState === 'LOOT')) { ang = Math.atan2(goal[0] - p.x, goal[1] - p.z); p.aiState = 'OBJECTIVE'; }
   if (dist < 2.9 + (target.r || 0) * 0.5) { out.bite = true; if (p.aiState === 'ENGAGE') ang = toE + 0.3 * p.aiStrafe; }
@@ -2416,7 +2422,7 @@ function botInput(p, dt) {
       if ((rx * b.vx + rz * b.vz) / (d * bs) > 0.85) { const pa = Math.atan2(b.vx, b.vz) + Math.PI / 2 * p.aiStrafe; dx += Math.sin(pa) * 1.4; dz += Math.cos(pa) * 1.4; if (d < 4.5) danger = true; }
     }
   }
-  if (Math.hypot(dx, dz) > 0.1 && Math.random() < D.dodge) {
+  if (Math.hypot(dx, dz) > 0.1 && Math.random() < D.dodge * (1.1 - p.aiBrave * 0.45)) {
     ang = Math.atan2(Math.sin(ang) * 0.6 + dx, Math.cos(ang) * 0.6 + dz);
     if (danger && p.dashCd <= 0 && Math.random() < D.dodge * 0.08 * dt) out.dash = true;
   }
@@ -2430,6 +2436,7 @@ function botInput(p, dt) {
     p.angle = toE + rand(-0.06, 0.06) * (1 + D.jitter * 4);
     out.throwDist = clamp(dist + rand(-1.2, 1.2) * (1 + D.jitter * 3), 2, 20);
   }
+  if (p.aiState === 'ENGAGE' && dist > 9 && dist < 16 && p.dashCd <= 0 && p.aiBrave > 0.6 && Math.random() < 0.006 * dt) out.dash = true;
   const st = steer(p.x, p.z, ang, p.aiStrafe);
   out.mx = st.mx; out.mz = st.mz;
   const tf = dist / w.speed * D.lead, tvx = target.vx || 0, tvz = target.vz || 0;
@@ -3109,6 +3116,9 @@ function update(dt, t) {
     if (md.zone) {
       const prev = zoneR;
       const zs = zoneAt(roundTime); zoneR = zs.r;
+      if (zs.shrinking && !p_zoneWasShrinking) { try { sfx.zone(); sfx.whoosh && sfx.whoosh(); } catch (e) {} }
+      if (!zs.shrinking && !zs.last && zs.next <= 3 && zs.next !== p_zoneTick) { p_zoneTick = zs.next; try { tone('square', 660 + (3 - zs.next) * 110, 660 + (3 - zs.next) * 110, 0.08, 0.06); } catch (e) {} }
+      p_zoneWasShrinking = zs.shrinking;
       if (zs.last && netRole !== 'client') {            // final circle wanders so nobody can camp the middle
         if (!zoneDrift.t || Math.hypot(zoneDrift[0] - zoneCX, zoneDrift[1] - zoneCZ) < 0.3) { const a = Math.random() * 6.283, d = Math.random() * (HALF - ZONE_MIN - 3); zoneDrift = [Math.cos(a) * d, Math.sin(a) * d]; zoneDrift.t = 1; }
         const dx = zoneDrift[0] - zoneCX, dz = zoneDrift[1] - zoneCZ, L = Math.hypot(dx, dz) || 1, st = Math.min(L, 0.018 * dt);
@@ -8813,6 +8823,12 @@ function crackle(vol) {
   const r = audioCtx.createBufferSource(), lf = audioCtx.createBiquadFilter(), lg = audioCtx.createGain(); r.buffer = noiseBuf; lf.type = 'lowpass'; lf.frequency.value = 380;
   lg.gain.setValueAtTime(vol * 0.35, t); lg.gain.linearRampToValueAtTime(0.0001, t + 0.3); r.connect(lf); lf.connect(lg); lg.connect(sfxGain); r.start(t, Math.random() * 0.6, 0.32);
 }
+let roar = null;
+function fireRoar(level) {
+  if (!audioCtx || audioCtx.state !== 'running') return;
+  if (!roar) { const src = audioCtx.createBufferSource(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain(); src.buffer = noiseBuf; src.loop = true; f.type = 'lowpass'; f.frequency.value = 420; g.gain.value = 0; src.connect(f); f.connect(g); g.connect(sfxGain); src.start(); roar = { g, f }; }
+  roar.g.gain.setTargetAtTime(Math.min(0.22, level * 0.16), audioCtx.currentTime, 0.25); roar.f.frequency.setTargetAtTime(300 + level * 500, audioCtx.currentTime, 0.3);
+}
 function fireFx(t) {
   const lite = settings.quality === 'low' || window.__autoLow;
   // embers drifting up off the flames
@@ -8827,8 +8843,12 @@ function fireFx(t) {
     if (Math.random() < 0.25) addSprite({ x: p.x + (Math.random() - 0.5) * 0.6, y: 0.3 + Math.random() * 0.6, z: p.z + (Math.random() - 0.5) * 0.6, vx: 0, vy: 0.05, vz: 0, color: 0xff7a18, size: 0.35, life: 22, opacity: 0.9, add: true });
   }
   // crackle, louder the closer you are to the fire
-  crackleT -= 1; if (crackleT <= 0) { crackleT = 9 + Math.random() * 10;
-    const me = players[mySlot] || players[0]; if (me && me.alive) { const d = Math.max(0, Math.hypot(me.x - zoneCX, me.z - zoneCZ) - zoneR); crackle(0.14 * Math.max(0, 1 - Math.abs(d) / 7) + (zoneOut(me.x, me.z) ? 0.12 : 0)); } }
+  // sound follows the fire: nothing until flames are inside the walls, then louder as they grow and as you get close
+  const me = players[netRole === 'client' ? mySlot : hostSlot], amt = clamp((HALF * 1.41 - zoneR) / (HALF * 0.9), 0, 1);
+  let near = 0, inFire = false;
+  if (me && me.alive && amt > 0) { const edge = zoneR - Math.hypot(me.x - zoneCX, me.z - zoneCZ); inFire = edge < 0; near = inFire ? 1 : Math.max(0, 1 - edge / 9); }
+  fireRoar(amt * (0.25 + 0.75 * near) + (inFire ? 0.4 : 0));
+  crackleT -= 1; if (crackleT <= 0 && amt > 0) { crackleT = (6 + Math.random() * 10) * (2.2 - amt - near); crackle(amt * (0.03 + 0.14 * near) + (inFire ? 0.12 : 0)); }
 }
 function buildFire() {
   if (!arenaGroup) return;
@@ -8846,7 +8866,7 @@ function buildFire() {
     zoneMesh.visible = false;                                    // the old red curtain is replaced by real flames
     if (zoneRing) zoneRing.material.color.set(0xffa13a);
     fireGround.visible = fireWall.visible = vis;
-    if (!vis) return;
+    if (!vis) { if (roar) fireRoar(0); return; }
     fireU.zr.value = zoneR; fireU.time.value = t / 1000; fireU.zc.value.set(zoneCX, zoneCZ); fireU.halfA.value = HALF - 0.4;
     const size = (HALF + 6) * 2; fireGround.scale.set(size, size, 1);
     fireWall.scale.set(zoneR, 3.2, zoneR); fireWall.position.set(zoneCX, 1.6, zoneCZ);
@@ -8868,6 +8888,14 @@ if (arenaGroup && !fireGround) buildFire();
     P.torso.rotation.x -= k * 0.32; P.head.rotation.x -= k * 0.5; P.head.rotation.z += k * 0.18 * (m._fs || 1);
     if (P.ears) P.ears.forEach((e, i) => { e.rotation.z = (i ? -1 : 1) * k * 0.5; });
     m._fl = k;
+    // soft paw steps for your own dog, in time with the walk
+    if (p.alive && p.id === (netRole === 'client' ? mySlot : hostSlot) && (p.speedAmt || 0) > 0.25 && audioCtx && audioCtx.state === 'running') {
+      const ph = Math.floor((p.walk || 0) * 1.6 / Math.PI);
+      if (ph !== m._step) { m._step = ph; const src = audioCtx.createBufferSource(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain(), t0 = audioCtx.currentTime;
+        src.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.value = themeKey === 'snow' ? 1800 : themeKey === 'beach' ? 1300 : 700;
+        g.gain.setValueAtTime(0.05 * Math.min(1, p.speedAmt), t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.07);
+        src.connect(f); f.connect(g); g.connect(sfxGain); src.start(t0, Math.random() * 0.8, 0.08); }
+    }
     if (p.alive && MODES[mode] && MODES[mode].zone && state === 'playing' && zoneOut(p.x, p.z)) {     // scorching in the fire
       const glow = 0.3 + 0.22 * Math.sin(performance.now() * 0.02 + p.id);
       m.mats.forEach(mt => { if (mt.emissive) mt.emissive.setRGB(Math.max(mt.emissive.r, glow), Math.max(mt.emissive.g, glow * 0.32), mt.emissive.b); });
@@ -8977,6 +9005,29 @@ function fillOuter(key) {
 {
   const baseBuildF = buildArena;
   buildArena = function (key, layout) { const r = baseBuildF(key, layout); try { fillOuter(key); } catch (e) { console.warn('scenery', e); } return r; };
+}
+
+// ---------- score cards get out of the way when your cursor or your dog is under them ----------
+{
+  const st = document.createElement('style');
+  st.textContent = '#cards{transition:opacity .18s, transform .18s}#cards.peek{opacity:.14}body.inMatch #cards{pointer-events:none}';
+  document.head.appendChild(st);
+  let mx = -1, my = -1; addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; }, { passive: true });
+  const v = new THREE.Vector3();
+  const baseExtrasH = extrasFrame;
+  extrasFrame = function (dt, t) {
+    baseExtrasH(dt, t);
+    const cards = $('cards'); if (!cards) return;
+    const playing = state === 'playing' || state === 'countdown' || state === 'roundEnd';
+    document.body.classList.toggle('inMatch', playing);
+    if (!playing) { cards.classList.remove('peek'); return; }
+    const r = cards.getBoundingClientRect(), pad = 36;
+    const over = (x, y) => x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad;
+    let hide = over(mx, my);
+    const me = players[netRole === 'client' ? mySlot : hostSlot];
+    if (!hide && me && me.alive && me.model) { me.model.group.getWorldPosition(v); v.y += 2.4; v.project(camera); hide = over((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight); }
+    cards.classList.toggle('peek', hide);
+  };
 }
 
 wireExtras();

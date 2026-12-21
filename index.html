@@ -833,11 +833,11 @@ const DOGS = [
 const TEAM_COLORS = [0x3498db, 0xe74c3c], TEAM_NAMES = ['Blue', 'Red'], TEAM_HEX = ['#5dade2', '#ec7063'];
 
 const WEAPONS = {
-  blaster: { name: 'Bark Blaster', icon: '📢', rate: 24, reload: 62, mag: 8, reserve: Infinity, speed: 0.64, dmg: 17, spread: 0.03, count: 1, life: 70, color: 0xfff27a },
-  kibble: { name: 'Kibble Cannon', icon: '🥣', rate: 56, reload: 84, mag: 4, reserve: 12, speed: 0.58, dmg: 7, spread: 0.38, count: 8, life: 30, color: 0x8d5524 },
-  tennis: { name: 'Tennis Launcher', icon: '🎾', rate: 22, reload: 70, mag: 6, reserve: 18, speed: 0.7, dmg: 15, spread: 0.05, count: 1, life: 115, bounces: 3, color: 0xd4ff3a },
-  squeaky: { name: 'Squeaky Seeker', icon: '🦆', rate: 56, reload: 90, mag: 3, reserve: 6, speed: 0.38, dmg: 28, spread: 0, count: 1, life: 190, homing: 0.045, color: 0xffd23f },
-  bone: { name: 'Bone-merang', icon: '🦴', rate: 38, reload: 56, mag: 2, reserve: 10, speed: 0.66, dmg: 32, spread: 0, count: 1, life: 130, color: 0xf5f0e1 },
+  blaster: { name: 'Bark Blaster', icon: '📢', rate: 24, reload: 62, mag: 8, reserve: Infinity, speed: 0.64, dmg: 15, spread: 0.03, count: 1, life: 70, color: 0xfff27a },
+  kibble: { name: 'Kibble Cannon', icon: '🥣', rate: 56, reload: 84, mag: 4, reserve: 12, speed: 0.58, dmg: 7, spread: 0.32, count: 7, life: 36, color: 0x8d5524 },
+  tennis: { name: 'Tennis Launcher', icon: '🎾', rate: 22, reload: 70, mag: 6, reserve: 18, speed: 0.7, dmg: 19, spread: 0.05, count: 1, life: 115, bounces: 3, color: 0xd4ff3a },
+  squeaky: { name: 'Squeaky Seeker', icon: '🦆', rate: 48, reload: 80, mag: 3, reserve: 9, speed: 0.42, dmg: 34, spread: 0, count: 1, life: 190, homing: 0.045, color: 0xffd23f },
+  bone: { name: 'Bone-merang', icon: '🦴', rate: 38, reload: 56, mag: 2, reserve: 10, speed: 0.66, dmg: 30, spread: 0, count: 1, life: 130, color: 0xf5f0e1 },
 };
 const PROJ = [...Object.keys(WEAPONS), 'bomb'];
 const PICKUP_INFO = {
@@ -876,8 +876,8 @@ const THEME_KEYS = Object.keys(THEMES);
 //     cosmetics, match settings and local settings
 // ---------------------------------------------------------------------
 Object.assign(WEAPONS, {
-  frisbee: { name: 'Frisbee Disc', icon: '🥏', rate: 36, reload: 70, mag: 3, reserve: 9, speed: 0.55, dmg: 21, spread: 0, count: 1, life: 120, bounces: 2, curve: 0.014, pierce: true, color: 0xff5252 },
-  flea: { name: 'Flea Flicker', icon: '🪲', rate: 6, reload: 100, mag: 36, reserve: 72, speed: 0.95, dmg: 4.2, spread: 0.16, count: 1, life: 40, color: 0x8d6e63 },
+  frisbee: { name: 'Frisbee Disc', icon: '🥏', rate: 36, reload: 70, mag: 3, reserve: 9, speed: 0.55, dmg: 24, spread: 0, count: 1, life: 120, bounces: 2, curve: 0.014, pierce: true, color: 0xff5252 },
+  flea: { name: 'Flea Flicker', icon: '🪲', rate: 6, reload: 80, mag: 36, reserve: 72, speed: 0.95, dmg: 4.2, spread: 0.16, count: 1, life: 40, color: 0x8d6e63 },
   hose: { name: 'Hydrant Hose', icon: '💦', rate: 3, reload: 80, mag: 80, reserve: 160, speed: 0.6, dmg: 1.9, spread: 0.18, count: 1, life: 20, knock: 0.08, slow: true, color: 0x4fc3f7 },
   sniper: { name: 'Acorn Sniper', icon: '🌰', rate: 90, reload: 120, mag: 3, reserve: 6, speed: 1.6, dmg: 55, spread: 0, count: 1, life: 40, laser: true, color: 0xff7043 },
 });
@@ -9129,6 +9129,29 @@ function fillOuter(key) {
   panel.textContent = ''; panel.append(h2, grid, foot);
   const close = document.getElementById('closeSettings'); if (close) close.style.marginTop = '0';
 })();
+
+// ---------- name tags + rings that match the score cards ----------
+function tagTex(text, color) {
+  return canvasTex('tag_' + text + color, 256, 48, (ctx, w, h) => {
+    ctx.font = '800 30px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.strokeText(text, w / 2, h / 2 + 1);
+    ctx.fillStyle = color; ctx.fillText(text, w / 2, h / 2 + 1);
+  });
+}
+const tagName = p => p.netName ? p.netName.slice(0, 12) : localHuman(p) ? (players.filter(localHuman).length > 1 ? 'P' + (p.id + 1) : 'You') : p.isBot ? 'AI ' + p.name : 'P' + (p.id + 1);
+function nameTags() {
+  for (const p of players) {
+    const show = state === 'playing' || state === 'roundEnd' || state === 'countdown';
+    if (p.model && p.model.ring) { const r = p.model.ring, c = ringColor(p); if (!r.userData.tuned) { r.userData.tuned = 1; r.material.opacity = 0.95; r.material.toneMapped = false; } r.material.color.set(c); }
+    const want = tagName(p) + '|' + ringHex(p);
+    if (!p._tag) { p._tag = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, depthWrite: false, transparent: true, toneMapped: false })); p._tag.renderOrder = 20; p._tag.scale.set(4.2, 0.79, 1); scene.add(p._tag); }
+    if (p._tagKey !== want) { p._tagKey = want; p._tag.material.map = tagTex(tagName(p), ringHex(p)); p._tag.material.needsUpdate = true; }
+    if (!p._tag.parent) scene.add(p._tag);
+    p._tag.visible = !!(show && p.alive && p.model && players.indexOf(p) < cfg.players);
+    if (p._tag.visible) p._tag.position.set(p.x, 0.3, p.z + 2.05);
+  }
+}
+{ const baseX3 = extrasFrame; extrasFrame = function (dt, t) { baseX3(dt, t); try { nameTags(); } catch (e) { window.__tagErr = String(e); } }; }
 
 wireExtras();
 // Keep the host's game running if its tab is in the background

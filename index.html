@@ -317,6 +317,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // =====================================================================
 // 0. HELPERS & CACHES
@@ -8191,7 +8192,7 @@ async function loadDogMesh(base = '') {
 // ---------- switch every dog to the husky-based breed models once they've loaded ----------
 {
   const procBuildDog = buildDog;
-  buildDog = function (cfg, collar) { if (DM.ready) { try { return buildDogFromMesh(cfg, collar); } catch (e) { console.error('dog mesh', e); } } return procBuildDog(cfg, collar); };
+  buildDog = function (cfg, collar) { try { return bdBuildDog(cfg, collar); } catch (e) { console.error('dog model', e); } return procBuildDog(cfg, collar); };
   const baseApplyCos = applyCosmetics;
   applyCosmetics = function (m, cos) {
     baseApplyCos(m, cos);
@@ -8201,11 +8202,326 @@ async function loadDogMesh(base = '') {
     P.face.scale.setScalar(s); P.face.position.set(0, m.eyeY - 0.02 * s, m.eyeZ - 0.58 * s + 0.04);
   };
 }
-loadDogMesh().then(() => {
-  // rebuild everyone already on screen with the new models
-  for (const p of ALL_PLAYERS) if (p.model) { const keep = { alive: p.alive }; const old = p.model, w = p.weapon, mag = p.mag, res = p.reserve; p.model = buildDog(p.cfg, isTeam() ? teamColor(p.team) : 0x2980b9); p.model.ring.material.color.set(ringColor(p)); applyCosmetics(p.model, p.cos); scene.add(p.model.group); scene.remove(old.group); if (w) { p.setWeapon(w); p.mag = mag; p.reserve = res; } p.model.group.visible = keep.alive || state === 'menu'; p.sync(); }
-  lastCardSig = '';
-}).catch(e => console.warn('Dog models could not load, keeping the built-in ones', e));
+
+
+// ===== Bark Arena Dogs (from bark-dogs.js): 8 breeds built from smooth shapes, painted fur, shell fur =====
+const BAD = (() => {
+const V=THREE.Vector3, TAU=Math.PI*2;
+const W=0xf5f0e8, DARK=0x1e1a18;
+
+// ---------- breeds + coat variants ----------
+const BREEDS={
+  corgi:{name:'Corgi',fur:'medium',base:0xec9a48,acc:W,muzzle:1,cheek:1,chest:1,paw:1,lowerArm:1,blaze:1,ears:'pointy',earScale:1.35,tail:'stub',legH:.42,bodyW:1.05,bodyH:1,mz:1,
+    variants:[{name:'Red & White'},{name:'Sable',base:0xb8743a},{name:'Tricolour',base:0x2c2725,brow:1,browCol:0xc98a4a}]},
+  shiba:{name:'Shiba',fur:'double',base:0xcf6a33,acc:0xf6efe4,muzzle:1,cheek:1,chest:1,paw:1,lowerArm:1,brow:1,ears:'pointy',tail:'curl',legH:.6,bodyW:1,bodyH:1,mz:1,
+    variants:[{name:'Red'},{name:'Black & Tan',base:0x2b2522},{name:'Cream',base:0xead8b6}]},
+  pug:{name:'Pug',fur:'short',base:0xe9d6b3,mask:0x3b302a,earCol:0x3b302a,wrinkle:1,ears:'rose',tail:'curl',legH:.5,bodyW:1.05,bodyH:.95,mz:.45,
+    variants:[{name:'Fawn'},{name:'Black',base:0x2a2726,mask:0x1a1817,earCol:0x1a1817},{name:'Apricot',base:0xd9a66e}]},
+  dachshund:{name:'Dachshund',fur:'short',base:0x3d2b25,acc:0xdf9e62,muzzle:1,brow:1,chestDots:1,paw:1,tailUnder:1,ears:'long',tail:'thin',legH:.3,bodyW:.95,bodyH:1.3,mz:1.35,
+    variants:[{name:'Black & Tan'},{name:'Red',base:0xb4562a,acc:0xc06a3a},{name:'Chocolate',base:0x5a3a28,acc:0xd8a070}]},
+  golden:{name:'Golden Retriever',fur:'long',base:0xe8c27c,acc:0xf3dcaa,muzzle:1,chest:1,earCol:0xd59a4c,ears:'floppy',tail:'plume',legH:.62,bodyW:1,bodyH:1.05,mz:1.05,
+    variants:[{name:'Golden'},{name:'Cream',base:0xf0dcae,acc:0xf8ecd0,earCol:0xe4c48e},{name:'Dark Gold',base:0xc98d3e,earCol:0xb0702a}]},
+  husky:{name:'Husky',eyeCol:0x5aa6d8,fur:'double',base:0x4b515e,acc:0xf2f2f2,muzzle:1,cheek:1,chest:1,paw:1,lowerArm:1,brow:1,eyeMask:1,blaze:1,blazeW:.03,earIn:0xd9dde3,ears:'pointy',earScale:1.1,tail:'curl',legH:.6,bodyW:1,bodyH:1.05,mz:1,
+    variants:[{name:'Black & White'},{name:'Red & White',base:0xa45a3a},{name:'Grey',base:0x8a8f99}]},
+  bulldog:{name:'Bulldog',fur:'short',base:0xdca262,acc:W,muzzle:1,cheek:1,chest:1,paw:1,blaze:1,wrinkle:1,jowls:1,ears:'rose',tail:'stub',legH:.42,bodyW:1.18,bodyH:.95,mz:.5,wideHead:1.12,
+    variants:[{name:'Fawn & White'},{name:'Brindle',base:0x7a5a3a},{name:'White',base:0xefe8dc}]},
+  poodle:{name:'Poodle',fur:'curly',base:0xf1ece3,ears:'puff',tail:'pom',legH:.82,bodyW:.95,bodyH:1.05,mz:1.1,poodle:1,
+    variants:[{name:'White'},{name:'Black',base:0x262424},{name:'Apricot',base:0xe9b98a}]}
+};
+const QUAL={
+  hi:  {label:'Hi',  ico:d=>d===0?2:d+2,seg:14,hseg:6,cone:12,tube:24,shellMul:1},
+  game:{label:'Game',ico:d=>d===0?1:Math.min(d,2)-(d===2?0:0),seg:8,hseg:2,cone:6,tube:10,shellMul:.25}
+};
+const FUR={
+  short: {shells:6, len:.014,dens:190,droop:0, curl:0},
+  medium:{shells:12,len:.035,dens:120,droop:.25,curl:0},
+  double:{shells:14,len:.05, dens:125,droop:.2, curl:0},
+  long:  {shells:18,len:.085,dens:85, droop:.9, curl:0},
+  curly: {shells:14,len:.06, dens:70, droop:0, curl:1}
+};
+const BONES=['root','spine','head','armL','armR','legL','legR','tail'];
+const shade=(hex,k)=>new THREE.Color(hex).multiplyScalar(k).getHex();
+
+// ---------- skin colours ----------
+function colorFor(B,n,c,H){
+  const hy=c.y-H.head, ax=Math.abs(c.x);
+  switch(n){
+    case 'nose':return 0x2e2826;
+    case 'nostril':return 0x070505;
+    case 'pupil':return 0x0c0908;
+    case 'lid':return 0x241a15;
+    case 'shine':return 0xffffff;
+    case 'eye':return B.eyeCol??0x6a3a1a;
+    case 'tongue':return 0xec7590;
+    case 'mouth':return 0x3a1c1e;
+    case 'wrinkle':return shade(B.mask&&hy<.2?B.mask:B.base,.62);
+    case 'earIn':return B.earIn??0xeab2a2;
+    case 'ear':return B.earCol??B.base;
+    case 'muzzle':case 'jowl':return B.mask??(B.muzzle?B.acc:B.base);
+    case 'head':{
+      if(B.mask){const e=Math.hypot(ax-.2*H.hw,hy-.05,c.z-.4); if(e<.17||(hy<-.05&&c.z>.3&&ax<.3))return B.mask;}
+      if(B.brow&&Math.hypot(ax-.17,hy-.22,c.z-.38)<.1)return B.browCol??B.acc;
+      if(B.eyeMask&&Math.hypot(ax-.19,hy-.02,c.z-.4)<.16)return B.acc;
+      if(B.blaze&&ax<(B.blazeW??.08)&&hy>-.05&&c.z>.1)return B.acc;
+      if(B.cheek&&hy<-.06&&c.z>.08)return B.acc;
+      if(B.muzzle&&B.acc&&!B.cheek&&hy<-.12&&c.z>.3)return B.acc;
+      return B.base;}
+    case 'torso':
+      if(B.chest&&c.z>.12)return B.acc;
+      if(B.chestDots&&c.z>.15&&ax>.1&&ax<.32&&Math.abs(c.y-H.torso-.25)<.13)return B.acc;
+      return B.base;
+    case 'arm':return (B.lowerArm&&c.y<H.shoulder-.32)?B.acc:B.base;
+    case 'paw':return B.paw?B.acc:B.base;
+    case 'leg':return (B.paw&&c.y<.18)?B.acc:B.base;
+    case 'tail':return (B.tailUnder&&c.y<H.hip+.25&&c.x>.15)?B.acc:B.base;
+    default:return B.base;
+  }
+}
+function boneOf(n,c,H){
+  if(['head','muzzle','nose','nostril','lid','eye','pupil','shine','tongue','ear','earIn','mouth','wrinkle','jowl'].includes(n))return 2;
+  if(n==='pom'&&c.y>H.head-.45)return 2;
+  if(n==='tail'||(n==='pom'&&c.z<-.3))return 7;
+  if(n==='arm'||((n==='paw'||n==='pom')&&c.y>.5))return c.x>0?3:4;
+  if(n==='leg'||n==='paw'||n==='pom')return c.x>0?5:6;
+  if(n==='torso'&&c.y<H.hip+.2)return 0;
+  return 1;
+}
+
+// ---------- model builder ----------
+function buildDog(B,q){
+  const P=[],EX=[];const ex=(p,r)=>EX.push([p[0],p[1],p[2],r]);
+  const prep=g=>{g=g.index?g.toNonIndexed():g;if(g.attributes.uv)g.deleteAttribute('uv');return g;};
+  const push=(g,n)=>{g.userData.n=n;P.push(g);};
+  const blob=(n,d,pos,sc,rot=[0,0,0])=>{const g=prep(new THREE.IcosahedronGeometry(1,q.ico(d)));
+    g.applyMatrix4(new THREE.Matrix4().compose(new V(...pos),new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)),new V(...sc)));push(g,n);};
+  const limb=(n,a,b,r1,r2)=>{a=new V(...a);b=new V(...b);const d=b.clone().sub(a);
+    const g=prep(new THREE.CylinderGeometry(r2,r1,d.length(),q.seg,q.hseg,false));
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0,1,0),d.clone().normalize()));
+    const m=a.clone().add(b).multiplyScalar(.5);g.translate(m.x,m.y,m.z);push(g,n);};
+  const cone=(n,pos,r,h,rot)=>{const g=prep(new THREE.ConeGeometry(r,h,q.cone,3));
+    g.applyMatrix4(new THREE.Matrix4().compose(new V(...pos),new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)),new V(1,1,.55)));push(g,n);};
+  const tube=(n,pts,r)=>{pts.forEach(p=>ex(p,n==='mouth'?.05:.035));const g=prep(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new V(...p))),q.tube,r,6,false));push(g,n);
+    blob(n,0,pts[0],[r,r,r]);blob(n,0,pts[pts.length-1],[r,r,r]);};
+  const chain=(pts,r0,r1)=>{for(let i=0;i<pts.length;i++){const t=i/(pts.length-1),r=r0+(r1-r0)*t;
+    blob('tail',1,pts[i],[r,r,r]);if(i)limb('tail',pts[i-1],pts[i],r0+(r1-r0)*(i-1)/(pts.length-1),r);}};
+
+  const L=B.legH,bw=B.bodyW,bh=B.bodyH,hw=B.wideHead??1,fl=B.poodle?1.15:1,mz=B.mz,es=B.earScale??1;
+  const hip=L,torso=L+.45*bh,shoulder=L+.85*bh,head=L+1.38*bh;
+  const H={hip,torso,shoulder,head,hw};
+
+  blob('torso',1,[0,torso,0],[.42*bw*fl,.58*bh,.36*fl]);
+  blob('torso',1,[0,hip+.08,-.02],[.36*bw,.26,.32]);
+  for(const s of[-1,1]){
+    limb('leg',[s*.2*bw,hip+.05,0],[s*.21*bw,.1,.03],B.poodle?.1:.15,B.poodle?.08:.11);
+    blob('paw',1,[s*.21*bw,.07,.08],[.13,.08,.18]);
+    const sh=[s*.36*bw,shoulder,.08],hand=[s*.2,shoulder-.55,.36];
+    limb('arm',sh,hand,B.poodle?.1:.12,.09);
+    blob('paw',1,hand,[.11,.1,.12]);
+    if(B.poodle){blob('pom',1,[s*.21*bw,.22,.04],[.17,.15,.17]);blob('pom',1,[hand[0],hand[1]+.12,hand[2]-.05],[.14,.13,.14]);}
+  }
+  // head + face
+  blob('head',2,[0,head,0],[.56*hw,.5,.5]);
+  const M={x:0,y:head-.14,z:.38+.06*mz,rx:.27*hw,ry:.19,rz:.17*mz+.06};
+  blob('muzzle',1,[M.x,M.y,M.z],[M.rx,M.ry,M.rz]);
+  const onM=(x,y,o=.006)=>{const k=1-(x/M.rx)**2-((y-M.y)/M.ry)**2;return [x,y,M.z+M.rz*Math.sqrt(Math.max(0,k))+o];};
+  const noseY=head-.06;
+  const NZ=M.z+M.rz-.01;
+  blob('nose',2,[0,noseY,NZ],[.11,.075,.075]);
+  blob('nose',1,[0,noseY+.035,NZ-.02],[.095,.04,.07]);
+  for(const s of[-1,1])blob('nostril',1,[s*.04,noseY-.012,NZ+.062],[.026,.015,.012],[0,s*.5,s*.35]);
+  blob('shine',1,[-.02,noseY+.04,NZ+.055],[.03,.012,.01],[-.4,0,0]);ex([0,noseY,M.z+M.rz-.01],.14);
+  // carved smile: philtrum + upturned corners
+  const my=M.y-.07;
+  tube('mouth',[onM(0,noseY-.06),onM(0,my)],.012);
+  for(const s of[-1,1])tube('mouth',[onM(0,my),onM(s*.07,my-.035),onM(s*.14,my-.02),onM(s*.2,my+.04,.0)],.013);
+  blob('tongue',1,[0,my-.06,M.z+M.rz*.55],[.08,.035,.1],[.5,0,0]);ex([0,my-.06,M.z+M.rz*.7],.11);
+  if(B.jowls)for(const s of[-1,1])blob('jowl',1,[s*.17*hw,M.y-.09,M.z+.02],[.14,.12,.12]);
+  const onHead=(x,y,o=.004)=>{const k=1-(x/(.56*hw))**2-((y-head)/.5)**2;return [x,y,.5*Math.sqrt(Math.max(0,k))+o];};
+  if(B.wrinkle){const rows=B.jowls?[.24,.31]:[.2,.27,.34];
+    for(const r of rows){const w=.16;tube('wrinkle',[onHead(-w,head+r-.03),onHead(-w/2,head+r),onHead(0,head+r-.015),onHead(w/2,head+r),onHead(w,head+r-.03)],.011);}
+    tube('wrinkle',[onHead(-.09,head+.12),onHead(0,head+.17),onHead(.09,head+.12)],.01);}
+  for(const s of[-1,1]){
+    const ex=s*.19*hw;
+    // eye built in its own frame (turned outward), then placed on the head surface
+    const ey=head+.06,ez=onHead(ex,ey,0)[2]-.012,ry=s*-.3,cy=Math.cos(ry),sy=Math.sin(ry);
+    const at=(lx,ly,lz)=>[ex+lx*cy+lz*sy,ey+ly,ez-lx*sy+lz*cy],tilt=[0,ry,0];
+    const EYE=[.08,.09,.055]; // eyeball radii
+    const surf=(lx,ly)=>EYE[2]*Math.sqrt(Math.max(0,1-(lx/EYE[0])**2-(ly/EYE[1])**2));
+    EX.push([...at(0,0,.02),.13]);
+    blob('eye',2,at(0,0,0),EYE,tilt);
+    blob('pupil',1,at(0,-.004,EYE[2]-.026),[.046,.054,.03],tilt);
+    {const g=prep(new THREE.TorusGeometry(.083,.011,6,q.seg*2));g.scale(1,1.1,1);g.rotateY(ry);const c=at(0,0,.004);g.translate(...c);push(g,'lid');}
+    blob('shine',1,at(.026,.032,surf(.026,.032)+.004),[.02,.02,.006],tilt);
+    blob('shine',0,at(-.024,-.03,surf(-.024,-.03)+.004),[.009,.009,.004],tilt);
+    switch(B.ears){
+      case 'pointy':cone('ear',[s*.3,head+.42+.04*es,-.02],.18*es,.42*es,[0,0,-s*.3]);cone('earIn',[s*.29,head+.4+.04*es,.04],.12*es,.3*es,[0,0,-s*.3]);break;
+      case 'floppy':blob('ear',1,[s*.53,head-.06,-.02],[.09,.28,.18],[0,0,s*.22]);break;
+      case 'long':blob('ear',1,[s*.55,head-.22,-.02],[.08,.45,.21],[0,0,s*.1]);break;
+      case 'rose':blob('ear',0,[s*.42*hw,head+.38,.02],[.16,.07,.14],[0,0,s*.55]);break;
+      case 'puff':blob('ear',1,[s*.56,head-.22,-.02],[.16,.36,.17],[0,0,s*.1]);break;
+    }
+  }
+  if(B.poodle)blob('pom',1,[0,head+.46,-.03],[.44,.3,.42]);
+  const y=hip;
+  switch(B.tail){
+    case 'curl':chain([[0,y+.18,-.32],[0,y+.38,-.5],[0,y+.6,-.52],[.02,y+.74,-.4],[.05,y+.72,-.26],[.08,y+.6,-.22]],.09,.06);break;
+    case 'plume':chain([[0,y+.18,-.32],[.08,y+.3,-.55],[.18,y+.45,-.74],[.28,y+.62,-.86],[.36,y+.78,-.9]],.1,.05);break;
+    case 'stub':chain([[0,y+.16,-.33],[0,y+.22,-.42]],.09,.08);break;
+    case 'thin':chain([[0,y+.15,-.32],[.15,y+.2,-.5],[.32,y+.26,-.64],[.5,y+.34,-.72],[.64,y+.44,-.74]],.08,.025);break;
+    case 'pom':chain([[0,y+.18,-.32],[0,y+.36,-.46],[0,y+.52,-.54]],.05,.04);blob('pom',1,[0,y+.6,-.57],[.16,.16,.16]);break;
+  }
+  // weld, colour, fur mask, rigid skin weights
+  const col=new THREE.Color(),v=new V(),box=new THREE.Box3(),cen=new V();
+  for(let gi=0;gi<P.length;gi++){
+    const n=P[gi].userData.n;P[gi].deleteAttribute('normal');
+    const g=mergeVertices(P[gi],1e-4),p=g.attributes.position,N=p.count;
+    g.computeBoundingBox();g.boundingBox.getCenter(cen);const bone=boneOf(n,cen,H);
+    const ca=new Float32Array(N*3),si=new Uint16Array(N*4),sw=new Float32Array(N*4);
+    for(let i=0;i<N;i++){v.fromBufferAttribute(p,i);col.setHex(colorFor(B,n,v,H));ca.set([col.r,col.g,col.b],i*3);si[i*4]=bone;sw[i*4]=1;}
+    const fm={eye:0,pupil:0,shine:0,nose:0,nostril:0,lid:0,tongue:0,mouth:0,wrinkle:0,earIn:.25,muzzle:.55,jowl:.55,paw:.7}[n]??1;
+    g.setAttribute('color',new THREE.BufferAttribute(ca,3));
+    g.setAttribute('gloss',new THREE.BufferAttribute(new Float32Array(N).fill({eye:.95,pupil:.95,shine:1,nose:.6,nostril:.3,tongue:.55,lid:.3}[n]??0),1));
+    g.setAttribute('furMask',new THREE.BufferAttribute(new Float32Array(N).fill(fm),1));
+    g.setAttribute('pt',new THREE.BufferAttribute(new Float32Array(N).fill((n==='ear'||n==='earIn')?(cen.x>0?8:9):bone),1));
+    g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(si,4));
+    g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(sw,4));
+    P[gi]=g;
+  }
+  const geo=mergeGeometries(P);geo.computeVertexNormals();
+  {const pp=geo.attributes.position,fm=geo.attributes.furMask,t=new V();
+   for(let i=0;i<pp.count;i++){t.fromBufferAttribute(pp,i);for(const e of EX)if(Math.hypot(t.x-e[0],t.y-e[1],t.z-e[2])<e[3]){fm.setX(i,0);break;}}}
+  // box-projected UVs (used by exported fur layers)
+  const pp=geo.attributes.position,nn=geo.attributes.normal,uv=new Float32Array(pp.count*2);
+  for(let i=0;i<pp.count;i++){const ax=Math.abs(nn.getX(i)),ay=Math.abs(nn.getY(i)),az=Math.abs(nn.getZ(i));
+    const X=pp.getX(i),Y=pp.getY(i),Z=pp.getZ(i);let a,b;
+    if(ax>=ay&&ax>=az){a=Z;b=Y;}else if(ay>=az){a=X;b=Z;}else{a=X;b=Y;}uv[i*2]=a*2;uv[i*2+1]=b*2;}
+  geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+  // skeleton pivots
+  const piv=[[0,hip,0],[0,hip+.1,0],[0,shoulder+.05,0],[.36*bw,shoulder,.08],[-.36*bw,shoulder,.08],[.2*bw,hip,0],[-.2*bw,hip,0],[0,hip+.18,-.32]];
+  const parent=[-1,0,1,1,1,0,0,0];
+  return {geo,H,piv,parent,EX};
+}
+
+// ---------- animations ----------
+function clips(pre,H){
+  const q=(x,y,z)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z)).toArray();
+  const R=(b,t,e)=>new THREE.QuaternionKeyframeTrack(pre+b+'.quaternion',t,e.flatMap(a=>q(...a)));
+  const P=(b,t,p)=>new THREE.VectorKeyframeTrack(pre+b+'.position',t,p.flat());
+  const h=H.hip,wag=(T,a)=>R('tail',[0,T/4,T/2,3*T/4,T],[[0,0,0],[0,a,0],[0,0,0],[0,-a,0],[0,0,0]]);
+  return [
+    new THREE.AnimationClip(pre+'idle',2,[R('spine',[0,1,2],[[0,0,0],[.04,0,0],[0,0,0]]),R('head',[0,.5,1,1.5,2],[[0,0,0],[0,0,.06],[0,0,0],[0,0,-.06],[0,0,0]]),wag(1,.45),P('root',[0,1,2],[[0,h,0],[0,h-.015,0],[0,h,0]])]),
+    new THREE.AnimationClip(pre+'run',.6,[R('legL',[0,.3,.6],[[.75,0,0],[-.75,0,0],[.75,0,0]]),R('legR',[0,.3,.6],[[-.75,0,0],[.75,0,0],[-.75,0,0]]),
+      R('armL',[0,.3,.6],[[-.15,0,0],[.15,0,0],[-.15,0,0]]),R('armR',[0,.3,.6],[[.15,0,0],[-.15,0,0],[.15,0,0]]),
+      R('spine',[0,.3,.6],[[.12,0,.04],[.12,0,-.04],[.12,0,.04]]),P('root',[0,.15,.3,.45,.6],[[0,h,0],[0,h+.08,0],[0,h,0],[0,h+.08,0],[0,h,0]]),wag(.3,.6)]),
+    new THREE.AnimationClip(pre+'shoot',.45,[R('armL',[0,.06,.45],[[-.85,0,0],[-1.05,0,0],[-.85,0,0]]),R('armR',[0,.06,.45],[[-.85,0,0],[-1.05,0,0],[-.85,0,0]]),
+      R('spine',[0,.06,.45],[[0,0,0],[-.08,0,0],[0,0,0]]),R('head',[0,.06,.45],[[0,0,0],[-.06,0,0],[0,0,0]]),wag(.45,.3)]),
+    new THREE.AnimationClip(pre+'hit',.5,[R('spine',[0,.1,.5],[[0,0,0],[-.35,0,.1],[0,0,0]]),R('head',[0,.1,.5],[[0,0,0],[-.3,0,-.15],[0,0,0]]),
+      R('armL',[0,.1,.5],[[0,0,0],[-.4,0,.3],[0,0,0]]),R('armR',[0,.1,.5],[[0,0,0],[-.4,0,-.3],[0,0,0]])]),
+    new THREE.AnimationClip(pre+'death',1.2,[R('root',[0,.9,1.2],[[0,0,0],[-1.5,0,0],[-1.45,0,0]]),P('root',[0,.9,1.2],[[0,h,0],[0,.38,-.1],[0,.36,-.1]]),
+      R('legL',[0,.9],[[0,0,0],[.5,0,.3]]),R('legR',[0,.9],[[0,0,0],[.4,0,-.3]]),R('armL',[0,.9],[[0,0,0],[-1.2,0,.6]]),R('armR',[0,.9],[[0,0,0],[-1.1,0,-.6]]),
+      R('head',[0,.9],[[0,0,0],[.3,.4,0]]),R('tail',[0,.9],[[0,0,0],[.6,0,0]])])
+  ];
+}
+
+// ---------- materials ----------
+const baseMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92});
+baseMat.onBeforeCompile=sh=>{
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float gloss;varying float vGloss;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGloss=gloss;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vGloss;')
+    .replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=mix(.8,1.,step(.5,vGloss));')
+    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.12,vGloss);');};
+function shellMat(st,h,EX){
+  const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95});
+  m.onBeforeCompile=sh=>{
+    Object.assign(sh.uniforms,{excl:{value:Array.from({length:32},(_,i)=>new THREE.Vector4(...(EX[i]??[0,0,0,0])))},nEx:{value:Math.min(32,EX.length)},shellH:{value:h},furLen:{value:st.len},dens:{value:st.dens},droop:{value:st.droop},curl:{value:st.curl}});
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float furMask;uniform float shellH,furLen,droop;varying vec3 vOP;varying float vMask;')
+      .replace('#include <begin_vertex>',`#include <begin_vertex>
+        vOP=position;vMask=furMask;
+        transformed+=normalize(normal)*furLen*shellH*furMask;
+        transformed.y-=droop*furLen*shellH*shellH*furMask;`);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+      uniform float shellH,dens,curl;uniform vec4 excl[32];uniform int nEx;varying vec3 vOP;varying float vMask;
+      float h3(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}`)
+      .replace('#include <color_fragment>',`#include <color_fragment>
+        if(vMask<.5)discard;
+        for(int i=0;i<32;i++){if(i>=nEx)break;if(distance(vOP,excl[i].xyz)<excl[i].w)discard;}
+        vec3 q=vOP*dens;
+        if(curl>.5)q+=vec3(sin(shellH*9.+vOP.y*30.),cos(shellH*9.+vOP.x*30.),0.)*.45;
+        vec3 c=floor(q);vec3 l=fract(q)-.5;float h=h3(c);
+        if(h<.08||length(l)*2.>(1.-shellH)*(.55+.65*h))discard;
+        diffuseColor.rgb*=mix(.62,1.1,shellH)*(.9+.2*h);`);
+  };
+  m.customProgramCacheKey=()=>'shellfur';
+  return m;
+}
+//const wireMat=new THREE.MeshBasicMaterial({color:0x1b4f8f,wireframe:true,transparent:true,opacity:.9});
+//const ghostMat=new THREE.MeshBasicMaterial({color:0xeaf3fb,transparent:true,opacity:.35,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+
+
+return { BREEDS, QUAL, FUR, buildDog, shellMat, baseMat };
+})();
+
+const BD_KEY = { Corgi: 'corgi', Shiba: 'shiba', Pug: 'pug', Golden: 'golden', Dachshund: 'dachshund', Husky: 'husky', Bulldog: 'bulldog', Poodle: 'poodle' };
+const BD_SIZE = { Corgi: 0.95, Shiba: 0.98, Pug: 0.9, Golden: 1.08, Dachshund: 0.95, Husky: 1.05, Bulldog: 1.0, Poodle: 1.02 };
+const BD_CACHE = {};
+function bdParts(name) {
+  if (BD_CACHE[name]) return BD_CACHE[name];
+  const key = BD_KEY[name] || 'husky', R = BAD.BREEDS[key], B = { ...R, ...R.variants[0] }, q = BAD.QUAL.game;
+  const { geo, H, piv, EX } = BAD.buildDog(B, q), S = 1.25;
+  const pt = geo.attributes.pt.array, idx = geo.index.array, groups = {};
+  for (let i = 0; i < idx.length; i += 3) { const k = pt[idx[i]]; (groups[k] = groups[k] || []).push(idx[i], idx[i + 1], idx[i + 2]); }
+  const hand = s => [s * .2, H.shoulder - .55, .36];
+  const pivOf = { 0: piv[0], 1: piv[0], 2: piv[2], 3: piv[3], 4: piv[4], 5: piv[5], 6: piv[6], 7: piv[7], 8: piv[2], 9: piv[2] };
+  const out = {};
+  for (const k in groups) {
+    const g = geo.clone(); g.setIndex(groups[+k]); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight');
+    const pv = pivOf[k], M = new THREE.Matrix4().makeScale(S, S, S).multiply(new THREE.Matrix4().makeTranslation(-pv[0], -pv[1], -pv[2]));
+    if (k == 3 || k == 4) { // arms hang straight down from the shoulder at rest; the game swings them to the gun
+      const sgn = k == 3 ? 1 : -1, hv = hand(sgn), d = new THREE.Vector3(hv[0] - pv[0], hv[1] - pv[1], hv[2] - pv[2]).normalize();
+      M.premultiply(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(d, new THREE.Vector3(0, -1, 0))));
+    }
+    g.applyMatrix4(M); g.computeBoundingSphere();
+    const ex = (k == 2 || k == 8 || k == 9) ? EX.map(e => [(e[0] - pv[0]) * S, (e[1] - pv[1]) * S, (e[2] - pv[2]) * S, e[3] * S]) : [];
+    out[k] = { geo: g, ex };
+  }
+  const st = BAD.FUR[B.fur];
+  const res = { out, H, piv, S, B, hand, fur: { len: st.len * S, dens: st.dens / S, droop: st.droop, curl: st.curl }, shells: 3 };
+  BD_CACHE[name] = res; return res;
+}
+function bdBuildDog(cfg, collarColor) {
+  const name = cfg.name, D = bdParts(name), { out, H, piv, S } = D;
+  const g = new THREE.Group();
+  const skinM = BAD.baseMat.clone(); skinM.onBeforeCompile = BAD.baseMat.onBeforeCompile; skinM.customProgramCacheKey = () => 'bdskin';
+  const shellMs = Array.from({ length: D.shells }, (_, i) => i + 1);
+  const addPart = (parent, k) => {
+    const P = out[k]; if (!P) return null;
+    const m = new THREE.Mesh(P.geo, skinM); m.castShadow = true; m.receiveShadow = true; parent.add(m);
+    for (const i of shellMs) { const sm = new THREE.Mesh(P.geo, BAD.shellMat(D.fur, i / D.shells, P.ex)); sm.raycast = () => {}; m.add(sm); }
+    return m;
+  };
+  const at = (pv) => [pv[0] * S, pv[1] * S, pv[2] * S];
+  const hipY = H.hip * S;
+  const torso = new THREE.Group(); torso.position.y = hipY; g.add(torso); addPart(torso, 0); addPart(torso, 1);
+  const hp = at(piv[2]), head = new THREE.Group(); head.position.set(0, hp[1], hp[2]); g.add(head); addPart(head, 2);
+  const ears = []; for (const k of [8, 9]) { const e = new THREE.Group(); head.add(e); addPart(e, k); ears.push(e); }
+  const legs = [5, 6].map(k => { const pv = at(piv[k]), l = new THREE.Group(); l.position.set(pv[0], pv[1], pv[2]); g.add(l); addPart(l, k); const knee = new THREE.Group(); knee.position.y = -pv[1] * 0.5; l.add(knee); l.userData.knee = knee; return l; });
+  const arms = [3, 4].map(k => { const pv = at(piv[k]), a = new THREE.Group(); a.position.set(pv[0], pv[1], pv[2]); g.add(a); addPart(a, k); const el = new THREE.Group(); el.position.y = -0.3; a.add(el); a.userData.elbow = el; return a; });
+  const tp = at(piv[7]), tail = new THREE.Group(); tail.position.set(tp[0], tp[1], tp[2]); g.add(tail); addPart(tail, 7);
+  const parts = { legs, arms, torso, head, tail, ears, eyes: [], brows: [], mouth: new THREE.Group(), cos: new THREE.Group() };
+  head.add(parts.mouth); head.add(parts.cos);
+  const neckY = (H.shoulder + 0.02) * S;
+  parts.neckCos = new THREE.Group(); parts.neckCos.position.set(0, neckY - 0.05, 0.05); parts.neckCos.scale.set(0.95, 1, 0.95); g.add(parts.neckCos);
+  const holder = new THREE.Group(); holder.position.set(0, hipY + 0.75, 0.5); g.add(holder); parts.holder = holder;
+  const bombHand = buildBomb(0.75); bombHand.visible = false; g.add(bombHand); parts.bombHand = bombHand;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.5, 48), new THREE.MeshBasicMaterial({ color: cfg.color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; g.add(ring);
+  const ptr = mk(coneG(0.3, 0.6, 4), basicM(0xffffff), 0, 0.06, 1.85, g, false); ptr.rotation.x = Math.PI / 2;
+  const base = BD_SIZE[name] || 1; g.scale.setScalar(base);
+  const sh = piv[3], hv = D.hand(1), armLen = Math.hypot(hv[0] - sh[0], hv[1] - sh[1], hv[2] - sh[2]) * S;
+  const headTop = (H.head + 0.5 - piv[2][1]) * S, eyeY = (H.head + 0.06 - piv[2][1]) * S, eyeZ = 0.47 * S;
+  return { group: g, parts, mats: [skinM, skinM], ring, ptr, hipY, armLen, baseScale: base, blinkT: 99999, breed: name, meshDog: true,
+    headY: hp[1] - hipY, hatY: headTop, eyeY, eyeZ, faceS: 1.0, holdZ: 0.55 };
+}
 
 wireExtras();
 // Keep the host's game running if its tab is in the background

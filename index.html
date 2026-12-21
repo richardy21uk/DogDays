@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#120f1e">
 <title>Bark Arena 3D</title>
 <meta name="description" content="A top-down 3D arena shooter where four cartoon dogs battle with dog-themed weapons like a bark blaster, kibble cannon, tennis launcher and bone boomerang. Play against bots or local friends on keyboard and gamepad across park, backyard, snow, beach and junkyard arenas. A blocky party brawler in the style of twin-stick shooters.">
 <style>
@@ -200,6 +201,38 @@
     body.inMatch #cards .cname { font-size: 0.66rem; } body.inMatch #cards .wpn { font-size: 0.62rem; }
     body.inMatch #topbar { top: 62px; } body.inMatch #topbar #roundInfo { font-size: 0.85rem; }
   }
+
+  /* ---------- phones and tablets ---------- */
+  html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+  body.touch { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  body.touch canvas { touch-action: none; }
+  body.touch button { touch-action: manipulation; }
+  #touch { top: env(safe-area-inset-top, 0); left: env(safe-area-inset-left, 0); right: env(safe-area-inset-right, 0); bottom: env(safe-area-inset-bottom, 0); }
+  body.inMatch #cards { top: calc(4px + env(safe-area-inset-top, 0px)); left: calc(8px + env(safe-area-inset-left, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); }
+  #menu .panel.mx { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+  #menu .mxPlay > *, #menu .mxSide > * { min-width: 0; }
+  @media (max-width: 860px) { #menu .panel.mx { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 860px), (max-height: 560px) {
+    #menu { padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); align-items: stretch; }
+    #menu .panel.mx { width: 100%; max-height: 100%; height: 100%; border-radius: 0; padding: 12px 14px 0; gap: 10px 14px; }
+    #menu .mxHead h1 { font-size: 1.7rem; } #menu .mxHead .tag { font-size: 0.8rem; }
+    #menu #startBtn { position: sticky; bottom: 0; z-index: 3; margin: 8px 0 10px; padding: 12px; box-shadow: 0 -10px 18px rgba(16,14,30,0.9), 0 4px 0 #a3480f; }
+    #menu .sect { padding: 8px 10px; }
+    #settings .panel.sx { width: 100%; max-height: 100%; border-radius: 0; padding: 12px 14px; overflow-y: auto; }
+    #wardrobe .panel { max-height: 100%; overflow-y: auto; }
+  }
+  @media (max-height: 560px) and (min-width: 600px) {
+    #menu .panel.mx { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-areas: "head head" "play side"; }
+    #menu .mxHead { padding-bottom: 6px; } #menu .breedBtn { padding: 4px 8px; }
+  }
+  body.touch #tbtns { right: calc(12px + env(safe-area-inset-right, 0px)); }
+  body.touch #tbtns button:active { transform: scale(0.92); background: rgba(255,154,46,0.6); }
+  @media (max-height: 460px) { body.touch #tbtns { bottom: 90px; grid-template-columns: repeat(3, 56px); } body.touch #tbtns button { width: 56px; height: 56px; font-size: 1.35rem; } }
+  #rotateHint { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: rgba(10,12,22,0.85); padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; z-index: 20; pointer-events: none; display: none; }
+  body.touch.inMatch.portrait #rotateHint { display: block; }
+  body.touch #emoWheel .we { pointer-events: auto; padding: 0 6px; height: 40px; }
+  body.touch #emoWheel { pointer-events: none; }
+  body.touch #replayToast { right: calc(12px + env(safe-area-inset-right, 0px)); bottom: auto; top: calc(48px + env(safe-area-inset-top, 0px)); }
 </style>
 </head>
 <body>
@@ -5254,9 +5287,9 @@ window.addEventListener('resize', () => { composer.setSize(innerWidth, innerHeig
 const BLOOM_TH = { snow: 0.1, vet: 0.12, kitchen: 0.18, yard: 0.22, beach: 0.18, park: 0.24, night: 0.38, show: 0.34, rooftop: 0.3 };
 let bloomOn = true;
 function applyQuality2() {
-  const low = settings.quality === 'low' || window.__autoLow;
-  renderer.setPixelRatio(low ? 1 : Math.min(window.devicePixelRatio, 2));
-  composer.setPixelRatio(low ? 1 : Math.min(window.devicePixelRatio, 2)); composer.setSize(innerWidth, innerHeight);
+  const low = settings.quality === 'low' || window.__autoLow, dprCap = touchMode ? 1.5 : 2;
+  renderer.setPixelRatio(low ? 1 : Math.min(window.devicePixelRatio, dprCap));
+  composer.setPixelRatio(low ? 1 : Math.min(window.devicePixelRatio, dprCap)); composer.setSize(innerWidth, innerHeight);
   sun.castShadow = !low;
   const ms = low ? 1024 : 4096;
   if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
@@ -9233,7 +9266,7 @@ function fillOuter(key) {
   const st = document.createElement('style');
   st.textContent = '#cards{transition:opacity .18s, transform .18s}#cards.peek{opacity:.14}body.inMatch #cards{pointer-events:none}';
   document.head.appendChild(st);
-  let mx = -1, my = -1; addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; }, { passive: true });
+  let mx = -9999, my = -9999; addEventListener('mousemove', e => { if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return; mx = e.clientX; my = e.clientY; }, { passive: true });
   const v = new THREE.Vector3();
   const baseExtrasH = extrasFrame;
   extrasFrame = function (dt, t) {
@@ -9925,6 +9958,35 @@ function shelterOverlay(t) {
   for (let i = n; i < pool.length; i++) pool[i].visible = false;
 }
 { const baseX6 = extrasFrame; extrasFrame = function (dt, t) { baseX6(dt, t); try { shelterOverlay(t); } catch (e) {} }; }
+
+
+// ================= phones and tablets =================
+document.body.classList.toggle('touch', touchMode);
+{ const hint = document.createElement('div'); hint.id = 'rotateHint'; hint.textContent = '📱 Turn your phone sideways for a wider view'; document.body.appendChild(hint); setTimeout(() => hint.remove(), 600000); }
+function fitScreen() {
+  const a = innerWidth / innerHeight;
+  document.body.classList.toggle('portrait', a < 0.9);
+  // a tall, narrow screen sees more of the arena with a wider lens
+  const fov = a < 1 ? Math.min(78, 50 + (1 - a) * 46) : 50;
+  if (Math.abs(camera.fov - fov) > 0.1) { camera.fov = fov; camera.updateProjectionMatrix(); }
+}
+addEventListener('resize', fitScreen); addEventListener('orientationchange', () => setTimeout(fitScreen, 250)); fitScreen();
+// sound starts on the first tap (phones block it until then)
+['touchstart', 'pointerdown'].forEach(ev => addEventListener(ev, () => { try { ensureAudio(); } catch (e) {} }, { passive: true, once: false }));
+// phones start on the lighter graphics, auto quality can still step up or down from there
+if (touchMode && settings.quality === 'auto' && (Math.min(screen.width, screen.height) < 600 || (navigator.deviceMemory && navigator.deviceMemory <= 4))) { window.__autoLow = true; try { applyQuality(); } catch (e) {} }
+// an emote button next to the action buttons; tap it, then tap an emote
+{ const tb = document.getElementById('tbtns'); if (tb) { const b = document.createElement('button'); b.textContent = '😀'; b.setAttribute('aria-label', 'Emotes'); tb.appendChild(b);
+  b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); if (wheelOpen) { wheelSel = -1; closeWheel(); } else { openWheel(true); padWheel = false; } }, { passive: false }); }
+  wheel.addEventListener('touchstart', e => { const el = e.target.closest('.we'); if (!el) return; e.preventDefault(); e.stopPropagation(); wheelSel = [...wheel.querySelectorAll('.we')].indexOf(el); closeWheel(); }, { passive: false }); }
+// keep the phone awake during a match
+let wakeLock = null;
+async function keepAwake(on) { try { if (on && !wakeLock && navigator.wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (e) {} }
+{ const baseX7 = extrasFrame; let lastPlay = null; extrasFrame = function (dt, t) { baseX7(dt, t); const play = state !== 'menu'; if (play !== lastPlay) { lastPlay = play; if (touchMode) keepAwake(play); } }; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && touchMode && state !== 'menu') keepAwake(true); });
+// no double-tap zoom or pinch zoom getting in the way of play
+document.addEventListener('gesturestart', e => e.preventDefault());
+let lastTouchEnd = 0; document.addEventListener('touchend', e => { const now = Date.now(); if (now - lastTouchEnd < 320 && e.target.closest && !e.target.closest('input, textarea, select')) e.preventDefault(); lastTouchEnd = now; }, { passive: false });
 
 wireExtras();
 // Keep the host's game running if its tab is in the background

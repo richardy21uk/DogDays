@@ -7783,7 +7783,7 @@ applyCosmetics = function (m, cos) {
   if (hat === 'party') { const tex = canvasTex('partyhat2', 128, 128, (c) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#ff4081' : '#ffeb3b'; c.fillRect(i * 8, 0, 8, 128); } for (let i = 0; i < 30; i++) { c.fillStyle = pick(['#29b6f6', '#66bb6a', '#fff']); c.beginPath(); c.arc(rand(0, 128), rand(0, 128), 3, 0, 7); c.fill(); } }); const c = mk(coneG(0.26, 0.62, 32), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }), 0.06, 0.3, 0, h, false); c.rotation.z = -0.18; mk(sphG(0.08, 16), stdM(0xffffff), 0.12, 0.63, 0, h, false); mk(torG(0.26, 0.035, 32), stdM(0x29b6f6), 0.0, 0.02, 0, h, false).rotation.x = Math.PI / 2; }
   else if (hat === 'beanie') { const b = half(0.5, stdM(0x1e88e5, { roughness: 0.95 })); b.scale.set(1.02, 0.85, 1.02); b.position.y = -0.05; mk(torG(0.49, 0.08, 40), stdM(0x1565c0, { roughness: 0.95 }), 0, -0.02, 0, h, false).rotation.x = Math.PI / 2; mk(sphG(0.12, 16), stdM(0xffffff, { roughness: 1 }), 0, 0.42, 0, h, false); }
   else if (hat === 'cowboy') { const br = mk(cylG(0.72, 0.72, 0.05, 40), stdM(0x8d5524, { roughness: 0.8 }), 0, 0.02, 0, h, false); br.scale.z = 0.85; const top = mk(cylG(0.3, 0.36, 0.38, 32), stdM(0x8d5524, { roughness: 0.8 }), 0, 0.22, 0, h, false); mk(boxG(0.2, 0.06, 0.62), stdM(0x6d4320), 0, 0.42, 0, h, false); mk(torG(0.355, 0.035, 32), stdM(0x3e2723), 0, 0.08, 0, h, false).rotation.x = Math.PI / 2; for (const s of [-1, 1]) { const r = mk(torG(0.2, 0.05, 16, ), stdM(0x8d5524), s * 0.6, 0.12, 0, h, false); r.rotation.y = Math.PI / 2; r.scale.set(1, 0.6, 0.5); } }
-  else if (hat === 'tophat') { mk(cylG(0.5, 0.5, 0.04, 40), DARK(), 0, 0.02, 0, h, false); mk(cylG(0.3, 0.32, 0.6, 32), DARK(), 0, 0.32, 0, h, false); mk(cylG(0.325, 0.325, 0.1, 32), stdM(0xd32f2f), 0, 0.1, 0, h, false); }
+  else if (hat === 'tophat') { const br = mk(cylG(0.46, 0.46, 0.04, 40), DARK(), 0, 0.13, 0, h, false); br.scale.y = 1; mk(cylG(0.3, 0.32, 0.66, 32), DARK(), 0, 0.42, 0, h, false); mk(cylG(0.325, 0.325, 0.09, 32), stdM(0xd32f2f), 0, 0.2, 0, h, false); mk(cylG(0.32, 0.32, 0.14, 32), DARK(), 0, 0.06, 0, h, false); }
   else if (hat === 'propeller') { const cap = half(0.46, stdM(0xffeb3b)); cap.scale.y = 0.75; for (let i = 0; i < 4; i++) { const seg = mk(new THREE.SphereGeometry(0.465, 8, 8, i * Math.PI / 2, Math.PI / 4, 0, Math.PI / 2), stdM(pick([0xe53935, 0x1e88e5])), 0, 0, 0, h, false); seg.scale.y = 0.75; } const prop = new THREE.Group(); prop.position.y = 0.42; h.add(prop); mk(cylG(0.025, 0.025, 0.14, 8), DARK(), 0, -0.05, 0, prop, false); for (const s of [-1, 1]) { const bl = mk(boxG(0.42, 0.02, 0.1), stdM(s > 0 ? 0xe53935 : 0x1e88e5), s * 0.22, 0.03, 0, prop, false); bl.rotation.x = s * 0.25; } P.cos.userData.prop = prop; }
   else if (hat === 'crown') { mk(cylG(0.32, 0.34, 0.22, 10, true), GOLD(), 0, 0.1, 0, h, false); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; mk(coneG(0.07, 0.2, 8), GOLD(), Math.cos(a) * 0.32, 0.3, Math.sin(a) * 0.32, h, false); mk(sphG(0.05, 10), stdM(pick([0xe91e63, 0x1e88e5, 0x43a047]), { roughness: 0.1 }), Math.cos(a) * 0.335, 0.12, Math.sin(a) * 0.335, h, false); } }
   else if (hat === 'halo') { const hl = mk(torG(0.32, 0.05, 32), new THREE.MeshStandardMaterial({ color: 0xffe082, emissive: 0xffc107, emissiveIntensity: 1.6, metalness: 0.6, roughness: 0.2 }), 0, 0.3, 0, h, false); hl.rotation.x = Math.PI / 2; }
@@ -8282,6 +8282,7 @@ function dmJoint(breed, partNames, py, band) {
   let cx = 0, cz = 0, n = 0; const pts = [];
   for (const pn of partNames) for (const t of SGm.parts[pn]) for (let k = 0; k < 3; k++) { const i = t * 3 + k, y = G.pos[i * 3 + 1]; if (Math.abs(y - py) < band) { pts.push(i); cx += G.pos[i * 3]; cz += G.pos[i * 3 + 2]; n++; } }
   if (!n) return null; cx /= n; cz /= n;
+  if (c) { const near = []; for (let i = 0; i < p.count; i++) near.push([Math.hypot(p.getX(i), p.getY(i), p.getZ(i)), i]); near.sort((x, y) => x[0] - y[0]); cr = cg = cb = 0; n = Math.min(20, near.length); for (let j = 0; j < n; j++) { const i = near[j][1]; cr += c.getX(i); cg += c.getY(i); cb += c.getZ(i); } }
   let rx = 0, rz = 0, R = 0, Gc = 0, Bc = 0;
   for (const i of pts) { rx += Math.abs(G.pos[i * 3] - cx); rz += Math.abs(G.pos[i * 3 + 2] - cz);
   }
@@ -8756,13 +8757,57 @@ function bdParts(name, coat = 0) {
   const res = { out, H, piv, S, B, hand, fur: { len: st.len * S, dens: st.dens / S, droop: st.droop, curl: st.curl }, shells: Math.max(3, Math.round(st.shells * q.shellMul)) };
   BD_CACHE[ck] = res; return res;
 }
+
+// drop the long sliver triangles left where the arm was cut at the elbow (they show as jagged spikes)
+const despiked = new WeakSet();
+function despike(geo, yCut, dir) {
+  if (!geo || despiked.has(geo)) return; despiked.add(geo);
+  const p = geo.attributes.position, idx = geo.index; if (!idx) return;
+  const a = idx.array, keep = [];
+  const past = i => dir < 0 ? p.getY(i) < yCut - 0.03 : p.getY(i) > yCut + 0.03;
+  for (let t = 0; t < a.length; t += 3) { if (past(a[t]) || past(a[t + 1]) || past(a[t + 2])) continue; keep.push(a[t], a[t + 1], a[t + 2]); }
+  if (keep.length > a.length * 0.4 && keep.length < a.length) geo.setIndex(keep);
+}
+// a soft ball of fur at each elbow so the upper arm and forearm read as one limb
+const elbowCache = new WeakMap();
+function elbowBall(fg, y0 = 0) {
+  if (!fg) return null; if (elbowCache.has(fg)) return elbowCache.get(fg);
+  const p = fg.attributes.position, c = fg.attributes.color; let maxY = -1e9; for (let i = 0; i < p.count; i++) maxY = Math.max(maxY, p.getY(i));
+  let n = 0, cx = 0, cz = 0, r = 0, cr = 0, cg = 0, cb = 0; let band = [];
+  for (let w = 0.03; w < 0.2 && band.length < 12; w += 0.03) { band = []; for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i) - y0) < w) band.push(i); }
+  for (const i of band) { cx += p.getX(i); cz += p.getZ(i); n++; if (c) { cr += c.getX(i); cg += c.getY(i); cb += c.getZ(i); } }
+  if (!n) return null; cx /= n; cz /= n;
+  if (c) { const near = []; for (let i = 0; i < p.count; i++) near.push([Math.hypot(p.getX(i), p.getY(i), p.getZ(i)), i]); near.sort((x, y) => x[0] - y[0]); cr = cg = cb = 0; n = Math.min(20, near.length); for (let j = 0; j < n; j++) { const i = near[j][1]; cr += c.getX(i); cg += c.getY(i); cb += c.getZ(i); } }
+  const ds = []; for (let i = 0; i < p.count; i++) ds.push(Math.hypot(p.getX(i), p.getY(i), p.getZ(i))); ds.sort((a, b) => a - b); r = ds[Math.floor(ds.length / 2)];
+  r = Math.min(Math.max(ds[Math.min(ds.length - 1, 12)] * 1.05, 0.07), 0.22); const g = new THREE.SphereGeometry(r * 0.96, 24, 16); g.translate(0, 0, 0);
+  const col = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < col.length; i += 3) { col[i] = cr / n; col[i + 1] = cg / n; col[i + 2] = cb / n; }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  for (const [name, a] of Object.entries(fg.attributes)) if (!g.attributes[name] && a.itemSize === 1) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(a.getX(band[0])), 1));
+  elbowCache.set(fg, g); return g;
+}
+// painted fur: soft strand streaks and a matching bumpy normal, coarse enough to read at play distance with no fizzing
+function furStrands(sh) {
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFurP;').replace('#include <project_vertex>', '#include <project_vertex>\nvFurP = position;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+    varying vec3 vFurP;
+    float fh(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+    float fn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+      return mix(mix(mix(fh(i), fh(i + vec3(1,0,0)), f.x), mix(fh(i + vec3(0,1,0)), fh(i + vec3(1,1,0)), f.x), f.y),
+                 mix(mix(fh(i + vec3(0,0,1)), fh(i + vec3(1,0,1)), f.x), mix(fh(i + vec3(0,1,1)), fh(i + vec3(1,1,1)), f.x), f.y), f.z); }
+    float furN(vec3 p){ vec3 q = p * vec3(34., 10., 34.); return fn(q) * 0.7 + fn(q * 2.1 + 7.) * 0.3; }`)
+  .replace('#include <color_fragment>', `#include <color_fragment>
+    float furV = furN(vFurP);
+    diffuseColor.rgb *= 0.88 + 0.2 * furV;`)
+  .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    { float fx = dFdx(furV), fy = dFdy(furV); normal = normalize(normal - vec3(fx, fy, 0.) * 1.1); }`);
+}
 function bdBuildDog(cfg, collarColor) {
   const name = cfg.name, D = bdParts(name, cfg.coat | 0), { out, H, piv, S } = D;
   const g = new THREE.Group();
   // soft fur: a velvet sheen catches the light along the edges, with no speckled layers
   const lite = settings.quality === 'low' || window.__autoLow;
   const skinM = lite ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }) : new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.82, sheen: 1, sheenRoughness: 0.55, sheenColor: new THREE.Color(0.6, 0.6, 0.6) });
-  skinM.onBeforeCompile = BAD.baseMat.onBeforeCompile; skinM.customProgramCacheKey = () => 'bdskinP';
+  skinM.onBeforeCompile = sh => { BAD.baseMat.onBeforeCompile(sh); furStrands(sh); }; skinM.customProgramCacheKey = () => 'bdskinF' + (lite ? 'l' : 'p');
   const shellMs = [];
   const addPart = (parent, k) => {
     const P = out[k]; if (!P) return null;
@@ -8776,7 +8821,7 @@ function bdBuildDog(cfg, collarColor) {
   const hp = at(piv[2]), head = new THREE.Group(); head.position.set(0, hp[1], hp[2]); g.add(head); addPart(head, 2);
   const ears = []; for (const k of [8, 9]) { const e = new THREE.Group(); head.add(e); addPart(e, k); ears.push(e); }
   const legs = [5, 6].map(k => { const pv = at(piv[k]), l = new THREE.Group(); l.position.set(pv[0], pv[1], pv[2]); g.add(l); addPart(l, k); const knee = new THREE.Group(); knee.position.y = -pv[1] * 0.5; l.add(knee); l.userData.knee = knee; return l; });
-  const arms = [4, 3].map(k => { const pv = at(piv[k]), a = new THREE.Group(); a.position.set(pv[0], pv[1], pv[2]); g.add(a); addPart(a, k); const L = out[k + 'L'], el = new THREE.Group(); el.position.y = -L / 2; a.add(el); addPart(el, k + 'f'); a.userData.elbow = el; a.userData.ik = { a: L / 2 }; return a; });
+  const arms = [4, 3].map(k => { despike(out[k] && out[k].geo, -out[k + 'L'] / 2, -1); despike(out[k + 'f'] && out[k + 'f'].geo, 0, 1); const pv = at(piv[k]), a = new THREE.Group(); a.position.set(pv[0], pv[1], pv[2]); g.add(a); addPart(a, k); const L = out[k + 'L'], el = new THREE.Group(); el.position.y = -L / 2; a.add(el); addPart(el, k + 'f'); a.userData.elbow = el; a.userData.ik = { a: L / 2 }; try { const jb = elbowBall(out[k + 'f'] && out[k + 'f'].geo, -0.06); if (jb) { const jm = new THREE.Mesh(jb, skinM); jm.castShadow = true; el.add(jm); } } catch (e) { window.__ebErr = String(e); } return a; });
   const tp = at(piv[7]), tail = new THREE.Group(); tail.position.set(tp[0], tp[1], tp[2]); g.add(tail); addPart(tail, 7);
   const parts = { legs, arms, torso, head, tail, ears, eyes: [], brows: [], mouth: new THREE.Group(), cos: new THREE.Group() };
   head.add(parts.mouth); head.add(parts.cos);

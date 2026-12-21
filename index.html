@@ -956,7 +956,7 @@ const COS = {
 const COS_KEYS = ['hat', 'glasses', 'band'];
 let lifetime = Object.assign({ kills: 0, wins: 0, matches: 0, deaths: 0 }, load('stats', {}));
 let myCos = Object.assign({ hat: 'party', glasses: 'none', band: 'red' }, load('cos', {}));
-const cosUnlocked = item => !item.need || (lifetime[item.need[0]] || 0) >= item.need[1];
+const cosUnlocked = item => !item.need || (lifetime.bought || []).includes(item.id) || (lifetime[item.need[0]] || 0) >= item.need[1];
 const cosIdx = c => COS_KEYS.map(k => Math.max(0, COS[k].findIndex(i => i.id === (c && c[k]))));
 const cosFromIdx = a => { const c = {}; COS_KEYS.forEach((k, i) => { c[k] = (COS[k][a && a[i] | 0] || COS[k][0]).id; }); return c; };
 const randomCos = () => { const c = {}; COS_KEYS.forEach(k => { c[k] = pick(COS[k]).id; }); return c; };
@@ -9427,6 +9427,441 @@ function specFollow() {
 { const baseX4 = extrasFrame; extrasFrame = function (dt, t) { baseX4(dt, t);
   for (const f of [edgeArrows, () => ringPreview(t), specFollow, showWStats]) { try { f(); } catch (e) { window.__batchErr = String(e && e.stack || e); } }
 }; }
+
+
+// ================= BIG ARENA EVENTS: park sprinklers, snow avalanche, junkyard magnet, rooftop helicopter =================
+let bev = null;               // { k, ph, t, x, z, a, tx, tz, gid, y, n, spr: [[x,z]], hit: [] }  (host / local is in charge; clients mirror it)
+const BEV_KINDS = { park: 'spr', snow: 'aval', night: 'mag', rooftop: 'heli' };
+function bevReset() {
+  const k = BEV_KINDS[themeKey];
+  bev = k && cfg.hazards ? { k, ph: 0, t: rand(1500, 2300), x: 0, z: 0, y: 24, hit: [] } : null;
+  if (themeKey === 'night' && hz && hz.k === 'night') hz.t = 1e9;      // the magnet replaces the old crane drop
+}
+{ const baseInitB = initHazard; initHazard = function () { baseInitB(); bevReset(); }; }
+const bevAuth = () => netRole !== 'client';
+function bevAnnounce(s) { if (bevAuth()) announce(s, false); }
+function bevStart() {
+  const L = HALF - 3;
+  if (bev.k === 'spr') {
+    bev.spr = []; for (let i = 0; i < 80 && bev.spr.length < 7; i++) { const x = rand(-L, L), z = rand(-L, L); if (!isBlocked(x, z, 1.2) && bev.spr.every(s => Math.hypot(s[0] - x, s[1] - z) > 7)) bev.spr.push([r1(x), r1(z)]); }
+    bev.ph = 1; bev.t = 100; bevAnnounce('💦 Sprinklers! Hold on to your fur!');
+  } else if (bev.k === 'aval') {
+    bev.a = Math.random() < 0.5 ? 1 : -1; bev.z = -(HALF + 4) * bev.a; bev.hit = []; bev.ph = 1; bev.t = 110; bevAnnounce('🏔️ AVALANCHE! Run!');
+  } else if (bev.k === 'mag') {
+    const live = players.filter(p => p.alive); if (!live.length) { bev.t = 300; return; }
+    const v = pick(live); bev.gid = v.id; bev.x = v.x; bev.z = v.z; bev.y = 24; bev.ph = 1; bev.t = 120; bevAnnounce('🧲 The crane magnet is hunting!');
+  } else if (bev.k === 'heli') {
+    bev.a = Math.random() < 0.5 ? 1 : -1; bev.x = -(HALF + 30) * bev.a; bev.z = r1(rand(-HALF * 0.5, HALF * 0.5)); bev.tx = r1(rand(-HALF * 0.4, HALF * 0.4)); bev.tz = r1(rand(-HALF * 0.4, HALF * 0.4)); bev.y = 16; bev.ph = 1; bev.t = 150; bevAnnounce('🚁 Helicopter! Hold on!');
+  }
+}
+function bevUpdate(dt) {
+  if (!bev || state !== 'playing') return;
+  if (bev.ph === 0) { bev.t -= dt; if (bev.t <= 0) bevStart(); return; }
+  bev.t -= dt;
+  if (bev.k === 'spr') {
+    if (bev.ph === 1 && bev.t <= 0) { bev.ph = 2; bev.t = 460; }
+    else if (bev.ph === 2) {
+      bev.spr.forEach((s, i) => {
+        const ang = roundTime * 0.045 + i * 1.7;
+        for (const p of players) { if (!p.alive) continue; const dx = p.x - s[0], dz = p.z - s[1], d = Math.hypot(dx, dz); if (d < 5 && d > 0.01) { const f = (1 - d / 5) * 0.05 * dt; p.kx += dx / d * f + Math.sin(ang) * f * 0.6; p.kz += dz / d * f + Math.cos(ang) * f * 0.6; p.slowT = Math.max(p.slowT || 0, 10); } }
+      });
+      if (bev.t <= 0) { bev.ph = 0; bev.t = rand(1700, 2500); }
+    }
+  } else if (bev.k === 'aval') {
+    if (bev.ph === 1) { addShake(0.12); if (bev.t <= 0) bev.ph = 2; }
+    else {
+      bev.z += 0.32 * bev.a * dt; addShake(0.08);
+      for (const p of players) if (p.alive && Math.abs(p.z - bev.z) < 2.6) { p.kz += 0.07 * bev.a * dt; p.slowT = Math.max(p.slowT || 0, 30); if (!bev.hit.includes(p.id)) { bev.hit.push(p.id); damage(p, 14, null, 0, bev.a, 'avalanche'); } }
+      for (const n of npcs) if (n.alive && Math.abs(n.z - bev.z) < 2.6) n.vz = (n.vz || 0) + 0.06 * bev.a * dt;
+      if (Math.abs(bev.z) > HALF + 10) { bev.ph = 0; bev.t = rand(1700, 2500); }
+    }
+  } else if (bev.k === 'mag') {
+    const v = players[bev.gid];
+    if (bev.ph === 1) {                       // hover over the target and lower down
+      if (v && v.alive) { bev.x += (v.x - bev.x) * 0.06 * dt; bev.z += (v.z - bev.z) * 0.06 * dt; }
+      bev.y = 2.2 + Math.max(0, bev.t / 120) * 21;
+      if (bev.t <= 0) {
+        if (v && v.alive && Math.hypot(v.x - bev.x, v.z - bev.z) < 2.4) { bev.ph = 2; bev.t = 170; bev.tx = r1(rand(-HALF + 4, HALF - 4)); bev.tz = r1(rand(-HALF + 4, HALF - 4)); fx('hit'); }
+        else { bev.ph = 3; bev.t = 60; }
+      }
+    } else if (bev.ph === 2) {                // carry the dog off
+      bev.y = Math.min(6, bev.y + 0.06 * dt); bev.x += (bev.tx - bev.x) * 0.025 * dt; bev.z += (bev.tz - bev.z) * 0.025 * dt;
+      if (v && v.alive) { v.x = bev.x; v.z = bev.z; v.kx = v.kz = 0; v.stunT = Math.max(v.stunT || 0, 4); v.invuln = 0; }
+      if (bev.t <= 0 || !v || !v.alive) { if (v && v.alive) { damage(v, 18, null, 0.01, 1, 'crane'); addShake(0.4); } bev.ph = 3; bev.t = 90; }
+    } else if (bev.ph === 3) { bev.y = Math.min(24, bev.y + 0.3 * dt); if (bev.t <= 0) { bev.ph = 0; bev.t = rand(1700, 2500); } }
+  } else if (bev.k === 'heli') {
+    if (bev.ph === 1) { bev.x += (bev.tx - bev.x) * 0.03 * dt; bev.z += (bev.tz - bev.z) * 0.03 * dt; bev.y = 16 - (1 - Math.max(0, bev.t) / 150) * 6; if (bev.t <= 0) { bev.ph = 2; bev.t = 380; } }
+    else if (bev.ph === 2) {
+      bev.x += Math.sin(roundTime * 0.01) * 0.02 * dt;
+      for (const p of players) { if (!p.alive) continue; const dx = p.x - bev.x, dz = p.z - bev.z, d = Math.hypot(dx, dz); if (d < 11 && d > 0.05) { const f = Math.pow(1 - d / 11, 0.7) * 0.075 * dt; p.kx += dx / d * f; p.kz += dz / d * f; } }
+      for (const n of npcs) { const dx = n.x - bev.x, dz = n.z - bev.z, d = Math.hypot(dx, dz); if (n.alive && d < 11 && d > 0.05) { n.vx = (n.vx || 0) + dx / d * 0.03 * dt; n.vz = (n.vz || 0) + dz / d * 0.03 * dt; } }
+      if (bev.t <= 0) { bev.ph = 3; bev.t = 160; }
+    } else if (bev.ph === 3) { bev.x += 0.35 * bev.a * dt; bev.y += 0.05 * dt; if (bev.t <= 0) { bev.ph = 0; bev.t = rand(1700, 2500); } }
+  }
+}
+// sync to online players
+{ const bS = buildSnap; buildSnap = function () { const s = bS(); if (s && bev) s.bv = [bev.k, bev.ph, r1(bev.x), r1(bev.z), r1(bev.y || 0), bev.a || 0, bev.gid ?? -1, bev.spr || 0, Math.round(bev.t)]; return s; }; }
+{ const bA = applySnap; applySnap = function (s) { bA(s); if (s && Array.isArray(s.bv)) { const v = s.bv; bev = bev || {}; Object.assign(bev, { k: String(v[0]), ph: v[1] | 0, x: +v[2] || 0, z: +v[3] || 0, y: +v[4] || 0, a: +v[5] || 0, gid: v[6] | 0, spr: Array.isArray(v[7]) ? v[7] : bev.spr, t: +v[8] || 0 }); } else if (s && !s.bv && bev && netRole === 'client') bev = null; }; }
+
+// ---- visuals ----
+let bevVis = null;
+function bevBuildVis() {
+  const g = new THREE.Group(); scene.add(g);
+  const V = { g, k: null };
+  // sprinkler heads
+  V.heads = []; for (let i = 0; i < 7; i++) { const h = grp(g, 0, 0, 0); mk(cylG(0.32, 0.4, 0.5, 14), M.metal('sprk', '#455a64'), 0, 0.25, 0, h, false); mk(cylG(0.16, 0.2, 0.9, 12), M.metal('sprk2', '#90a4ae'), 0, 0.7, 0, h, false); mk(boxG(0.6, 0.12, 0.12), M.metal('sprk3', '#cfd8dc'), 0, 1.15, 0, h, false); const ring = mk(new THREE.RingGeometry(4.6, 5, 40), basicM(0x4fc3f7, { transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }), 0, 0.06, 0, h, false); ring.rotation.x = -Math.PI / 2; h.userData.ring = ring; h.visible = false; V.heads.push(h); }
+  // avalanche: a tumbling wall of snow boulders
+  const n = 70, sg = new THREE.IcosahedronGeometry(1, 1), sm = new THREE.MeshStandardMaterial({ color: 0xcfdcee, roughness: 0.75, emissive: 0x1a2a40, emissiveIntensity: 0.25 });
+  V.snow = new THREE.InstancedMesh(sg, sm, n); V.snow.castShadow = true; V.snow.frustumCulled = false; V.snowShade = mk(new THREE.PlaneGeometry(HALF * 2 + 30, 6), basicM(0x37474f, { transparent: true, opacity: 0.3, depthWrite: false }), 0, 0.06, 0, g, false); V.snowShade.rotation.x = -Math.PI / 2; V.snowShade.visible = false; g.add(V.snow); V.snowD = Array.from({ length: n }, () => ({ x: rand(-1, 1), o: rand(-1.4, 1.4), s: rand(0.9, 2.3), ph: rand(0, 6.28), sp: rand(0.8, 1.6) })); V.snow.visible = false;
+  // crane magnet on a cable
+  V.mag = grp(g, 0, 20, 0); const mm = stdM(0xd32f2f, { roughness: 0.4, metalness: 0.4 });
+  mk(cylG(1.5, 1.5, 0.7, 28), mm, 0, 0, 0, V.mag, false); mk(cylG(1.55, 1.55, 0.12, 28), M.metal('magrim', '#b0bec5'), 0, -0.38, 0, V.mag, false); mk(boxG(0.4, 0.8, 0.4), M.metal('maghook', '#546e7a'), 0, 0.7, 0, V.mag, false);
+  V.cable = mk(cylG(0.06, 0.06, 1, 6), DARK(), 0, 0, 0, g, false); V.mag.visible = V.cable.visible = false;
+  V.magRing = mk(new THREE.RingGeometry(2.1, 2.5, 40), basicM(0xff1744, { transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }), 0, 0.07, 0, g, false); V.magRing.rotation.x = -Math.PI / 2; V.magRing.visible = false;
+  // helicopter
+  V.heli = grp(g, 0, 16, 0); const hb = stdM(0x1565c0, { roughness: 0.4, metalness: 0.3 }), hw = stdM(0xffffff, { roughness: 0.3 });
+  const body = mk(sphG(1.6, 24), hb, 0, 0, 0, V.heli, false); body.scale.set(1, 0.9, 1.6);
+  const glass = mk(sphG(1.2, 20), stdM(0x90caf9, { roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.8 }), 0, 0.3, 1.2, V.heli, false); glass.scale.set(1, 0.8, 0.9);
+  mk(boxG(0.4, 0.4, 4.2), hb, 0, 0.2, -3.6, V.heli, false); mk(boxG(0.12, 1.4, 0.8), hw, 0.25, 0.7, -5.6, V.heli, false);
+  for (const sx of [-1, 1]) { mk(boxG(0.12, 0.12, 3.6), DARK(), sx * 1.2, -1.6, 0, V.heli, false); mk(boxG(0.1, 0.9, 0.1), DARK(), sx * 1.2, -1.15, 0.9, V.heli, false); mk(boxG(0.1, 0.9, 0.1), DARK(), sx * 1.2, -1.15, -0.9, V.heli, false); }
+  mk(cylG(0.15, 0.15, 0.6, 8), DARK(), 0, 1.6, 0, V.heli, false);
+  V.rotor = grp(V.heli, 0, 1.95, 0); for (let i = 0; i < 4; i++) { const b = mk(boxG(0.35, 0.05, 6.5), DARK(), 0, 0, 0, V.rotor, false); b.rotation.y = i * Math.PI / 2; b.position.set(Math.sin(i * Math.PI / 2) * 3.2, 0, Math.cos(i * Math.PI / 2) * 3.2); }
+  const blur = mk(new THREE.CircleGeometry(6.6, 40), basicM(0x222222, { transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }), 0, 1.97, 0, V.heli, false); blur.rotation.x = -Math.PI / 2;
+  V.tail = grp(V.heli, 0.35, 0.7, -5.6); for (let i = 0; i < 2; i++) { const b = mk(boxG(0.05, 1.6, 0.18), DARK(), 0, 0, 0, V.tail, false); b.rotation.x = i * Math.PI / 2; }
+  V.heli.visible = false;
+  V.wash = mk(new THREE.RingGeometry(0.5, 11, 48), basicM(0xd7ccc8, { transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false }), 0, 0.07, 0, g, false); V.wash.rotation.x = -Math.PI / 2; V.wash.visible = false;
+  return V;
+}
+const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _pv = new THREE.Vector3(), _sv = new THREE.Vector3();
+let heliSnd = null;
+function heliSound(level) {
+  try {
+    if (!audioCtx) return;
+    if (!heliSnd && level > 0.01) {
+      const o = audioCtx.createOscillator(), lfo = audioCtx.createOscillator(), lg = audioCtx.createGain(), g = audioCtx.createGain(), f = audioCtx.createBiquadFilter();
+      o.type = 'sawtooth'; o.frequency.value = 55; lfo.frequency.value = 11; lg.gain.value = 0.5; f.type = 'lowpass'; f.frequency.value = 380; g.gain.value = 0;
+      lfo.connect(lg); lg.connect(g.gain); o.connect(f); f.connect(g); g.connect(sfxGain); o.start(); lfo.start(); heliSnd = { o, lfo, g, lg };
+    }
+    if (heliSnd) { const v = Math.min(0.12, level * 0.12); heliSnd.g.gain.setTargetAtTime(v, audioCtx.currentTime, 0.2); heliSnd.lg.gain.setTargetAtTime(v * 0.8, audioCtx.currentTime, 0.2); }
+  } catch (e) {}
+}
+function bevRender(t) {
+  if (!bevVis || !bevVis.g.parent) bevVis = bevBuildVis();
+  const V = bevVis, on = bev && (state === 'playing' || state === 'roundEnd') && bev.ph > 0;
+  V.heads.forEach(h => h.visible = false); V.snow.visible = false; V.snowShade.visible = false; V.mag.visible = V.cable.visible = V.magRing.visible = false; V.heli.visible = false; V.wash.visible = false;
+  let heliLevel = 0;
+  if (on && bev.k === 'spr' && Array.isArray(bev.spr)) {
+    bev.spr.forEach((s, i) => {
+      const h = V.heads[i]; if (!h) return; h.visible = true; h.position.set(s[0], 0, s[1]);
+      const up = bev.ph === 1 ? Math.max(0, 1 - bev.t / 100) * 0.5 : 1; h.scale.set(1, up, 1);
+      h.userData.ring.material.opacity = bev.ph === 1 ? 0.2 + Math.abs(Math.sin(t * 0.01)) * 0.35 : 0.15;
+      if (bev.ph === 2) {
+        const ang = roundTime * 0.045 + i * 1.7; h.rotation.y = ang;
+        for (let k = 0; k < 3; k++) { const a = ang + rand(-0.25, 0.25) + (k % 2 ? Math.PI : 0), sp = rand(0.12, 0.2); addSprite({ x: s[0], y: 1.2, z: s[1], vx: Math.sin(a) * sp, vy: rand(0.12, 0.2), vz: Math.cos(a) * sp, grav: 0.012, color: 0xb3e5fc, size: rand(0.25, 0.45), grow: 0.006, life: 34, opacity: 0.75 }); }
+      }
+    });
+  }
+  if (on && bev.k === 'aval') {
+    V.snow.visible = true; const W = HALF * 2 + 24; V.snowShade.visible = true; V.snowShade.position.z = bev.z + bev.a * 3.5;
+    V.snowD.forEach((d, i) => {
+      const roll = t * 0.004 * d.sp + d.ph, sz = (bev.ph === 1 ? d.s * 0.5 : d.s) * 1.25;
+      _pv.set(d.x * W / 2, sz * 0.7 + Math.abs(Math.sin(roll)) * 0.4, bev.z + d.o * bev.a * 1.2); _e.set(roll, d.ph, roll * 0.5); _q.setFromEuler(_e); _sv.setScalar(sz);
+      _m4.compose(_pv, _q, _sv); V.snow.setMatrixAt(i, _m4);
+    });
+    V.snow.instanceMatrix.needsUpdate = true;
+    if (bev.ph === 2) for (let k = 0; k < 5; k++) addSprite({ x: rand(-HALF - 6, HALF + 6), y: rand(0.5, 3.5), z: bev.z + rand(-1, 1), vx: rand(-0.04, 0.04), vy: rand(0.04, 0.12), vz: bev.a * rand(0.05, 0.15), grav: 0.003, color: 0xffffff, size: rand(0.6, 1.4), grow: 0.03, life: 40, opacity: 0.7 });
+  }
+  if (on && bev.k === 'mag') {
+    V.mag.visible = V.cable.visible = true; V.mag.position.set(bev.x, bev.y, bev.z);
+    const top = 40; V.cable.position.set(bev.x, (bev.y + top) / 2, bev.z); V.cable.scale.y = top - bev.y;
+    V.magRing.visible = bev.ph === 1; V.magRing.position.set(bev.x, 0.07, bev.z); V.magRing.material.opacity = 0.3 + Math.abs(Math.sin(t * 0.012)) * 0.4;
+    if (bev.ph === 1 && Math.random() < 0.3) addSprite({ x: bev.x + rand(-1, 1), y: bev.y - 0.5, z: bev.z + rand(-1, 1), vx: 0, vy: -0.03, vz: 0, grav: 0, color: 0x82b1ff, size: 0.3, grow: 0.01, life: 20, opacity: 0.8, add: true });
+  }
+  if (on && bev.k === 'heli') {
+    V.heli.visible = true; V.heli.position.set(bev.x, bev.y, bev.z); V.heli.rotation.y = (bev.a || 1) > 0 ? Math.PI / 2 : -Math.PI / 2; V.heli.rotation.z = bev.ph === 2 ? Math.sin(t * 0.002) * 0.05 : -0.12 * (bev.a || 1);
+    V.rotor.rotation.y = t * 0.06; V.tail.rotation.x = t * 0.09;
+    heliLevel = bev.ph === 2 ? 1 : 0.6;
+    if (bev.ph === 2) {
+      V.wash.visible = true; V.wash.position.set(bev.x, 0.07, bev.z); V.wash.material.opacity = 0.12 + Math.abs(Math.sin(t * 0.02)) * 0.1;
+      for (let k = 0; k < 4; k++) { const a = rand(0, 6.28), r = rand(1, 9); addSprite({ x: bev.x + Math.cos(a) * r, y: 0.3, z: bev.z + Math.sin(a) * r, vx: Math.cos(a) * 0.18, vy: 0.02, vz: Math.sin(a) * 0.18, grav: 0, color: 0xbcaaa4, size: rand(0.5, 1), grow: 0.03, life: 30, opacity: 0.45 }); }
+    }
+  }
+  heliSound(heliLevel);
+  // lift the dog the magnet is carrying
+  for (const p of players) if (p._lifted && p.model) { p.model.group.position.y = 0; p._lifted = false; }
+  if (on && bev.k === 'mag' && bev.ph === 2) { const v = players[bev.gid]; if (v && v.model) { v.model.group.position.set(bev.x, Math.max(0, bev.y - 2.6), bev.z); v._lifted = true; } }
+}
+VERBS.avalanche = 'got buried by the avalanche';
+
+// ================= FOOTPRINTS, SPLASHES AND DUST =================
+const PRINT_N = 420;
+let prints = null, printI = 0; const printLife = new Float32Array(PRINT_N), printSc = new Float32Array(PRINT_N);
+const pawTex = canvasTex('pawprint', 64, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = 'rgba(0,0,0,0.85)'; c.beginPath(); c.ellipse(32, 40, 13, 11, 0, 0, 7); c.fill(); for (const [x, y] of [[16, 22], [27, 14], [38, 14], [49, 22]]) { c.beginPath(); c.ellipse(x, y, 5.5, 7, 0, 0, 7); c.fill(); } });
+function ensurePrints() {
+  if (prints && prints.parent) return;
+  prints = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.42, 0.42).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: pawTex, transparent: true, opacity: 0.32, depthWrite: false, color: 0x3a2a14 }), PRINT_N);
+  prints.frustumCulled = false; prints.renderOrder = 1; scene.add(prints);
+  for (let i = 0; i < PRINT_N; i++) { printLife[i] = 0; _m4.makeScale(0, 0, 0); prints.setMatrixAt(i, _m4); }
+}
+function addPrint(x, z, ang, side) {
+  ensurePrints(); const i = printI = (printI + 1) % PRINT_N;
+  const ox = Math.cos(ang) * 0.16 * side, oz = -Math.sin(ang) * 0.16 * side;
+  printLife[i] = 900; printSc[i] = 1;
+  _q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ang); _pv.set(x + ox, 0.035, z + oz); _sv.setScalar(1); _m4.compose(_pv, _q, _sv); prints.setMatrixAt(i, _m4); prints.instanceMatrix.needsUpdate = true;
+}
+function tickPrints(dt) {
+  if (!prints) return; let ch = false;
+  for (let i = 0; i < PRINT_N; i++) if (printLife[i] > 0) { printLife[i] -= dt; if (printLife[i] < 200) { prints.getMatrixAt(i, _m4); _m4.decompose(_pv, _q, _sv); _sv.setScalar(Math.max(0, printLife[i] / 200)); _m4.compose(_pv, _q, _sv); prints.setMatrixAt(i, _m4); ch = true; } }
+  if (ch) prints.instanceMatrix.needsUpdate = true;
+}
+function trails(dt) {
+  const soft = themeKey === 'beach' || themeKey === 'snow', dusty = ['night', 'rooftop', 'park', 'yard'].includes(themeKey);
+  if (prints) { prints.material.color.set(themeKey === 'snow' ? 0x6f8aa8 : 0x5a4020); prints.material.opacity = themeKey === 'snow' ? 0.4 : 0.3; }
+  const flood = hzVis && hzVis.floodA > 0.08 && hzVis.flood && hzVis.flood.visible;
+  for (const p of players) {
+    if (!p.alive || !p.model) { p._tp = null; continue; }
+    const last = p._tp || (p._tp = { x: p.x, z: p.z, side: 1, d: 0 });
+    const step = Math.hypot(p.x - last.x, p.z - last.z); last.d += step; last.x = p.x; last.z = p.z;
+    const speed = step / Math.max(0.5, dt);
+    if (step > 2) { last.d = 0; continue; }       // teleport / respawn
+    if (soft && last.d > 0.75) { last.d = 0; last.side = -last.side; addPrint(p.x, p.z, p.angle || 0, last.side); }
+    if (flood && speed > 0.05 && Math.random() < 0.5) for (let k = 0; k < 2; k++) addSprite({ x: p.x + rand(-0.4, 0.4), y: 0.25, z: p.z + rand(-0.4, 0.4), vx: rand(-0.05, 0.05), vy: rand(0.06, 0.14), vz: rand(-0.05, 0.05), grav: 0.01, color: 0xe1f5fe, size: rand(0.18, 0.32), grow: 0.004, life: 22, opacity: 0.85 });
+    if ((dusty || soft) && speed > (p.dashT > 0 ? 0 : 0.17) && Math.random() < (p.dashT > 0 ? 0.9 : 0.25) * dt) addSprite({ x: p.x + rand(-0.3, 0.3), y: 0.2, z: p.z + rand(-0.3, 0.3), vx: rand(-0.02, 0.02), vy: rand(0.01, 0.03), vz: rand(-0.02, 0.02), grav: 0, color: themeKey === 'snow' ? 0xffffff : themeKey === 'beach' ? 0xe8d3a0 : themeKey === 'park' || themeKey === 'yard' ? 0xa1887f : 0x9e9e9e, size: rand(0.3, 0.6), grow: 0.02, life: 26, opacity: 0.35 });
+  }
+  tickPrints(dt);
+}
+{ const bS2 = startMatch; startMatch = function (...a) { if (prints) for (let i = 0; i < PRINT_N; i++) { printLife[i] = Math.min(printLife[i], 1); } return bS2.apply(this, a); }; }
+
+// ================= EMOTE WHEEL + ANIMATED EMOTES =================
+const EMO_BASE = EMOTES.length;
+EMOTES.push(
+  { txt: '🐕 *tail wag*', snd: () => { tone('triangle', 700, 900, 0.08, 0.05); tone('triangle', 900, 700, 0.08, 0.05, 0.1); }, anim: 'wag' },
+  { txt: '🙇 *play bow*', snd: id => sfx.bark(id, 'blaster'), anim: 'bow' },
+  { txt: '🌀 *zoomies*', snd: () => tone('sawtooth', 300, 900, 0.3, 0.04), anim: 'spin' },
+);
+function emoAnimFor(text) { const e = EMOTES.find(x => x.txt === text); return e && e.anim; }
+function emoteAnims(dt, t) {
+  for (const p of players) {
+    const m = p.model; if (!m) continue;
+    if (p.bubbleText && p.bubbleText !== p._emoSeen && p.bubbleT > 150) { p._emoSeen = p.bubbleText; const a = emoAnimFor(p.bubbleText); if (a) p._emo = { a, t: 0 }; }
+    if (!p._emo) continue;
+    const e = p._emo; e.t += dt; const k = Math.min(1, e.t / 12) * Math.min(1, Math.max(0, (110 - e.t) / 20));
+    if (e.a === 'wag' && m.parts.tail) { m.parts.tail.rotation.y = Math.sin(t * 0.04) * 0.9 * k; m.group.rotation.z = Math.sin(t * 0.02) * 0.06 * k; }
+    if (e.a === 'bow') { m.group.rotation.x = 0.35 * k; }
+    if (e.a === 'spin') { m.group.rotation.y += e.t * 0.22 * k; }
+    if (e.t > 110) { p._emo = null; m.group.rotation.x = 0; m.group.rotation.z = 0; }
+  }
+}
+// the wheel: hold G (or D-pad up on a gamepad) and point, release to send
+const wheel = document.createElement('div'); wheel.id = 'emoWheel'; wheel.className = 'hidden'; document.body.appendChild(wheel);
+let wheelOpen = false, wheelSel = -1, wheelFrom = null, pendingEmote = null, padWheel = false;
+function renderWheel() {
+  const n = EMOTES.length, R = 120;
+  wheel.innerHTML = '<div class="wc">Emote</div>' + EMOTES.map((e, i) => { const a = -Math.PI / 2 + i / n * Math.PI * 2; return `<div class="we${i === wheelSel ? ' on' : ''}" style="transform:translate(${Math.cos(a) * R - 55}px,${Math.sin(a) * R - 17}px)">${esc(e.txt)}</div>`; }).join('');
+}
+function openWheel(fromPad) { if (wheelOpen || state === 'menu') return; wheelOpen = true; padWheel = !!fromPad; wheelSel = -1; wheelFrom = [mouseX, mouseY]; wheel.classList.remove('hidden'); renderWheel(); }
+function closeWheel() { if (!wheelOpen) return; wheelOpen = false; wheel.classList.add('hidden'); if (wheelSel >= 0) pendingEmote = wheelSel; }
+let mouseX = innerWidth / 2, mouseY = innerHeight / 2;
+addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; if (wheelOpen && !padWheel) { const dx = mouseX - wheelFrom[0], dy = mouseY - wheelFrom[1]; if (Math.hypot(dx, dy) > 25) { const n = EMOTES.length; let a = Math.atan2(dy, dx) + Math.PI / 2; if (a < 0) a += Math.PI * 2; const s = Math.round(a / (Math.PI * 2) * n) % n; if (s !== wheelSel) { wheelSel = s; renderWheel(); } } } }, { passive: true });
+addEventListener('keydown', e => { if (e.code === 'KeyG' && !e.repeat && !(typeof chatOpen === 'function' && chatOpen())) openWheel(false); if (e.code === 'Digit8') pendingEmote = EMO_BASE; if (e.code === 'Digit9') pendingEmote = EMO_BASE + 1; if (e.code === 'Digit0') pendingEmote = EMO_BASE + 2; });
+addEventListener('keyup', e => { if (e.code === 'KeyG') closeWheel(); });
+function padWheelTick() {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : []; const gp = pads[0]; if (!gp || !gp.connected) return;
+  const up = gp.buttons[12] && gp.buttons[12].pressed;
+  if (up && !wheelOpen) openWheel(true);
+  if (wheelOpen && padWheel) { const x = gp.axes[2] || 0, y = gp.axes[3] || 0; if (Math.hypot(x, y) > 0.5) { const n = EMOTES.length; let a = Math.atan2(y, x) + Math.PI / 2; if (a < 0) a += Math.PI * 2; const s = Math.round(a / (Math.PI * 2) * n) % n; if (s !== wheelSel) { wheelSel = s; renderWheel(); } } }
+  if (!up && wheelOpen && padWheel) closeWheel();
+}
+{ const bHI = humanInput; humanInput = function (p, dt, pads) { const o = bHI(p, dt, pads); if (pendingEmote !== null && ctlIdx(p) === 0) { o.emote = pendingEmote; pendingEmote = null; } if (wheelOpen && ctlIdx(p) === 0) o.shoot = false; return o; }; }
+// clients send theirs through the room
+{ const bSE = sendEmote; sendEmote = function (n) { return bSE(n); }; }
+
+// ================= REPLAYS: the last ~10 seconds after a great knockout =================
+const replay = { recs: [], ok: !!(window.MediaRecorder && HTMLCanvasElement.prototype.captureStream), stream: null, lastSave: -1e9, clips: [] };
+function recMime() { for (const m of ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4']) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m; return ''; }
+function newRec() {
+  const chunks = [], r = new MediaRecorder(replay.stream, { mimeType: recMime() || undefined, videoBitsPerSecond: 3500000 });
+  r.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  r.start(1000); return { r, chunks, t0: performance.now() };
+}
+function replayTick() {
+  if (!replay.ok || settings.replays === 'off' || state === 'menu') { if (replay.recs.length) { replay.recs.forEach(x => { try { x.r.stop(); } catch (e) {} }); replay.recs = []; } return; }
+  if (!replay.stream) { try { replay.stream = renderer.domElement.captureStream(30); } catch (e) { replay.ok = false; return; } }
+  const now = performance.now();
+  // two staggered recorders: one is always holding between 6 and 12 seconds of play
+  if (replay.recs.length < 2 && (!replay.recs.length || now - replay.recs[0].t0 > 6000)) { try { replay.recs.push(newRec()); } catch (e) { replay.ok = false; } }
+  for (let i = replay.recs.length - 1; i >= 0; i--) if (!replay.recs[i].saving && now - replay.recs[i].t0 > 12500) { try { replay.recs[i].r.stop(); } catch (e) {} replay.recs.splice(i, 1); }
+}
+function saveReplay(why) {
+  if (!replay.ok || !replay.recs.length) return;
+  const now = performance.now(); if (now - replay.lastSave < 4000) return; replay.lastSave = now;
+  const live = replay.recs.filter(x => x.r.state === 'recording' && !x.saving); if (!live.length) return; const rec = live.reduce((a, b) => (a.t0 < b.t0 ? a : b)); rec.saving = true;
+  setTimeout(() => {                      // keep rolling a moment past the knockout
+    replay.recs = replay.recs.filter(x => x !== rec);
+    rec.r.onstop = () => {
+      const blob = new Blob(rec.chunks, { type: rec.r.mimeType || 'video/webm' }); if (blob.size < 2000) return;
+      const url = URL.createObjectURL(blob); replay.clips.unshift({ url, why, at: new Date() }); while (replay.clips.length > 5) URL.revokeObjectURL(replay.clips.pop().url);
+      replayToast(why);
+    };
+    try { rec.r.stop(); } catch (e) {}
+  }, 1500);
+}
+function replayToast(why) {
+  let el = $('replayToast'); if (!el) { el = document.createElement('div'); el.id = 'replayToast'; document.body.appendChild(el); }
+  el.innerHTML = `🎬 Replay saved: ${esc(why)} <button id="rtWatch">▶ Watch</button><button id="rtSave">💾 Save</button>`; el.classList.add('on');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 7000);
+  $('rtWatch').onclick = () => showReplay(0); $('rtSave').onclick = () => downloadReplay(0);
+}
+function downloadReplay(i) { const c = replay.clips[i]; if (!c) return; const a = document.createElement('a'); a.href = c.url; a.download = `bark-arena-replay-${c.at.toISOString().replace(/[:.]/g, '-').slice(0, 19)}.webm`; document.body.appendChild(a); a.click(); a.remove(); }
+function showReplay(i) {
+  const c = replay.clips[i]; if (!c) return;
+  let ov = $('replayView'); if (!ov) { ov = document.createElement('div'); ov.id = 'replayView'; ov.className = 'overlay'; document.body.appendChild(ov); }
+  ov.innerHTML = `<div class="panel" style="width:min(900px,94vw)"><h2>🎬 ${esc(c.why)}</h2><video src="${c.url}" controls autoplay loop playsinline style="width:100%;border-radius:12px;background:#000"></video><div class="row" style="justify-content:center;margin-top:10px"><button id="rvSave">💾 Save clip</button>${navigator.share ? '<button id="rvShare">📤 Share</button>' : ''}<button id="rvClose">Close</button></div></div>`;
+  ov.classList.remove('hidden');
+  $('rvClose').onclick = () => { ov.classList.add('hidden'); ov.innerHTML = ''; }; $('rvSave').onclick = () => downloadReplay(i);
+  const sh = $('rvShare'); if (sh) sh.onclick = async () => { try { const b = await (await fetch(c.url)).blob(); await navigator.share({ files: [new File([b], 'bark-arena-replay.webm', { type: b.type })], title: 'Bark Arena replay' }); } catch (e) {} };
+}
+addEventListener('keydown', e => { if (e.code === 'KeyP' && state !== 'menu' && !(typeof chatOpen === 'function' && chatOpen())) saveReplay('Clip'); });
+{ const bK = kill; kill = function (t, a, cause, ...r) {
+  const wasAlive = t.alive; bK(t, a, cause, ...r);
+  if (!wasAlive || t.alive || !a || a === t || !localHuman(a)) return;
+  const why = a.multi >= 3 ? 'Triple knockout!' : a.multi >= 2 ? 'Double knockout!' : a.streak >= 3 ? `${a.streak} in a row!` : ['bomb', 'cluster', 'strike', 'charge'].includes(cause) || (a.specCd > 0 && cause !== 'bite' && !WEAPONS[cause]) ? 'Big knockout!' : null;
+  if (why) saveReplay(why);
+}; }
+
+// ================= GAMEPADS: rumble, per-player panels, button prompts =================
+function padFor(p) { const ci = ctlIdx(p); if (ci < 0) return null; const pads = navigator.getGamepads ? navigator.getGamepads() : []; const gp = pads[ci]; return gp && gp.connected ? gp : null; }
+function rumble(p, strong, weak, ms) { if (settings.rumble === 'off') return; const gp = padFor(p); const va = gp && gp.vibrationActuator; if (va && va.playEffect) va.playEffect('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) }).catch(() => {}); }
+{ const bD = damage; damage = function (t, amt, attacker, dx, dz, cause) {
+  const hp0 = t.hp; bD(t, amt, attacker, dx, dz, cause); const lost = hp0 - t.hp;
+  if (lost > 0 && localHuman(t)) rumble(t, 0.25 + lost / 40, 0.5, 90 + lost * 3);
+  if (lost > 0 && attacker && attacker !== t && localHuman(attacker)) rumble(attacker, 0, 0.25, 50);
+}; }
+const PAD_STYLES = {
+  xbox: { shoot: 'RT', reload: 'X', dash: 'B', bite: 'RB', bomb: 'LT', special: 'Y', emote: '↑', move: 'L-stick', aim: 'R-stick' },
+  ps: { shoot: 'R2', reload: '□', dash: '○', bite: 'R1', bomb: 'L2', special: '△', emote: '↑', move: 'L-stick', aim: 'R-stick' },
+  nin: { shoot: 'ZR', reload: 'Y', dash: 'A', bite: 'R', bomb: 'ZL', special: 'X', emote: '↑', move: 'L-stick', aim: 'R-stick' },
+};
+function padStyle(gp) { const id = (gp && gp.id || '').toLowerCase(); if (/054c|playstation|dualsense|dualshock|wireless controller/.test(id)) return 'ps'; if (/057e|nintendo|pro controller|joy-con/.test(id)) return 'nin'; return 'xbox'; }
+const padBar = document.createElement('div'); padBar.id = 'padPanels'; document.body.appendChild(padBar);
+function padPanels() {
+  const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(g => g && g.connected) : [];
+  const locals = players.filter((p, i) => i < cfg.players && localHuman(p) && netRole !== 'client');
+  const show = (state === 'playing' || state === 'countdown') && (pads.length > 0 || locals.length > 1);
+  padBar.style.display = show ? '' : 'none'; if (!show) return;
+  const html = locals.map(p => {
+    const gp = padFor(p), st = PAD_STYLES[padStyle(gp)], hp = Math.max(0, Math.round(p.hp)), w = WEAPONS[p.weapon];
+    const ammo = w ? `${w.icon} ${p.mag}/${w.mag}` : '';
+    const prompt = gp ? `<span class="pp">${st.shoot} fire · ${st.dash} dash · ${st.bite} bite · ${st.bomb} bomb · ${st.special} special · ${st.reload} reload · ${st.emote} emotes</span>` : '<span class="pp">⌨️ keyboard</span>';
+    return `<div class="pcard" style="--c:${ringHex(p)}"><b>${esc(tagName(p))}</b> ${gp ? '🎮' : ''}<div class="phb"><i style="width:${hp}%"></i></div><span>${hp} HP · ${ammo}</span>${prompt}</div>`;
+  }).join('');
+  if (padBar._h !== html) { padBar._h = html; padBar.innerHTML = html; }
+}
+
+// ================= UNLOCK SHOP: earn bones, buy wardrobe items =================
+lifetime.bones = lifetime.bones || 0; lifetime.bought = lifetime.bought || [];
+function priceOf(k, item) { const i = COS[k].indexOf(item); const base = { wins: 25, kills: 4, dailies: 30, matches: 8, xp: 0.2 }[item.need && item.need[0]] || 10; return Math.max(40, Math.min(600, Math.round(((item.need ? item.need[1] : 3) * base + i * 10) / 10) * 10)); }
+{ const bAX = awardXP; awardXP = function (kills, won) {
+  const r = bAX(kills, won); const gain = 15 + (kills | 0) * 4 + (won ? 30 : 0); lifetime.bones += gain; store('stats', lifetime);
+  const el = $('unlocks'); if (el) { const d = document.createElement('div'); d.className = 'xpGain'; d.textContent = `+${gain} 🦴 bones (you have ${lifetime.bones}) — spend them in the Wardrobe`; el.prepend(d); }
+  return r;
+}; }
+{ const bRW = renderWardrobe; renderWardrobe = function () {
+  bRW();
+  $('lifeStats').innerHTML = `Lifetime: ${lifetime.kills} kills • ${lifetime.wins} wins • ${lifetime.matches} matches &nbsp; <b class="boneBal">🦴 ${lifetime.bones} bones</b>`;
+  const rows = [...document.querySelectorAll('#wardrobeRows .row')];
+  COS_KEYS.forEach((k, ri) => {
+    const row = rows[ri]; if (!row) return; const btns = [...row.querySelectorAll('button')];
+    COS[k].forEach((item, j) => {
+      const b = btns[j]; if (!b || cosUnlocked(item)) return;
+      const price = priceOf(k, item), can = lifetime.bones >= price;
+      const buy = document.createElement('button'); buy.className = 'buyBtn'; buy.disabled = !can;
+      buy.textContent = `🦴 ${price}`; buy.title = can ? `Buy ${item.name}` : `You need ${price - lifetime.bones} more bones`;
+      buy.addEventListener('click', () => { if (lifetime.bones < price) return; lifetime.bones -= price; lifetime.bought.push(item.id); store('stats', lifetime); tone('triangle', 660, 1320, 0.2, 0.06); renderWardrobe(); });
+      b.after(buy);
+    });
+  });
+}; }
+
+// ================= ACCESSIBILITY =================
+settings.textSize = settings.textSize || '100'; settings.shakeAmt = settings.shakeAmt ?? '100'; settings.reduceFlash = settings.reduceFlash || 'off'; settings.subs = settings.subs || 'on'; settings.replays = settings.replays || 'on'; settings.rumble = settings.rumble || 'on';
+function applyA11y() {
+  document.documentElement.style.setProperty('--uiz', String((+settings.textSize || 100) / 100));
+  document.body.classList.toggle('calm', settings.reduceFlash === 'on');
+}
+{ const bSh = addShake; addShake = function (a) { return bSh(a * (+settings.shakeAmt / 100)); }; }
+{ const bHF = hurtFlash; hurtFlash = function (n) { return bHF(settings.reduceFlash === 'on' ? n * 0.2 : n); }; }
+{ const bHM = hitMarker; hitMarker = function (x, z, k) { return bHM(x, z, settings.reduceFlash === 'on' ? false : k); }; }
+const subBox = document.createElement('div'); subBox.id = 'subs'; document.body.appendChild(subBox);
+function subtitle(text) { if (settings.subs !== 'on' || !text) return; subBox.textContent = '🎙️ ' + text; subBox.classList.add('on'); clearTimeout(subBox._t); subBox._t = setTimeout(() => subBox.classList.remove('on'), 3200); }
+{ const bCS = casterSpeak; casterSpeak = function (text) { subtitle(text); return bCS(text); }; }
+{ const bAn = announce; announce = function (text, speak = true) { if (speak) subtitle(text); return bAn(text, speak); }; }
+(function a11ySettings() {
+  const grid = document.querySelector('#settings .sxGrid'); if (!grid) return;
+  const box = document.createElement('div'); box.className = 'sxItem wide';
+  const row = (id, label, opts) => `<div class="label">${label}</div><div class="row" id="${id}">${opts.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('')}</div>`;
+  box.innerHTML = `<div class="sxSplit">
+    <div>${row('setText', 'Text size', [['100', 'Normal'], ['125', 'Large'], ['150', 'Huge']])}${row('setShake', 'Screen shake', [['100', 'Full'], ['50', 'Half'], ['0', 'Off']])}</div>
+    <div>${row('setFlash', 'Reduce flashing', [['off', 'Off'], ['on', 'On']])}${row('setSubs', 'Announcer subtitles', [['on', 'On'], ['off', 'Off']])}</div>
+    <div>${row('setReplay', 'Replay clips', [['on', '🎬 On'], ['off', 'Off']])}${row('setRumble', 'Controller rumble', [['on', 'On'], ['off', 'Off']])}</div></div>`;
+  grid.insertBefore(box, grid.firstChild);
+  const bind = (id, key) => { const r = $(id); const mark = () => r.querySelectorAll('button').forEach(b => b.classList.toggle('sel', String(settings[key]) === b.dataset.v)); mark(); r.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; settings[key] = b.dataset.v; saveSettings(); applyA11y(); mark(); }); };
+  bind('setText', 'textSize'); bind('setShake', 'shakeAmt'); bind('setFlash', 'reduceFlash'); bind('setSubs', 'subs'); bind('setReplay', 'replays'); bind('setRumble', 'rumble');
+  const lab = document.createElement('div'); lab.className = 'label'; lab.style.gridColumn = '1/-1'; lab.textContent = '';
+})();
+applyA11y();
+{ const st = document.createElement('style'); st.textContent = `
+  #hud, #menu .panel, #settings .panel, #wardrobe .panel, #cards, #topbar, #announce, #killfeed, #padPanels, #subs { zoom: var(--uiz, 1); }
+  body.calm #hurt, body.calm #vig { opacity: 0.25 !important; } body.calm #hitMark.kill { filter: none; }
+  #subs { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); background: rgba(0,0,0,0.72); color: #fff; padding: 6px 14px; border-radius: 10px; font-size: 1rem; z-index: 25; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 80vw; text-align: center; }
+  #subs.on { opacity: 1; }
+  #emoWheel { position: fixed; left: 50%; top: 50%; width: 0; height: 0; z-index: 30; pointer-events: none; }
+  #emoWheel.hidden { display: none; }
+  #emoWheel .wc { position: absolute; transform: translate(-40px, -14px); width: 80px; text-align: center; font-weight: 800; color: #ffcc66; text-shadow: 0 2px 4px #000; }
+  #emoWheel .we { position: absolute; width: 110px; height: 34px; display: flex; align-items: center; justify-content: center; background: rgba(10,12,22,0.82); border: 2px solid rgba(255,255,255,0.15); border-radius: 999px; font-size: 0.78rem; white-space: nowrap; }
+  #emoWheel .we.on { background: #ff9a2e; color: #1d1004; border-color: #fff; transform-origin: center; }
+  #replayToast { position: fixed; right: 16px; bottom: 16px; z-index: 31; background: rgba(10,12,22,0.9); border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 8px 12px; display: flex; gap: 8px; align-items: center; transform: translateY(140%); transition: transform .25s; }
+  #replayToast.on { transform: none; } #replayToast button { border-radius: 999px; padding: 4px 10px; }
+  #padPanels { position: fixed; left: 8px; right: 8px; bottom: 8px; display: flex; justify-content: space-between; gap: 8px; z-index: 12; pointer-events: none; }
+  #padPanels .pcard { flex: 0 1 300px; background: rgba(10,12,22,0.7); border-left: 4px solid var(--c); border-radius: 10px; padding: 5px 9px; font-size: 0.75rem; }
+  #padPanels .pcard b { color: var(--c); font-size: 0.9rem; } #padPanels .phb { height: 7px; background: rgba(255,255,255,0.12); border-radius: 4px; margin: 3px 0; overflow: hidden; } #padPanels .phb i { display: block; height: 100%; background: var(--c); }
+  #padPanels .pp { display: block; opacity: 0.75; font-size: 0.66rem; margin-top: 2px; }
+  .buyBtn { background: #3e2a12 !important; border-color: #ffcc66 !important; color: #ffcc66 !important; font-weight: 800; }
+  .buyBtn:disabled { opacity: 0.4; } .boneBal { color: #ffcc66; }
+  #settings .sxSplit { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 16px; }
+`; document.head.appendChild(st); }
+
+// ================= SPEED PASS: merge static outer scenery into one draw per material =================
+function mergeStatic(group) {
+  if (!group || group.userData.merged) return; group.userData.merged = true;
+  group.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(group.matrixWorld).invert(), buckets = new Map(), kill = [];
+  group.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || o.userData.keep) return;
+    const g = o.geometry; if (!g || !g.attributes.position) return;
+    const key = o.material.uuid + '|' + Object.keys(g.attributes).sort().join(',') + '|' + (g.index ? 'i' : 'n') + '|' + o.castShadow;
+    (buckets.get(key) || buckets.set(key, []).get(key)).push(o);
+  });
+  let before = 0, after = 0;
+  for (const list of buckets.values()) {
+    before += list.length; if (list.length < 3) { after += list.length; continue; }
+    const geos = list.map(o => { const g = o.geometry.clone(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)); for (const k of Object.keys(g.morphAttributes || {})) delete g.morphAttributes[k]; return g; });
+    let merged = null; try { merged = mergeGeometries(geos, false); } catch (e) { merged = null; }
+    geos.forEach(g => g.dispose());
+    if (!merged) { after += list.length; continue; }
+    const m = new THREE.Mesh(merged, list[0].material); m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow; group.add(m); after++;
+    kill.push(...list);
+  }
+  kill.forEach(o => o.parent && o.parent.remove(o));
+  window.__mergeStats = [before, after];
+}
+{ const bFO = fillOuter; fillOuter = function (key) { bFO(key); try { mergeStatic(fillGroup); } catch (e) { console.warn('merge', e); } }; }
+
+// ================= one frame hook for all of it =================
+{ const baseX5 = extrasFrame; extrasFrame = function (dt, t) { baseX5(dt, t);
+  for (const f of [() => { if (bevAuth()) bevUpdate(dt); }, () => bevRender(t), () => trails(dt), () => emoteAnims(dt, t), padWheelTick, replayTick, padPanels]) { try { f(); } catch (e) { window.__b3Err = String(e && e.stack || e); } }
+}; }
+window.__b3 = { get rp() { return { ok: replay.ok, recs: replay.recs.length, mime: replay.ok ? recMime() : '', setting: settings.replays }; }, get bev() { return bev; }, set bevT(v) { if (bev) { bev.ph = 0; bev.t = v; } }, saveReplay, get clips() { return replay.clips.length; }, get merge() { return window.__mergeStats; } };
 
 wireExtras();
 // Keep the host's game running if its tab is in the background

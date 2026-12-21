@@ -6558,6 +6558,7 @@ function applyWeather(w) {
   if (wxFx) { scene.remove(wxFx.obj); wxFx.obj.geometry.dispose(); wxFx = null; }
   $('wxTag').textContent = w ? { rain: '🌧️ Rain: slippery floor', fog: '🌫️ Fog', sandstorm: '🏜️ Sandstorm: watch for gusts', blizzard: '❄️ Blizzard' }[w] : '';
   $('wxTag').classList.toggle('hidden', !w);
+  if (window.__skyDome) window.__skyDome.visible = !w;
   if (!w) return;
   const th = THEMES[themeKey];
   if (w === 'rain') { sun.intensity = th.sunI * 0.45; hemi.intensity = th.hemiI * 0.75; scene.background = new THREE.Color(0x5f6b78); scene.fog.color.set(0x5f6b78); scene.fog.near = 35; scene.fog.far = 95; }
@@ -8341,7 +8342,7 @@ const BREEDS={
 };
 const QUAL={
   hi:  {label:'Hi',  ico:d=>d===0?2:d+2,seg:14,hseg:6,cone:12,tube:24,shellMul:1},
-  game:{label:'Game',ico:d=>d===0?1:Math.min(d,2)-(d===2?0:0),seg:8,hseg:2,cone:6,tube:10,shellMul:.25}
+  game:{label:'Game',ico:d=>d===0?2:3,seg:16,hseg:3,cone:12,tube:16,shellMul:.25}
 };
 const FUR={
   short: {shells:6, len:.014,dens:190,droop:0, curl:0},
@@ -8609,8 +8610,10 @@ function bdParts(name) {
 function bdBuildDog(cfg, collarColor) {
   const name = cfg.name, D = bdParts(name), { out, H, piv, S } = D;
   const g = new THREE.Group();
-  const skinM = BAD.baseMat.clone(); skinM.onBeforeCompile = BAD.baseMat.onBeforeCompile; skinM.customProgramCacheKey = () => 'bdskin';
-  const shellMs = Array.from({ length: D.shells }, (_, i) => i + 1);
+  // soft fur: a velvet sheen catches the light along the edges, with no speckled layers
+  const skinM = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.82, sheen: 1, sheenRoughness: 0.55, sheenColor: new THREE.Color(0.6, 0.6, 0.6) });
+  skinM.onBeforeCompile = BAD.baseMat.onBeforeCompile; skinM.customProgramCacheKey = () => 'bdskinP';
+  const shellMs = [];
   const addPart = (parent, k) => {
     const P = out[k]; if (!P) return null;
     const m = new THREE.Mesh(P.geo, skinM); m.castShadow = true; m.receiveShadow = true; parent.add(m);
@@ -8640,6 +8643,64 @@ function bdBuildDog(cfg, collarColor) {
   return { group: g, parts, mats: [skinM, skinM], ring, ptr, hipY, armLen, baseScale: base, blinkT: 99999, breed: name, meshDog: true,
     headY: hp[1] - hipY, hatY: headTop, hatS: D.B.poodle ? 0.44 * S / 0.5 : 0.56 * hw * S * 0.877 / 0.5, eyeY, eyeZ, faceS: 1.03 * hw, holdZ: 0.55 };
 }
+
+// ---------- skies: a gradient dome per arena with sun glow, drifting clouds, and stars at night ----------
+const SKIES = {
+  park:    { top: 0x3d8ee6, hor: 0xc4e7ff, bot: 0x7fb07a, clouds: 0.55, sun: [20, 38, 14] },
+  yard:    { top: 0x3f92e6, hor: 0xc8ebff, bot: 0x86b56f, clouds: 0.35, sun: [22, 34, 10] },
+  snow:    { top: 0x8eb2d4, hor: 0xf0f5fa, bot: 0xdde7f0, clouds: 0.85, sun: [16, 30, 20], cloudCol: 0xf4f7fb },
+  beach:   { top: 0x1a8fe8, hor: 0xb4f2ff, bot: 0x9fd8e8, clouds: 0.3, sun: [24, 40, 8] },
+  night:   { top: 0x03060f, hor: 0x1b2540, bot: 0x0a0d16, clouds: 0.15, stars: 1, moon: 1, sun: [-18, 30, -22], cloudCol: 0x2a3350 },
+  vet:     { top: 0x4f9ae2, hor: 0xcfeaf2, bot: 0xa9c9cc, clouds: 0.22, sun: [20, 38, 14] },
+  kitchen: { top: 0x5aa4e8, hor: 0xffe6c0, bot: 0xd9c9a8, clouds: 0.22, sun: [18, 34, 18] },
+  show:    { top: 0x0d0818, hor: 0x3a2a58, bot: 0x140e22, clouds: 0, stars: 0.6, sun: [12, 40, 16] },
+  rooftop: { top: 0x2d356e, hor: 0xffa060, bot: 0x5a3a48, clouds: 0.5, sun: [-26, 14, -32], glow: 3.0, cloudCol: 0xffb0a0 },
+};
+const skyDome = (() => {
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, bot: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color(1, 0.95, 0.8) },
+      glow: { value: 1 }, clouds: { value: 0.5 }, cloudCol: { value: new THREE.Color(1, 1, 1) }, stars: { value: 0 }, moon: { value: 0 }, time: { value: 0 } },
+    vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }',
+    fragmentShader: `uniform vec3 top,hor,bot,sunCol,cloudCol,sunDir; uniform float glow,clouds,stars,moon,time; varying vec3 vDir;
+      float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+      float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
+      float fbm(vec2 p){ float a=0.5, s=0.0; for(int i=0;i<5;i++){ s+=a*n2(p); p*=2.03; a*=0.5; } return s; }
+      void main(){ vec3 d=normalize(vDir); float h=d.y;
+        vec3 c = h>0.0 ? mix(hor, top, pow(clamp(h,0.0,1.0),0.55)) : mix(hor, bot, clamp(-h*4.0,0.0,1.0));
+        float sd = max(dot(d, normalize(sunDir)), 0.0);
+        c += sunCol * (pow(sd, 900.0) * (moon > 0.5 ? 1.2 : 3.0) + pow(sd, 10.0) * 0.22 * glow + pow(sd, 3.0) * 0.06 * glow);
+        if (stars > 0.0 && h > 0.0) { vec2 g = floor(d.xz / (h + 0.25) * 260.0); float s = step(0.9975, h2(g)); c += vec3(s) * stars * smoothstep(0.0, 0.25, h) * (0.6 + 0.4 * sin(time * 2.0 + h2(g) * 40.0)); }
+        if (clouds > 0.0 && h > 0.0) { vec2 uv = d.xz / (h + 0.18) * 1.6 + vec2(time * 0.01, time * 0.004);
+          float m = smoothstep(0.52 - clouds * 0.22, 0.78, fbm(uv)); float lit = 0.75 + 0.25 * fbm(uv * 1.7 + 3.0);
+          c = mix(c, cloudCol * lit + sunCol * pow(sd, 6.0) * 0.25, m * smoothstep(0.0, 0.18, h) * 0.92); }
+        gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const m = new THREE.Mesh(new THREE.SphereGeometry(250, 48, 24), mat); m.frustumCulled = false; m.renderOrder = -10; scene.add(m);
+  window.__skyDome = m;
+  const loop = t => { mat.uniforms.time.value = t / 1000; m.position.copy(camera.position); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+  return m;
+})();
+// a cool fill light from the opposite side so shaded sides of dogs and props aren't flat
+const fillLight = new THREE.DirectionalLight(0xbfd4ff, 0.55); fillLight.position.set(-18, 14, -10); scene.add(fillLight);
+function applySky(key) {
+  const th = THEMES[key] || {}, S = SKIES[key] || { top: new THREE.Color(th.sky || 0x9fd3ff).multiplyScalar(0.6).getHex(), hor: th.sky || 0x9fd3ff, bot: th.sky || 0x9fd3ff, clouds: 0.4, sun: [20, 38, 14] };
+  const u = skyDome.material.uniforms;
+  u.top.value.set(S.top); u.hor.value.set(S.hor); u.bot.value.set(S.bot); u.clouds.value = S.clouds; u.stars.value = S.stars || 0; u.moon.value = S.moon || 0; u.glow.value = S.glow || 1;
+  u.cloudCol.value.set(S.cloudCol || 0xffffff); u.sunCol.value.set(th.sun || 0xfff2d6);
+  sun.position.set(...S.sun); u.sunDir.value.set(...S.sun).normalize();
+  skyDome.visible = true; scene.background = null;
+  scene.fog.color.set(S.hor);                                  // fog fades into the horizon colour, so the ground meets the sky
+  fillLight.color.set(S.stars ? 0x7f8fd0 : 0xbfd4ff); fillLight.intensity = S.stars ? 0.3 : 0.55;
+}
+{
+  const baseBuild = buildArena;
+  buildArena = function (key, layout) { const r = baseBuild(key, layout); applySky(key); return r; };
+}
+if (themeKey) applySky(themeKey);
 
 wireExtras();
 // Keep the host's game running if its tab is in the background

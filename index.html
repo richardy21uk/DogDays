@@ -1838,7 +1838,15 @@ let state = 'menu';            // menu | countdown | playing | roundEnd | matchE
 let paused = false;
 let mode = 'lds', difficulty = load('diff', 'normal'), gore = load('gore', 'full');
 let WIN_ROUNDS = 3, DM_TIME = 120 * 60;
-let ZONE_MAX = 34, ZONE_MIN = 8;
+let ZONE_MAX = 32, ZONE_MIN = 6;
+// battle-royale style: hold, shrink, hold, shrink... (seconds from round start)
+function zoneAt(rt) {
+  const off = mode === 'dm' ? 20 : 0, H = HALF;
+  const K = [[0, ZONE_MAX], [20, ZONE_MAX], [35, H * 0.82], [50, H * 0.82], [65, H * 0.5], [80, H * 0.5], [95, ZONE_MIN]].map(([t, r]) => [t + off, r]);
+  const sec = rt / 60;
+  for (let i = 1; i < K.length; i++) if (sec < K[i][0]) { const [t0, r0] = K[i - 1], [t1, r1] = K[i]; const shrinking = r1 < r0; return { r: shrinking ? lerp(r0, r1, (sec - t0) / (t1 - t0)) : r0, shrinking, next: shrinking ? 0 : Math.ceil(t1 - sec), last: false }; }
+  return { r: ZONE_MIN, shrinking: false, next: 0, last: true };
+}
 let zoneR = ZONE_MAX;
 let bullets = [], bombs = [], pickups = [], particles = [], decals = [], gibs = [], flashes = [], confetti = [];
 let roundNum = 0, teamScore = [0, 0], roundTime = 0, stateTimer = 0, shiftTimer = 0, pickupTimer = 0, shake = 0, centerT = 0;
@@ -2931,7 +2939,7 @@ function renderHUD() {
   else if (mode === 'potato') info = `🥔 Hot Potato • Round ${roundNum} • first to ${WIN_ROUNDS} • ${tn}`;
   else if (mode === 'waves') info = `🐱 Wave ${waveInfo.wave} • ${waveInfo.left} cats left • ${tn}`;
   else info = `Round ${roundNum} • first to ${WIN_ROUNDS} wins • ${tn}`;
-  if (state === 'playing' && MODES[mode].zone && zoneR < ZONE_MAX - 0.5) sub = zoneR > ZONE_MIN + 0.1 ? '🚐 The Dog Catcher is closing in. Stay inside the ring!' : '🚐 The Dog Catcher has you surrounded!';
+  if (state === 'playing' && MODES[mode].zone) { const z = zoneAt(roundTime); sub = z.last ? '🚐 The Dog Catcher has you surrounded!' : z.shrinking ? '🚐 The ring is shrinking! Stay inside it!' : `🚐 Ring shrinks in ${z.next}s`; }
   if (state === 'playing' && mode === 'potato' && potatoInfo.holder >= 0 && players[potatoInfo.holder]) sub = `🥔 ${dogLabel(players[potatoInfo.holder])} has the potato: ${Math.max(0, Math.ceil(potatoInfo.fuse / 60))}s!`;
   if ($('roundInfo').innerHTML !== info) $('roundInfo').innerHTML = info;
   if ($('subInfo').textContent !== sub) $('subInfo').textContent = sub;
@@ -3010,8 +3018,8 @@ function update(dt, t) {
     pickupTimer += dt;
     if (pickupTimer >= 360) { pickupTimer = 0; spawnPickup(); }
     if (md.zone) {
-      const zStart = (mode === 'dm' ? 60 : 45) * 60, zDur = 50 * 60, prev = zoneR;
-      zoneR = roundTime < zStart ? ZONE_MAX : lerp(ZONE_MAX, ZONE_MIN, Math.min(1, (roundTime - zStart) / zDur));
+      const prev = zoneR;
+      zoneR = zoneAt(roundTime).r;
       if (prev === ZONE_MAX && zoneR < ZONE_MAX) { fx('zone'); killFeed('🚐 <b>The Dog Catcher is coming!</b>'); if (netRole === 'host') netEvents.push(['f']); }
     } else zoneR = ZONE_MAX;
     if (md.timed && roundTime >= DM_TIME) { endMatch(); return; }
@@ -3033,7 +3041,7 @@ function update(dt, t) {
 }
 function updateZoneVisual(t) {
   if (zoneMesh) {
-    const vis = zoneR < ZONE_MAX - 0.5 && state !== 'matchEnd' && state !== 'menu';
+    const vis = MODES[mode] && MODES[mode].zone && (state === 'playing' || state === 'roundEnd') && zoneR < HALF * 1.45;
     zoneMesh.visible = zoneRing.visible = vis;
     zoneMesh.scale.set(zoneR, 1, zoneR); zoneRing.scale.set(zoneR, zoneR, 1);
     zoneMesh.material.opacity = 0.12 + Math.sin(t * 0.005) * 0.05;
@@ -4501,7 +4509,7 @@ DOGS.forEach(d => { d.spawn0 = d.spawn.slice(); });
 function setArenaSize(size) {
   size = clamp(Math.round(size) || 44, 44, 60);
   ARENA = size; HALF = size / 2; AS = HALF / 22;
-  ZONE_MAX = Math.round(34 * AS);
+  ZONE_MAX = Math.ceil(HALF * 1.42); ZONE_MIN = Math.round(6 * AS);
   DOGS.forEach(d => { d.spawn = [Math.round(d.spawn0[0] * AS * 10) / 10, Math.round(d.spawn0[1] * AS * 10) / 10]; });
   lampLights.forEach((l, i) => { const [x, z] = [[-21, 0], [21, 0], [0, -21], [0, 21]][i]; l.position.set(x * 0.92 * AS, 4.2, z * 0.92 * AS); l.distance = 30 * AS; });
   CAM_BASE.set(0, 42 * (0.35 + 0.65 * AS), 23 * (0.35 + 0.65 * AS));

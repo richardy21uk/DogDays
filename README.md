@@ -11,6 +11,11 @@ A top-down 3D arena shooter where four cartoon dogs battle with dog-themed weapo
 
 Online play uses direct browser-to-browser connections through PeerJS. Some strict networks may block them.
 
+### Parties and leaderboards
+- You stay in the party between matches and through a refresh or a dropped connection. If the host leaves, the next friend takes over.
+- Everyone needs the same version of the game. If a friend can't join, ask them to refresh.
+- The friends leaderboard fills in by itself as you play. To switch on the worldwide one, see `LEADERBOARD.md`.
+
 ## Controls
 - **Move:** WASD  - **Aim:** mouse  - **Shoot:** left click
 - **Bite:** right click / E  - **Dash:** Shift  - **Reload:** R

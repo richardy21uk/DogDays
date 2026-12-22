@@ -1,0 +1,20 @@
+{
+  "rules": {
+    "lb": {
+      ".read": "query.limitToLast != null && query.limitToLast <= 100",
+      ".indexOn": ["w", "k", "x"],
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['n','b','x','w','k','m','t']) && newData.child('t').val() === now && newData.child('w').val() <= newData.child('m').val() && newData.child('k').val() <= newData.child('m').val() * 200 && newData.child('x').val() <= newData.child('m').val() * 150 + newData.child('k').val() * 12 + 5000 && (!data.exists() || newData.child('m').val() - data.child('m').val() <= (now - data.child('t').val()) / 20000 + 3)",
+        "n": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 14" },
+        "b": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 32" },
+        "x": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "w": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "k": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "m": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "t": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

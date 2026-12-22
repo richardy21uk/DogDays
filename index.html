@@ -354,8 +354,8 @@
       <div class="row"><input class="txt" id="linkBox" readonly><button id="copyBtn">📋 Copy</button></div>
       <div class="row"><input class="txt" id="watchBox" readonly placeholder="Spectator link"><button id="watchCopy">👀 Copy watch link</button></div>
       <div class="tag" id="lobbyList">Waiting for players… bots fill the empty slots.</div>
-      <div class="tag small">Anyone with the link can join, with no account needed. Keep this tab open and visible while hosting.</div>
-      <button id="stopHostBtn">Stop hosting</button>
+      <div class="tag small">Anyone with the link can join, with no account needed. You all stay together between matches. If you leave, the next friend takes over as host.</div>
+      <button id="stopHostBtn">Leave party</button>
     </div>
     <div class="tag small" id="netMsg"></div>
     <div class="controls">
@@ -510,9 +510,6 @@ function canvasTex(key, w, h, draw, repeat) {
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
   texCache.set(key, t);
   return t;
-}
-function speckle(ctx, w, h, n, colors, sw = 2, sh = 5) {
-  for (let i = 0; i < n; i++) { ctx.fillStyle = pick(colors); ctx.fillRect(Math.random() * w, Math.random() * h, sw, sh); }
 }
 
 // =====================================================================
@@ -921,7 +918,7 @@ const DOGS = [
   { name: 'Bulldog', nick: 'Chonk', hex: '#c9a27e', patch: '#7d5a3c', color: 0xc9a27e, belly: 0xf3e6d6, ears: 'button', leg: 0.55, tail: 0.15, scale: 1.02, spawn: [-17, 0] },
   { name: 'Poodle', nick: 'Pouf', hex: '#f2a7c3', patch: '#c46f93', color: 0xf2a7c3, belly: 0xfde3ee, ears: 'long', leg: 0.9, tail: 0.35, scale: 1.0, spawn: [17, 0] },
 ];
-const TEAM_COLORS = [0x3498db, 0xe74c3c], TEAM_NAMES = ['Blue', 'Red'], TEAM_HEX = ['#5dade2', '#ec7063'];
+const TEAM_COLORS = [0x3498db, 0xe74c3c], TEAM_NAMES = ['Blue', 'Red'];
 
 const WEAPONS = {
   blaster: { name: 'Bark Blaster', icon: '📢', rate: 24, reload: 62, mag: 8, reserve: Infinity, speed: 0.64, dmg: 15, spread: 0.03, count: 1, life: 70, color: 0x4cc3ff },
@@ -1059,17 +1056,10 @@ const FX_SCALE = () => (settings.quality === 'low' || window.__autoLow) ? 0.5 : 
 // =====================================================================
 function mkRng(seed) { let s = seed % 2147483647 || 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 function noiseField(size, cell, r) {
-  const n = Math.max(1, Math.round(size / cell)), g = new Float32Array(n * n);
+  const n = Math.max(1, Math.round(size / cell)), g = new Float32Array(n * n), sc = n / size, out = new Float32Array(size * size), X0 = new Uint16Array(size), X1 = new Uint16Array(size), TX = new Float32Array(size);
   for (let i = 0; i < g.length; i++) g[i] = r();
-  const out = new Float32Array(size * size), sc = n / size;
-  for (let y = 0; y < size; y++) {
-    const fy = y * sc, y0 = Math.floor(fy) % n, y1 = (y0 + 1) % n; let ty = fy - Math.floor(fy); ty = ty * ty * (3 - 2 * ty);
-    for (let x = 0; x < size; x++) {
-      const fx = x * sc, x0 = Math.floor(fx) % n, x1 = (x0 + 1) % n; let tx = fx - Math.floor(fx); tx = tx * tx * (3 - 2 * tx);
-      const a = g[y0 * n + x0], b = g[y0 * n + x1], c = g[y1 * n + x0], d = g[y1 * n + x1];
-      out[y * size + x] = (a + (b - a) * tx) + ((c + (d - c) * tx) - (a + (b - a) * tx)) * ty;
-    }
-  }
+  for (let x = 0; x < size; x++) { const f = x * sc, k = Math.floor(f), t = f - k; X0[x] = k % n; X1[x] = (X0[x] + 1) % n; TX[x] = t * t * (3 - 2 * t); }
+  for (let y = 0, o = 0; y < size; y++) { const a = X0[y] * n, b = X1[y] * n, ty = TX[y]; for (let x = 0; x < size; x++, o++) { const p = X0[x], q = X1[x], tx = TX[x], u = g[a + p] + (g[a + q] - g[a + p]) * tx; out[o] = u + (g[b + p] + (g[b + q] - g[b + p]) * tx - u) * ty; } }
   return out;
 }
 function fbm(size, r, cells = [128, 64, 32, 16, 8], w = [0.45, 0.25, 0.15, 0.1, 0.05]) {
@@ -1080,37 +1070,41 @@ function fbm(size, r, cells = [128, 64, 32, 16, 8], w = [0.45, 0.25, 0.15, 0.1, 
 function hexRGB(h) { const v = parseInt(h.replace('#', ''), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; }
 const mixC = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 // painter(px(x,y)->[r,g,b,height]) fills a canvas; returns { map, normalMap }
+let texStream = false;                      // while an arena is being built, textures are queued and painted in slices (see LOADING)
+const texQ = [];
 function texSet(key, size, painter, repeat, strength = 2, post) {
   if (texCache.has(key)) return texCache.get(key);
   noteTexMul(); const TM = size <= 256 && settings.quality !== 'low' ? 3 : texMul(); size = Math.min(2048, size * TM); strength *= TM;
-  let seed = key.length * 9301 + 49297;
-  const c = document.createElement('canvas'); c.width = c.height = size;
-  const ctx = c.getContext('2d'), img = ctx.createImageData(size, size), h = new Float32Array(size * size);
-  const px = painter(size);
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const v = px(x, y), i = y * size + x;
-    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-    const grain = 0.965 + (seed / 0x7fffffff) * 0.07, relief = 0.9 + 0.2 * Math.max(0, Math.min(1, v[3]));
-    const k = grain * relief;
-    img.data[i * 4] = Math.min(255, v[0] * k); img.data[i * 4 + 1] = Math.min(255, v[1] * k); img.data[i * 4 + 2] = Math.min(255, v[2] * k); img.data[i * 4 + 3] = 255; h[i] = v[3] + (grain - 1) * 0.6;
-  }
-  ctx.putImageData(img, 0, 0);
-  if (post) post(ctx, size, h);
-  const nc = document.createElement('canvas'); nc.width = nc.height = size;
-  const nctx = nc.getContext('2d'), nimg = nctx.createImageData(size, size);
-  const H = (x, y) => h[((y + size) % size) * size + ((x + size) % size)];
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const dx = (H(x + 1, y) - H(x - 1, y)) * strength, dy = (H(x, y + 1) - H(x, y - 1)) * strength;
-    const l = Math.hypot(dx, dy, 1), i = (y * size + x) * 4;
-    nimg.data[i] = (-dx / l * 0.5 + 0.5) * 255; nimg.data[i + 1] = (dy / l * 0.5 + 0.5) * 255; nimg.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; nimg.data[i + 3] = 255;
-  }
-  nctx.putImageData(nimg, 0, 0);
-  const map = new THREE.CanvasTexture(c), normalMap = new THREE.CanvasTexture(nc);
+  const mkC = () => { const c = document.createElement('canvas'); c.width = c.height = size; return c; }, c = mkC(), nc = mkC(), map = new THREE.CanvasTexture(c), normalMap = new THREE.CanvasTexture(nc);
   map.colorSpace = THREE.SRGBColorSpace;
   for (const t of [map, normalMap]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (repeat) t.repeat.set(repeat[0], repeat[1]); }
-  const set = { map, normalMap };
-  texCache.set(key, set);
+  const set = { map, normalMap }, job = paintTex(set, c, nc, key, size, painter, strength, post);
+  texCache.set(key, set); if (texStream) texQ.push(job); else while (!job.next().done);
   return set;
+}
+function* paintTex(set, c, nc, key, size, painter, strength, post) {
+  let seed = key.length * 9301 + 49297; const px = painter(size); yield;
+  const ctx = c.getContext('2d'), img = ctx.createImageData(size, size), D = img.data, h = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const v = px(x, y), i = y * size + x; seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      const grain = 0.965 + (seed / 0x7fffffff) * 0.07, k = grain * (0.9 + 0.2 * Math.max(0, Math.min(1, v[3])));
+      D[i * 4] = Math.min(255, v[0] * k); D[i * 4 + 1] = Math.min(255, v[1] * k); D[i * 4 + 2] = Math.min(255, v[2] * k); D[i * 4 + 3] = 255; h[i] = v[3] + (grain - 1) * 0.6;
+    }
+    if ((y & 31) === 31) yield;
+  }
+  ctx.putImageData(img, 0, 0); if (post) post(ctx, size, h); yield;
+  // the bumps: slope of the height in each direction
+  const nctx = nc.getContext('2d'), nimg = nctx.createImageData(size, size), N = nimg.data, m = size - 1;
+  for (let y = 0; y < size; y++) {
+    const r0 = y * size, up = (y ? y - 1 : m) * size, dn = (y < m ? y + 1 : 0) * size;
+    for (let x = 0; x < size; x++) {
+      const dx = (h[r0 + (x < m ? x + 1 : 0)] - h[r0 + (x ? x - 1 : m)]) * strength, dy = (h[dn + x] - h[up + x]) * strength, l = 1 / Math.sqrt(dx * dx + dy * dy + 1), i = (r0 + x) * 4;
+      N[i] = (-dx * l * 0.5 + 0.5) * 255; N[i + 1] = (dy * l * 0.5 + 0.5) * 255; N[i + 2] = (l * 0.5 + 0.5) * 255; N[i + 3] = 255;
+    }
+    if ((y & 63) === 63) yield;
+  }
+  nctx.putImageData(nimg, 0, 0); set.map.needsUpdate = set.normalMap.needsUpdate = true;
 }
 const texMatCache = new Map();
 function texMat(key, set, opts = {}) {
@@ -1279,21 +1273,7 @@ function buildDuck(s = 1) {
   for (const sx of [-1, 1]) { mk(sphG(0.04 * s, 8), DARK(), sx * 0.09 * s, 0.31 * s, 0.33 * s, g, false); mk(sphG(0.09 * s, 10), y, sx * 0.24 * s, 0.03 * s, -0.02 * s, g).scale.set(0.5, 0.8, 1.3); }
   return g;
 }
-function buildBomb(s = 1) {
-  const g = new THREE.Group(), red = texMat('bombRed', rubberTex(), { m: { color: 0xe0303a, roughness: 0.55 }, ns: 0.4 });
-  const core = mk(cachedGeo('bombcore' + s, () => new THREE.IcosahedronGeometry(0.26 * s, 1)), red, 0, 0, 0, g);
-  const pos = cachedGeo('ico10', () => new THREE.IcosahedronGeometry(1, 0)).attributes.position, seen = new Set();
-  for (let i = 0; i < pos.count; i++) {
-    const v = new THREE.Vector3().fromBufferAttribute(pos, i), k = v.toArray().map(n => n.toFixed(2)).join();
-    if (seen.has(k)) continue; seen.add(k);
-    const c = mk(coneG(0.07 * s, 0.16 * s, 8), stdM(0xffd23f, { roughness: 0.5 }), v.x * 0.27 * s, v.y * 0.27 * s, v.z * 0.27 * s, g);
-    c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize());
-  }
-  mk(cylG(0.035 * s, 0.035 * s, 0.18 * s, 8), stdM(0x6d4c41), 0, 0.33 * s, 0, g);
-  const spark = new THREE.Mesh(sphG(0.07 * s, 8), basicM(0xffd27a, { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  spark.position.y = 0.44 * s; g.add(spark); g.userData.spark = spark;
-  return g;
-}
+var buildBomb;      // set up further down
 // Weapon models live in the dog's "holder" space: +z forward. grips = where each paw goes.
 const DEFAULT_GRIPS = { r: [0.08, -0.16, -0.02], l: [-0.1, -0.06, 0.3] };
 
@@ -1453,11 +1433,7 @@ function ikArm(arm, tx, ty, tz) {
   arm.quaternion.setFromRotationMatrix(_ikM.makeBasis(_ikX, _ikY, _ikZ));
   if (el) el.rotation.set(2 * al, 0, 0);
 }
-function poseArms(m, maxStretch) {
-  const h = m.parts.holder, w = h.children[0], gr = (w && w.userData.grips) || DEFAULT_GRIPS;
-  aimArm(m.parts.arms[1], h.position.x + gr.r[0], h.position.y + gr.r[1], h.position.z + gr.r[2], m.armLen, maxStretch);
-  aimArm(m.parts.arms[0], h.position.x + gr.l[0], h.position.y + gr.l[1], h.position.z + gr.l[2], m.armLen, maxStretch);
-}
+var poseArms;      // set up further down
 
 const projGeo = { wave: torG(0.32, 0.07, 22), wave2: torG(0.2, 0.04, 18), kibble: new THREE.DodecahedronGeometry(0.13), tennis: sphG(0.24, 18), trail: sphG(0.12, 8), flash: sphG(0.45, 12) };
 const additive = c => basicM(c, { transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -1975,13 +1951,7 @@ const DECOR = {
 };
 
 let arenaGroup = null, theme = null, themeKey = null, obstacles = [], zoneMesh = null, zoneRing = null;
-function addLamp(x, z) {
-  const g = new THREE.Group();
-  mk(cylG(0.12, 0.16, 4.2, 10), M.metal('lamp', '#37474f'), 0, 2.1, 0, g);
-  mk(boxG(0.7, 0.12, 0.12), M.metal('lamp', '#37474f'), 0.3, 4.15, 0, g);
-  mk(sphG(0.3, 14), basicM(0xffe7a8), 0.6, 4.0, 0, g, false);
-  g.position.set(x, 0, z); g.rotation.y = Math.atan2(-z, x) + Math.PI; arenaGroup.add(g);
-}
+var addLamp;      // set up further down
 function buildArena(key, layout = null) {
   if (arenaGroup) scene.remove(arenaGroup);
   clearDecals();
@@ -2060,7 +2030,6 @@ function addObstacle(type, x, z, rot) {
 let state = 'menu';            // menu | countdown | playing | roundEnd | matchEnd
 let paused = false;
 let mode = 'lds', difficulty = load('diff', 'normal'); if (!['sleepy', 'easy', 'normal', 'hard'].includes(difficulty)) difficulty = 'normal'; let gore = load('gore', 'full');
-let _unusedDiff = 0;
 let WIN_ROUNDS = 3, DM_TIME = 120 * 60;
 let p_zoneWasShrinking = false, p_zoneTick = -1;
 let ZONE_MAX = 32, ZONE_MIN = 6, zoneCX = 0, zoneCZ = 0, zoneDrift = [0, 0];
@@ -2079,7 +2048,7 @@ let bullets = [], bombs = [], pickups = [], particles = [], decals = [], gibs = 
 let roundNum = 0, teamScore = [0, 0], roundTime = 0, stateTimer = 0, shiftTimer = 0, pickupTimer = 0, shake = 0, centerT = 0;
 let podium = null, lastTheme = null, menuAngle = 0;
 const isBotSlot = [false, true, true, true, true, true, true, true];
-let netRole = 'local', netEvents = [], arenaId = 0, currentLayout = [], bulletIdC = 1, pickupIdC = 1, mySlot = -1, lastSnapAt = 0;
+let netRole = 'local', netEvents = [], arenaId = 1 + Math.floor(Math.random() * 1e6), currentLayout = [], bulletIdC = 1, pickupIdC = 1, mySlot = -1, lastSnapAt = 0;
 const killDirs = {};
 
 class Player {
@@ -2452,14 +2421,7 @@ function kill(t, attacker, cause, dx = 0, dz = 0) {
   if (MODES[mode].respawn) { if (mode === 'dm') { if (attacker && attacker !== t) attacker.frags++; else t.frags--; } t.respawnT = 130; }
   else checkRoundEnd();
 }
-function killMsg(t, a, cause) {
-  const name = q => `<b style="color:${ringHex(q)}">${q.name}${q.netName ? ' (' + esc(q.netName) + ')' : ''}</b>`;
-  const envIcon = { zone: '🚐', cat: '🐱', mower: '🚜', wave: '🌊', crane: '🏗️', potato: '🥔', nut: '🐿️' };
-  if (!a) return `${name(t)} ${own(VERBS, cause) ? VERBS[cause] : VERBS.zone} ${envIcon[cause] || '🚐'}`;
-  if (a === t) return `${name(t)} blew themselves up 💣`;
-  const icon = cause === 'bite' ? '🦷' : ['bomb', 'cluster'].includes(cause) ? '💣' : cause === 'stink' ? '🦨' : cause === 'strike' ? '🐿️' : cause === 'mailman' ? '📮' : own(WEAPONS, cause) ? weaponTag(cause) : '';
-  return `${name(a)} ${own(VERBS, cause) ? VERBS[cause] : 'got'} ${name(t)} ${icon}`;
-}
+var killMsg;      // set up further down
 const localHuman = p => p && !p.isBot && !p.remotePeer;
 function killFeed(html) {
   const el = document.createElement('div');
@@ -2920,10 +2882,13 @@ function clearTransient() {
   removePodium();
   $('killfeed').innerHTML = ''; hide('announce'); hide('spectate');
 }
+const lineup = [];                          // the next arenas, decided ahead of time so they can be got ready
+let lobbyTheme = null;                      // the arena behind the menu is the one the first round is played in
 function chooseTheme() {
   if (window.__forceTheme && THEME_KEYS.includes(window.__forceTheme)) return (lastTheme = window.__forceTheme);
-  const opts = THEME_KEYS.filter(k => k !== lastTheme);
-  lastTheme = pick(opts);
+  if (startingMatch && lobbyTheme) { const t = lobbyTheme; lobbyTheme = null; return (lastTheme = t); }
+  while (lineup.length < 4) { const last = lineup.length ? lineup[lineup.length - 1] : lastTheme; lineup.push(pick(THEME_KEYS.filter(k => k !== last && !lineup.includes(k)))); }
+  lastTheme = lineup.shift(); if (!startingMatch && state === 'menu') lobbyTheme = lastTheme;
   return lastTheme;
 }
 function spawnAll() { players.forEach(p => p.spawn(p.cfg.spawn[0], p.cfg.spawn[1])); }
@@ -3042,7 +3007,7 @@ function respawnPlayer(p) {
   puff(p.x, p.z, 12);
 }
 function goMenu() {
-  state = 'menu'; paused = false;
+  state = 'menu'; paused = false; migrating = false;
   hide('pause'); hide('endScreen'); show('menu');
   clearTransient(); hideCenter();
   obj = null; waveState = null; hz = null; hzStatic = null;
@@ -3054,12 +3019,7 @@ function goMenu() {
 // Podium + confetti
 const confettiGeo = new THREE.PlaneGeometry(0.35, 0.2);
 const confettiMats = [0xff5252, 0xffd740, 0x69f0ae, 0x40c4ff, 0xe040fb, 0xffffff].map(c => basicM(c, { side: THREE.DoubleSide }));
-function buildTrophy() {
-  const t = new THREE.Group(), b = buildBone(1.7, GOLD()); b.rotation.y = Math.PI / 2; t.add(b);
-  mk(new THREE.OctahedronGeometry(0.16), basicM(0xfff6c2), 0, 0.36, 0, t, false);
-  t.userData.grips = { r: [0.6, -0.03, 0], l: [-0.6, -0.03, 0] };
-  return t;
-}
+var buildTrophy;      // set up further down
 function buildPodium(winners) {
   const g = new THREE.Group();
   const w = winners.length > 1 ? 4.6 : 2.6;
@@ -3241,7 +3201,7 @@ function update(dt, t) {
 
   if (state === 'countdown') {
     const before = Math.ceil(stateTimer / 60);
-    stateTimer -= dt;
+    if (gateOpen(dt)) stateTimer -= dt;
     const after = Math.ceil(stateTimer / 60);
     if (after !== before && after > 0) { showCenter(String(after), $('centerSub').textContent, 0); fx('beep'); }
     if (stateTimer <= 0) { state = 'playing'; showCenter('BARK!', '', 45); fx('go'); }
@@ -3328,24 +3288,14 @@ function updateCamera(dt, t) {
 }
 
 let lastT = performance.now(), timeScale = 1;
-function frame(now) {
-  requestAnimationFrame(frame);
-  const dt = Math.min(3, (now - lastT) / (1000 / 60)) * timeScale;
-  lastT = now;
-  if (!paused || netRole === 'client') {
-    update(dt, now);
-    updateCamera(dt, now);
-  } else if (netRole === 'host') netTick(dt);
-  renderHUD();
-  renderer.render(scene, camera);
-}
+var frame;      // set up further down
 
 // =====================================================================
 // 20b. GAMEPLAY SYSTEMS: chat, emotes, announcer, stats, power-ups,
 //      specials, killstreaks, cats, gas, throwables, hazards, modes,
 //      camera, touch controls, settings screens
 // =====================================================================
-let WIN_ROUNDS_N = 3, KOTH_TARGET = 60, firstBlood = false, spectating = false, specIdx = 0;
+let KOTH_TARGET = 60, firstBlood = false, spectating = false, specIdx = 0;
 let npcs = [], npcIdC = 1, strikes = [], gas = [], pools = [], obj = null, waveState = null, hz = null, hzStatic = null;
 const clientNpcs = new Map();
 let netStrikes = [], netGas = [], netObj = null, netHz = null, potatoInfo = { holder: -1, fuse: 0 }, waveInfo = { wave: 0, left: 0 };
@@ -3446,11 +3396,11 @@ function openChat() { const b = $('chatBox'); b.classList.remove('hidden'); b.va
 function closeChat() { const b = $('chatBox'); b.classList.add('hidden'); b.blur(); }
 function sendChat(text) {
   if (!text.trim()) return;
-  if (netRole === 'client') { if (groom) groom.presence({ msg: { s: ++chatSeq, t: text.slice(0, 80) } }).catch(() => {}); }
+  if (netRole === 'client') { if (groom) groom.presence({ msg: { s: ++chatSeq, t: text.slice(0, 80) } }); }
   else chatSay(localDog() || players[0], text);
 }
 function sendEmote(n) {
-  if (netRole === 'client') { if (groom) groom.presence({ emo: { s: ++emoSeq, n } }).catch(() => {}); }
+  if (netRole === 'client') { if (groom) groom.presence({ emo: { s: ++emoSeq, n } }); }
 }
 
 // ---------- stats, awards, lifetime unlocks ----------
@@ -3542,23 +3492,8 @@ function chargeHits(p) {
 
 // ---------- gore extras ----------
 const meatGeo = new THREE.DodecahedronGeometry(0.16, 0), boneBitGeo = capG(0.05, 0.22, 3, 6);
-function addPool(x, z, r) {
-  if (gore !== 'full' || Math.abs(x) > HALF - 1 || Math.abs(z) > HALF - 1) return;
-  const m = new THREE.Mesh(decalGeo, decalMat); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.05, z); m.renderOrder = 10 + (decalSeq++ % 4000); m.scale.setScalar(0.2);
-  scene.add(m); pools.push({ mesh: m, r, t: 0 });
-  if (pools.length > 30) scene.remove(pools.shift().mesh);
-}
-function goreBurst(x, z, boom) {
-  if (netRole === 'host') netEvents.push(['gb', r1(x), r1(z), boom ? 1 : 0]);
-  if (gore !== 'full') return;
-  const n = Math.round((boom ? 28 : 16) * FX_SCALE());
-  for (let i = 0; i < n; i++) {
-    const a = rand(0, 6.28), s = rand(0.08, boom ? 0.45 : 0.28), bone = Math.random() < 0.25;
-    spawnParticle({ geo: bone ? boneBitGeo : meatGeo, x, y: rand(0.8, 1.8), z, vx: Math.cos(a) * s, vy: rand(0.15, 0.5), vz: Math.sin(a) * s, mat: bone ? stdM(0xf5f0e1) : pick(bloodMats), size: rand(0.8, 1.6), life: 300, spin: 0.25, rest: true, decal: !bone && Math.random() < 0.5 });
-  }
-  for (let i = 0; i < (boom ? 3 : 1); i++) addPool(x + rand(-0.8, 0.8), z + rand(-0.8, 0.8), boom ? 3.2 : 2.3);
-  if (boom) for (let i = 0; i < 30 * FX_SCALE(); i++) spawnParticle({ geo: projGeo.trail, x: x + rand(-0.5, 0.5), y: rand(0.5, 2), z: z + rand(-0.5, 0.5), vx: rand(-0.2, 0.2), vy: rand(0, 0.15), vz: rand(-0.2, 0.2), mat: stdM(0xb71c1c, { transparent: true, opacity: 0.5 }), size: rand(1.5, 3), life: 40, grav: 0.004, shrink: true, spin: 0, floor: -9 });
-}
+var addPool;      // set up further down
+var goreBurst;      // set up further down
 function detachPart(p, which) {
   const m = p.model; if (!m) return;
   const part = which === 1 ? m.parts.tail : m.parts.ears[0];
@@ -4163,7 +4098,7 @@ function renderWardrobe() {
       const b = document.createElement('button'), ok = cosUnlocked(item);
       b.textContent = ok ? item.name : `🔒 ${item.name} (${needText(item.need)})`;
       b.disabled = !ok; b.classList.toggle('sel', myCos[k] === item.id);
-      b.addEventListener('click', () => { myCos[k] = item.id; store('cos', myCos); players[0].cos = myCos; if (players[0].model) applyCosmetics(players[0].model, myCos); if (netRole === 'client' && groom) groom.presence({ cos: cosIdx(myCos) }).catch(() => {}); renderWardrobe(); });
+      b.addEventListener('click', () => { myCos[k] = item.id; store('cos', myCos); players[0].cos = myCos; if (players[0].model) applyCosmetics(players[0].model, myCos); if (netRole === 'client' && groom) groom.presence({ cos: cosIdx(myCos) }); renderWardrobe(); });
       row.appendChild(b);
     });
     box.append(lab, row);
@@ -4210,199 +4145,100 @@ const PEER_PREFIX = 'barkarena3d-';
 // Make a free account at metered.ca (Open Relay: 20 GB a month), then put your app name and API key here.
 // With these empty the game still works, it just can't relay for those blocked networks.
 const TURN_RELAY = { meteredApp: 'dogdays', apiKey: '8947567bcbadaa29a94166e6d4d319d89763' };
+// ---------- timings, in milliseconds ----------
+const NET = { ver: 3, beat: 1500, lost: 15000, silent: 9000, dial: 9000, hello: 4000, grace: 9000, giveUp: 300000, held: 120000, maxMsg: 15500, backlog: 48000 };
 let iceCache = null;
+// Relay details are fetched once and reused for an hour. A failed fetch is never remembered, and the list is kept short: browsers get slow to connect with five or more.
 function getIceServers() {
-  if (iceCache) return iceCache;
-  const stun = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
-  iceCache = (TURN_RELAY.meteredApp && TURN_RELAY.apiKey)
-    ? fetch(`https://${TURN_RELAY.meteredApp}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(TURN_RELAY.apiKey)}`)
-        .then(r => r.ok ? r.json() : []).then(list => (Array.isArray(list) && list.length ? list : []).concat(stun)).catch(() => stun)
-    : Promise.resolve(stun);
-  return iceCache;
+  if (iceCache && performance.now() - iceCache.at < 3.6e6) return iceCache.list;
+  const stun = [{ urls: 'stun:stun.l.google.com:19302' }], none = [...stun, { urls: 'stun:stun.cloudflare.com:3478' }]; if (!TURN_RELAY.meteredApp || !TURN_RELAY.apiKey) return Promise.resolve(none);
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 4000), mine = iceCache = { at: performance.now(), list: null };
+  mine.list = fetch(`https://${TURN_RELAY.meteredApp}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(TURN_RELAY.apiKey)}`, { signal: ctl.signal }).then(r => (r.ok ? r.json() : Promise.reject(r.status))).then(list => {
+    const turn = (Array.isArray(list) ? list : []).filter(s => /^turns?:/.test(String(s && (Array.isArray(s.urls) ? s.urls[0] : s.urls)))), best = [turn[0], turn.find(s => /^turns:/.test(String(s.urls))) || turn[turn.length - 1]].filter((s, i, a) => s && a.indexOf(s) === i); if (!best.length) throw 0; return stun.concat(best); })
+    .catch(() => { if (iceCache === mine) iceCache = null; return none; }).finally(() => clearTimeout(timer));
+  return mine.list;
 }
 
-// A small PeerJS adapter with the same shape the game uses: join(code) -> { emit, on, presence, peers, onPeers, leave }.
+// ---------- the connection itself ----------
+// makePeerRoom().host(code) and .join(code) both give a "room": { peers, onPeers, presence, on, leave }. The host's also has emit, sendSnap and kick;
+// a joiner's also has redial() (same seat, same connection id) and onLost(why), where why is 'left' (the host chose to go), 'kick' or 'drop'.
 function makePeerRoom() {
   if (typeof window.Peer !== 'function') return null;
-  const openPeer = id => getIceServers().then(iceServers => new Promise((res, rej) => {
-    const opts = { config: { iceServers } };
-    const pr = id ? new window.Peer(id, opts) : new window.Peer(opts);
-    const t = setTimeout(() => rej({ code: 'timeout' }), 15000);
-    pr.on('open', () => { clearTimeout(t); res(pr); });
-    pr.on('error', e => { clearTimeout(t); rej({ code: e && e.type || 'error' }); });
-  }));
-  function base(peer) {
-    const subs = {}, peerSubs = [], others = new Map();
-    let mine = {};
-    const me = () => ({ peer: peer.id, isMe: true, sameTab: true, kind: 'viewer', guest: false, presence: mine });
-    const list = () => [me(), ...others.values()];
-    const fire = (joined = [], left = []) => { const ps = list(); peerSubs.forEach(f => { try { f({ peers: ps, joined, left, updated: [] }); } catch (e) {} }); };
-    const deliver = (from, topic, data) => (subs[topic] || []).forEach(f => { try { f({ topic, data, peer: from, isMe: false, sameTab: false, kind: 'viewer', guest: false }); } catch (e) {} });
-    return { subs, peerSubs, others, list, fire, deliver, setMine: p => { mine = { ...mine, ...p }; } };
+  async function openPeer(id) {
+    const iceServers = await getIceServers();
+    return new Promise((res, rej) => {
+      const pr = new window.Peer(id, { config: { iceServers } }); let up = false; pr._waiters = new Set();
+      const t = setTimeout(() => { if (!up) { pr.destroy(); rej({ code: 'timeout' }); } }, 12000);
+      pr.on('open', () => { if (up) return; up = true; clearTimeout(t); res(pr); });
+      pr.on('error', e => { const code = (e && e.type) || 'error'; if (!up) { clearTimeout(t); pr.destroy(); rej({ code }); return; } pr._waiters.forEach(f => f(code)); });
+      // losing the matchmaking server doesn't end a game in progress, but new friends need it, so keep trying to get back
+      pr._keep = setInterval(() => { if (up && pr.disconnected && !pr.destroyed) try { pr.reconnect(); } catch (e) {} }, 3000);
+    });
   }
-  return {
-    async join(code, opts = {}) {
-      const id = PEER_PREFIX + code.slice(5);
-      if (opts.host) {
-        const peer = await openPeer(id);
-        const b = base(peer), conns = new Map();
-        peer.on('connection', c => {
-          // a joiner's first message can arrive before this side's 'open' event, so register on whichever comes first
-          const register = () => {
-            c._seen = performance.now(); const prev = conns.get(c.peer); conns.set(c.peer, c); if (prev && prev !== c) { try { prev.close(); } catch (e) {} }
-            let entry = b.others.get(c.peer);
-            if (!entry) { entry = { peer: c.peer, isMe: false, sameTab: false, kind: 'viewer', guest: false, presence: {} }; b.others.set(c.peer, entry); b.fire([entry]); }
-            if (!c._hi && c.open) { c._hi = 1; try { c.send({ t: 'hi' }); } catch (e) {} }   // lets the joiner know the line really works
-            return entry;
-          };
-          c.on('open', register);
-          c.on('data', d => {
-            c._seen = performance.now();
-            if (!d || typeof d !== 'object') return;
-            const e = register();
-            if (d.t === 'pres' && d.p && typeof d.p === 'object') { const js = JSON.stringify(d.p); if (js.length < 4096 && js !== e._presJs) { e._presJs = js; e.presence = { ...e.presence, ...d.p }; b.fire(); } }
-          });
-          const gone = () => { if (conns.has(c.peer) && conns.get(c.peer) !== c) return;   // an older, replaced line closing: ignore
-            const e = b.others.get(c.peer); conns.delete(c.peer); if (e) { b.others.delete(c.peer); b.fire([], [e]); } };
-          c.on('close', gone); c.on('error', gone);
-        });
-        peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
-        // Drop joiners that have gone silent (closed tab, lost Wi-Fi) so they don't leave ghost dogs behind
-        const hb = setInterval(() => {
-          const now = performance.now();
-          conns.forEach((c, id) => { if (now - (c._seen || now) > 7000) { try { c.close(); } catch (e) {} const e = b.others.get(id); conns.delete(id); if (e) { b.others.delete(id); b.fire([], [e]); } } });
-        }, 1000);
-        return {
-          name: code,
-          emit: async (topic, data) => { const msg = { t: 'emit', topic, data }; conns.forEach(c => { try { if (c.open) c.send(msg); } catch (e) {} }); },
-          on: (topic, f) => { (b.subs[topic] = b.subs[topic] || []).push(f); return () => {}; },
-          presence: async p => b.setMine(p),
-          peers: b.list,
-          onPeers: f => { b.peerSubs.push(f); setTimeout(() => f({ peers: b.list(), joined: b.list(), left: [], updated: [] }), 0); return () => {}; },
-          leave: async () => { clearInterval(hb); conns.forEach(c => { try { c.close(); } catch (e) {} }); try { peer.destroy(); } catch (e) {} },
-        };
-      }
-      const peer = await openPeer(null);
-      const b = base(peer);
-      // Sometimes a link reports 'open' but never carries anything. Wait for the host's hello,
-      // and if it doesn't come, hang up and dial again (up to 4 tries) instead of sitting there stuck.
-      let c;
-      for (let attempt = 0; ; attempt++) {
-        c = peer.connect(id, { serialization: 'json' });
-        await new Promise((res, rej) => {
-          const t = setTimeout(() => rej({ code: 'no-host' }), 15000);
-          c.on('open', () => { clearTimeout(t); res(); });
-          c.on('error', () => { clearTimeout(t); rej({ code: 'no-host' }); });
-          peer.on('error', e => { clearTimeout(t); rej({ code: e && e.type === 'peer-unavailable' ? 'no-host' : (e && e.type) || 'error' }); });
-        });
-        const live = await new Promise(res => { const t = setTimeout(() => res(false), 5000); c.on('data', () => { clearTimeout(t); res(true); }); });
-        if (live || attempt >= 3) break;
-        try { c.close(); } catch (e) {}
-      }
-      const hostEntry = { peer: id, isMe: false, sameTab: false, kind: 'viewer', guest: false, presence: { role: 'host' } };
-      b.others.set(id, hostEntry); setTimeout(() => b.fire([hostEntry]), 0);
-      c.on('data', d => { if (d && d.t === 'emit' && typeof d.topic === 'string') b.deliver(id, d.topic, d.data); });
-      c.on('close', () => { clearInterval(ping); b.others.delete(id); b.fire([], [hostEntry]); });
-      let pending = null, timer = null, allPres = null;
-      const ping = setInterval(() => { try { if (c.open) c.send(allPres ? { t: 'pres', p: allPres } : { t: 'ping' }); } catch (e) {} }, 1500);
-      const flush = () => { timer = null; if (pending && c.open) { try { c.send({ t: 'pres', p: pending }); } catch (e) {} } pending = null; };
-      return {
-        name: code,
-        emit: async () => {},
-        on: (topic, f) => { (b.subs[topic] = b.subs[topic] || []).push(f); return () => {}; },
-        presence: async p => { b.setMine(p); allPres = { ...(allPres || {}), ...p }; pending = { ...(pending || {}), ...p }; if (!timer) timer = setTimeout(flush, 30); },
-        peers: b.list,
-        onPeers: f => { b.peerSubs.push(f); return () => {}; },
-        leave: async () => { clearInterval(ping); try { c.close(); } catch (e) {} try { peer.destroy(); } catch (e) {} },
-      };
-    },
-  };
+  const shut = pr => { clearInterval(pr._keep); try { pr.destroy(); } catch (e) {} };
+  const say = (c, m) => { try { if (c && c.open) c.send(m); } catch (e) {} };
+  function shared(peer) {
+    const subs = {}, watchers = [], others = new Map(); let mine = {};
+    const list = () => [{ peer: peer.id, isMe: true, presence: mine }, ...others.values()];
+    return { others, list, setMine: p => { mine = { ...mine, ...p }; },
+      fire: (joined = [], left = []) => watchers.forEach(f => { try { f({ peers: list(), joined, left }); } catch (e) { console.warn('party', e); } }),
+      deliver: (topic, data) => (subs[topic] || []).forEach(f => { try { f(data); } catch (e) { console.warn(topic, e); } }),
+      on: (topic, f) => { (subs[topic] = subs[topic] || []).push(f); }, onPeers: f => { watchers.push(f); } };
+  }
+
+  async function host(code) {
+    const peer = await openPeer(PEER_PREFIX + code.slice(5)), b = shared(peer), conns = new Map();
+    const drop = (c, bye) => { if (conns.get(c.peer) !== c) return; conns.delete(c.peer); const e = b.others.get(c.peer); if (e) { b.others.delete(c.peer); e.bye = bye; b.fire([], [e]); } };
+    peer.on('connection', c => {
+      const register = () => {      // a joiner's first message can arrive before this side reports 'open', so whichever comes first counts
+        c._seen = performance.now(); const prev = conns.get(c.peer); if (prev !== c) { conns.set(c.peer, c); c._full = true; c._ev = []; if (prev) try { prev.close(); } catch (e) {} }
+        let e = b.others.get(c.peer), fresh = !e; if (!e) b.others.set(c.peer, e = { peer: c.peer, isMe: false, presence: {} }); if (!c._hi && c.open) { c._hi = 1; say(c, { t: 'hi', v: NET.ver }); } if (fresh || prev !== c) b.fire([e]); return e; };
+      c.on('open', register);
+      c.on('data', d => { if (c._dead || !d || typeof d !== 'object') return; const e = register(); if (d.t === 'bye') { c._dead = 1; drop(c, true); try { c.close(); } catch (x) {} return; }
+        if (d.t === 'pres' && d.p && typeof d.p === 'object') { const js = JSON.stringify(d.p); if (js.length < 4096 && js !== e.js) { e.js = js; e.presence = { ...e.presence, ...d.p }; b.fire(); } } });
+      c.on('close', () => drop(c, false)); c.on('error', () => { if (!c.open) drop(c, false); });      // an error on a line that still works is not a goodbye
+    });
+    const beat = setInterval(() => { const now = performance.now(); for (const c of [...conns.values()]) { if (now - c._seen > NET.lost) { drop(c, false); try { c.close(); } catch (e) {} } else say(c, { t: 'beat' }); } }, NET.beat);
+    return { name: code, peers: b.list, onPeers: f => { b.onPeers(f); setTimeout(() => f({ peers: b.list(), joined: b.list(), left: [] }), 0); }, on: b.on, presence: b.setMine,
+      emit: (topic, data) => conns.forEach(c => say(c, { t: 'emit', topic, data })),
+      // each friend gets the whole picture once, then only what changed. If their line is backed up they skip ahead instead of falling further behind
+      sendSnap(full, delta, events) { conns.forEach(c => { if (!c.open || c._dead) return; const dc = c.dataChannel, stuck = ((dc && dc.bufferedAmount) || 0) + (c.bufferSize || 0) * 1000; if (events.length) c._ev = c._ev.concat(events).slice(-90); if (stuck > NET.backlog) { c._full = true; return; } const m = c._full ? { t: 'snap', k: 1, s: full, e: c._ev } : { t: 'snap', s: delta, e: c._ev }; fitMsg(m); c._full = false; c._ev = []; say(c, m); }); },
+      refresh: () => conns.forEach(c => { c._full = true; }), kick: id => { const c = conns.get(id); if (!c) return; say(c, { t: 'kick' }); c._dead = 1; drop(c, true); setTimeout(() => { try { c.close(); } catch (e) {} }, 300); },
+      leave: () => { clearInterval(beat); conns.forEach(c => { c._dead = 1; say(c, { t: 'bye' }); }); setTimeout(() => shut(peer), 350); } };
+  }
+
+  // connect, then wait for the host's hello: a line can report 'open' and never carry anything
+  function dial(peer, id) { return new Promise((res, rej) => {
+    if (peer.destroyed) return rej({ code: 'closed' }); const c = peer.connect(id, { serialization: 'json' }); if (!c) return rej({ code: 'network' }); let done = false; const end = (ok, v) => { if (done) return; done = true; clearTimeout(t); peer._waiters.delete(err); if (ok) res(v); else { try { c.close(); } catch (e) {} rej(v); } };
+    const err = code => end(false, { code: code === 'peer-unavailable' ? 'gone' : code }); let t = setTimeout(() => end(false, { code: 'no-answer' }), NET.dial); peer._waiters.add(err);
+    c.on('open', () => { clearTimeout(t); t = setTimeout(() => end(false, { code: 'no-answer' }), NET.hello); }); c.on('error', () => end(false, { code: 'no-answer' })); c.on('close', () => end(false, { code: 'no-answer' })); c.on('data', d => { if (d && d.t === 'hi') end(true, { c, ver: d.v | 0 }); });
+  }); }
+
+  async function join(code) {
+    const id = PEER_PREFIX + code.slice(5), peer = await openPeer(`ddj-${Array.from(crypto.getRandomValues(new Uint8Array(12)), v => (v % 36).toString(36)).join('')}`), b = shared(peer); let c = null, over = false, pres = {}, pend = null, timer = null, seen = 0, onLost = () => {};
+    const lost = (from, why) => { if (over || from !== c) return; c = null; try { from.close(); } catch (e) {} onLost(why); };
+    const wire = conn => { c = conn; seen = performance.now(); conn.on('data', d => { if (conn !== c || !d) return; seen = performance.now(); if (d.t === 'emit' && typeof d.topic === 'string') b.deliver(d.topic, d.data); else if (d.t === 'snap') b.deliver('snap', d); else if (d.t === 'bye') lost(conn, 'left'); else if (d.t === 'kick') lost(conn, 'kick'); }); conn.on('close', () => lost(conn, 'drop')); conn.on('error', () => { if (!conn.open) lost(conn, 'drop'); }); say(c, { t: 'pres', p: pres }); };
+    const connect = async tries => { let last; for (let i = 0; i < tries; i++) { try { const r = await dial(peer, id); if (over) { r.c.close(); throw { code: 'closed' }; } if (r.ver !== NET.ver) { r.c.close(); throw { code: 'version' }; } return r.c; } catch (e) { last = e; if (['gone', 'version', 'closed'].includes(e.code)) throw e; } } throw last; };
+    try { wire(await connect(3)); } catch (e) { shut(peer); throw e; }
+    const beat = setInterval(() => { if (!c) return; if (performance.now() - seen > NET.silent) lost(c, 'drop'); else say(c, { t: 'pres', p: pres }); }, NET.beat);
+    return { name: code, _cut: () => c && c.close(), peers: b.list, onPeers: b.onPeers, on: b.on, myId: peer.id, onLost: f => { onLost = f; }, redial: async () => { if (!c) wire(await connect(1)); },
+      presence: p => { b.setMine(p); pres = { ...pres, ...p }; pend = { ...pend, ...p }; if (!timer) timer = setTimeout(() => { timer = null; say(c, { t: 'pres', p: pend }); pend = null; }, 30); },
+      leave: () => { over = true; clearInterval(beat); say(c, { t: 'bye' }); setTimeout(() => shut(peer), 350); } };
+  }
+  return { host, join };
 }
+// the library refuses anything over 16 KB, so trim the least important things first
+function fitMsg(m) { let n = enc.encode(JSON.stringify(m)).length; while (n > NET.maxMsg) { const s = m.s; if (m.e.length > 10) m.e = m.e.slice(-Math.ceil(m.e.length / 2)); else if (s.b && s.b.length > 4) s.b = s.b.slice(0, Math.floor(s.b.length * 0.6)); else if (s.n && s.n.length > 4) s.n = s.n.slice(0, Math.floor(s.n.length * 0.7)); else break; n = enc.encode(JSON.stringify(m)).length; } return n; }
 const WKEYS = Object.keys(WEAPONS), PKEYS = Object.keys(PICKUP_INFO);
 const SFX_OK = new Set(Object.keys(sfx));
 const MUZZLE_COLORS = new Set([...Object.values(WEAPONS).map(w => w.color), 0xffaa55]);
 const STATES = ['menu', 'countdown', 'playing', 'roundEnd', 'matchEnd'];
 const roomReady = Promise.resolve(makePeerRoom());
-let localCharge = 0, lastLobbySig = '', groom = null, roomCode = null, myPeer = null, hostPeer = null, arenaMsg = null, snapTimer = 0, arenaTimer = 0, lastInpSent = '', lostShown = false, pendingCode = null;
+let localCharge = 0, groom = null, roomCode = null, myPeer = null, arenaMsg = null, snapTimer = 0, lastInpSent = '', lostShown = false, pendingCode = null;
 const clientBullets = new Map();
 const netMsg = t => { $('netMsg').textContent = t; };
 const enc = new TextEncoder();
 
-// ---------- host ----------
-async function startHosting() {
-  if (netRole !== 'local') return;
-  netMsg('Connecting…');
-  const room = await roomReady;
-  if (!room) { netMsg('Couldn’t load the online play library. Check your internet connection and reload.'); return; }
-  let code = '';
-  for (let tries = 0; tries < 3 && !groom; tries++) {
-    code = 'bark-' + Math.random().toString(36).slice(2, 8);
-    try { groom = await room.join(code, { host: true }); } catch (e) { if (tries === 2) { netMsg('Couldn’t start hosting (' + ((e && e.code) || 'error') + '). Check your internet connection and try again.'); return; } }
-  }
-  roomCode = code; netRole = 'host'; netEvents = [];
-  groom.presence({ role: 'host' }).catch(() => {});
-  groom.onPeers(ch => { syncRemotePlayers(); if (ch.joined.length) sendArena(); });
-  const baseUrl = JOIN_URL || (location.protocol.startsWith('http') ? location.href.split('#')[0] : '');
-  $('linkBox').value = baseUrl ? baseUrl + '#' + code : code;
-  if (!baseUrl) netMsg('You’re running the game from a file, so friends need their own copy: send them the file plus this code to paste into its Join box, or put the game online and set JOIN_URL at the top of the script.');
-  show('lobby'); hide('hostBtn'); netMsg('');
-  sendArena();
-}
-function stopHosting() {
-  if (groom) groom.leave().catch(() => {});
-  groom = null; netRole = 'local';
-  players.forEach(p => { if (p.remotePeer) { p.remotePeer = null; p.netName = null; p.netInp = null; p.isBot = isBotSlot[p.id] = true; } });
-  hide('lobby'); show('hostBtn'); lastCardSig = '';
-}
-function syncRemotePlayers() {
-  if (!groom) return;
-  // Newest connection per client id wins, so a friend who drops and rejoins gets their own dog back
-  const byCid = new Map();
-  for (const pr of groom.peers()) {
-    if (pr.isMe || pr.kind !== 'viewer' || !pr.presence || pr.presence.role !== 'join') continue;
-    const cid = typeof pr.presence.cid === 'string' ? pr.presence.cid.slice(0, 24) : pr.peer;
-    const prev = byCid.get(cid);
-    if (!prev || (pr.presence.t || 0) >= (prev.presence.t || 0)) byCid.set(cid, pr);
-  }
-  const livePeers = new Set([...byCid.values()].map(pr => pr.peer));
-  players.forEach(pl => {
-    if (pl.remotePeer && !livePeers.has(pl.remotePeer)) {
-      const back = pl.remoteCid && byCid.get(pl.remoteCid);
-      if (back) { pl.remotePeer = back.peer; return; }
-      killFeed(`🌐 <b>${esc(pl.netName || 'A player')}</b> left. A bot takes over ${pl.name}`);
-      pl.remotePeer = null; pl.remoteCid = null; pl.netName = null; pl.netInp = null; pl.isBot = isBotSlot[pl.id] = true; pl.cos = randomCos();
-      if (pl.model) applyCosmetics(pl.model, pl.cos);
-    }
-  });
-  for (const [cid, pr] of byCid) {
-    let pl = players.find(x => x.remoteCid === cid) || players.find(x => x.remotePeer === pr.peer);
-    const name = String(pr.presence.name || 'Pup').replace(/[\u0000-\u001f]/g, '').slice(0, 14) || 'Pup';
-    if (!pl) {
-      pl = players.find(x => x.id !== hostSlot && !x.remotePeer && x.isBot && !x.remoteCid) || players.find(x => x.id !== hostSlot && !x.remotePeer && !x.remoteCid);
-      if (!pl) continue;
-      pl.isBot = false; isBotSlot[pl.id] = false; pl.lastMsgSeq = null; pl.lastEmoSeq = null;
-      killFeed(`🌐 <b>${esc(name)}</b> joined as ${pl.name}`);
-    }
-    const msg = pr.presence.msg, emo = pr.presence.emo;
-    const ms = msg && typeof msg === 'object' ? msg.s : 0, es = emo && typeof emo === 'object' ? emo.s : 0;
-    if (pl.remotePeer !== pr.peer) { pl.lastMsgSeq = ms; pl.lastEmoSeq = es; }
-    pl.remotePeer = pr.peer; pl.remoteCid = cid;
-    if (pl.isBot) { pl.isBot = false; isBotSlot[pl.id] = false; killFeed(`🌐 <b>${esc(name)}</b> is back as ${pl.name}`); }
-    pl.netName = name;
-    pl.netInp = pr.presence.inp && typeof pr.presence.inp === 'object' ? pr.presence.inp : null;
-    if (Array.isArray(pr.presence.cos)) { const c = cosFromIdx(pr.presence.cos); if (JSON.stringify(c) !== JSON.stringify(pl.cos)) { pl.cos = c; if (pl.model) applyCosmetics(pl.model, c); } }
-    if (msg && ms !== pl.lastMsgSeq) { pl.lastMsgSeq = ms; chatSay(pl, String(msg.t || '')); }
-    if (emo && es !== pl.lastEmoSeq) { pl.lastEmoSeq = es; if (pl.alive) emote(pl, emo.n | 0); }
-  }
-  const lobbySig = players.map(p => p.remotePeer + ':' + p.netName).join('|');
-  if (lobbySig !== lastLobbySig) { lastLobbySig = lobbySig; renderLobbyList(); }
-}
-function renderLobbyList() {
-  const el = $('lobbyList'); el.textContent = '';
-  const rs = players.filter(p => p.remotePeer);
-  if (!rs.length) { el.textContent = 'Waiting for players… bots fill the empty slots.'; return; }
-  rs.forEach(p => { const d = document.createElement('div'); d.textContent = `🌐 ${p.netName} is P${p.id + 1} ${p.name}`; el.appendChild(d); });
-}
 function remoteInput(p) {
   const i = p.netInp || {};
   const n = v => (Number.isFinite(+v) ? clamp(+v, -1, 1) : 0);
@@ -4410,9 +4246,7 @@ function remoteInput(p) {
   const gd = Number.isFinite(+i.gd) && +i.gd >= 0 ? clamp(+i.gd, 2, 20) : null;
   return { mx: n(i.mx), mz: n(i.mz), shoot: !!i.s, bite: !!i.b, dash: !!i.d, reload: !!i.r, bomb: !!i.g, bombDist: gd, special: !!i.sp };
 }
-function sendArena() {
-  if (netRole === 'host' && groom) groom.emit('arena', { ai: arenaId, th: themeKey, ob: currentLayout, hzs: hzStatic, sz: ARENA }).catch(() => {});
-}
+var sendArena;      // set up further down
 function buildSnap() {
   const TK = Object.keys(THROWABLES);
   let ob = null;
@@ -4438,22 +4272,6 @@ function buildSnap() {
     e: netEvents.splice(0, 60),
   };
 }
-function netTick(dt) {
-  if (!groom) { netEvents.length = 0; return; }
-  snapTimer += dt; arenaTimer += dt;
-  if (arenaTimer >= 150) { arenaTimer = 0; sendArena(); }
-  if (snapTimer < 3) return;
-  snapTimer = 0;
-  const s = buildSnap();
-  let size = enc.encode(JSON.stringify(s)).length;
-  while (size > 60000) {
-    if (s.e.length > 8) s.e.splice(8); else if (s.b.length) s.b.splice(Math.floor(s.b.length * 0.6)); else s.e.length = 0;
-    size = enc.encode(JSON.stringify(s)).length;
-    if (!s.e.length && !s.b.length) break;
-  }
-  groom.emit('snap', s).catch(() => {});
-}
-
 // ---------- joiner ----------
 function parseCode(v) { const m = /bark-[a-z0-9]{4,10}/.exec(String(v || '').toLowerCase()); return m ? m[0] : null; }
 function openJoinPanel(code) {
@@ -4466,41 +4284,133 @@ function openJoinPanel(code) {
   $('nameBox').value = load('name', '');
   setTimeout(() => $('nameBox').focus(), 50);
 }
-async function joinGame(code) {
-  code = parseCode(code);
-  if (!code) { $('joinStatus').textContent = 'That code doesn’t look right. It should look like bark-ab12cd.'; return; }
-  if (netRole !== 'local') return;
-  ensureAudio(); musicOn = true;
-  const name = ($('nameBox').value.trim() || 'Pup').slice(0, 14);
-  store('name', name);
-  $('joinStatus').textContent = 'Connecting…';
-  const room = await roomReady;
-  if (!room) { $('joinStatus').textContent = 'Couldn’t load the online play library. Check your internet connection and reload.'; return; }
-  try { groom = await room.join(code); }
-  catch (e) { $('joinStatus').textContent = (e && e.code === 'no-host') ? 'Couldn’t reach the host. Check the code, and make sure the host still has the game open.' : 'Couldn’t join (' + ((e && e.code) || 'error') + '). Try again in a moment.'; groom = null; return; }
-  roomCode = code; netRole = 'client'; mySlot = -1; hostPeer = null; arenaMsg = null; arenaId = -1; lastSnapAt = performance.now(); lostShown = false;
-  clearTransient(); hideCenter();
-  players.forEach(p => { p.removeModel(); p.alive = false; p.remotePeer = null; });
-  const meNow = () => { const me = groom && groom.peers().find(pr => pr.sameTab); if (me) myPeer = me.peer; };
-  groom.on('snap', m => { if (m.isMe) return; if (hostPeer && m.peer !== hostPeer) return; hostPeer = m.peer; meNow(); try { applySnap(m.data); } catch (e) { console.warn(e); } });
-  groom.on('arena', m => { if (m.isMe || (hostPeer && m.peer !== hostPeer)) return; if (m.data && typeof m.data === 'object') arenaMsg = m.data; });
-  groom.onPeers(() => { meNow(); if (hostPeer && !groom.peers().some(pr => pr.peer === hostPeer)) showCenter('📡', 'The host left the game', 0); });
-  let cid = load('cid', ''); if (!cid) { cid = Math.random().toString(36).slice(2, 12); store('cid', cid); }
-  groom.presence({ role: watchMode ? 'watch' : 'join', name, cid, t: Date.now(), cos: cosIdx(myCos), inp: {} }).catch(() => {});
-  $('joinRow').style.display = 'none';
-  $('joinTitle').textContent = `Joined ${code}`;
-  $('joinStatus').textContent = 'Connected! Waiting for the host…';
-  $('leaveBtn').textContent = 'Leave game';
+// =====================================================================
+// 21b. THE PARTY: host, join, drop, come back, hand over
+//      You stay in the party until you press Leave. A refresh, a dropped line or a host who goes home doesn't break it up.
+// =====================================================================
+const partyId = (() => { try { let v = sessionStorage.getItem('dd_seat'); if (!v) { v = Math.random().toString(36).slice(2, 14); sessionStorage.setItem('dd_seat', v); } return v; } catch (e) { return Math.random().toString(36).slice(2, 14); } })();      // which seat is mine: one per tab, and it survives a refresh
+const party = { save() { if (netRole === 'local' || !roomCode) return; try { sessionStorage.setItem('dd_party', JSON.stringify({ role: netRole, code: roomCode, base: baseCode || partyBase(roomCode), gen: hostGen, watch: watchMode ? 1 : 0, t: Date.now() })); } catch (e) {} }, load() { try { const p = JSON.parse(sessionStorage.getItem('dd_party')); return p && parseCode(p.code) && Date.now() - p.t < 9e5 ? p : null; } catch (e) { return null; } }, clear() { try { sessionStorage.removeItem('dd_party'); } catch (e) {} } };
+const partyBase = c => String(c || '').replace(/m\d+$/, ''), partyCode = (base, gen) => (gen > 0 ? `${base}m${gen}` : base), linkFor = c => { const u = JOIN_URL || (location.protocol.startsWith('http') ? location.href.split('#')[0] : ''); return u ? u + '#' + c : c; };
+const banned = new Set();
+addEventListener('pagehide', () => party.save()); setInterval(() => { party.save(); if (netRole === 'host') syncRemotePlayers(); }, 4000);
+
+// ---------- host ----------
+function openParty(room, code) {      // everything that has to happen when this browser becomes the host, however it got there
+  groom = room; roomCode = code; netRole = 'host'; netEvents = []; mySlot = -1; lastSent = {}; room.presence({ role: 'host' });
+  room.onPeers(ch => { syncRemotePlayers(ch.left); if (ch.joined.length) sendArena(); shareBoard(); }); $('linkBox').value = linkFor(code); show('lobby'); hide('hostBtn'); netMsg(''); party.save(); sendArena(); lobbyTick = 0;
+}
+async function startHosting() {
+  if (netRole !== 'local') return; const lib = await roomReady; if (!lib) { netMsg('Couldn’t load the online play library. Check your internet connection and reload.'); return; }
+  netMsg('Connecting…'); $('hostBtn').disabled = true; let err = null;
+  try { for (let i = 0; i < 3; i++) { const code = 'bark-' + Math.random().toString(36).replace(/m/g, 'n').slice(2, 8).padEnd(6, '7'); try { const r = await lib.host(code); hostGen = 0; baseCode = null; openParty(r, code); return; } catch (e) { err = e; await sleep(600); } } } finally { $('hostBtn').disabled = false; }
+  netMsg(`Couldn’t start hosting (${(err && err.code) || 'error'}). Check your internet connection and try again.`);
+}
+// back to being on your own: your dog is the first one again, the rest are bots
+function resetSeats() { hostSlot = 0; players.forEach((p, i) => { freeSeat(p); p.isBot = isBotSlot[i] = i !== 0; }); lastCardSig = ''; }
+function stopHosting() {
+  party.clear(); if (groom) groom.leave(); groom = null; netRole = 'local'; hostGen = 0; baseCode = null; banned.clear();
+  resetSeats(); hide('lobby'); show('hostBtn'); netMsg('');
+}
+function freeSeat(p) { p.remotePeer = p.remoteCid = p.remotePid = p.netName = p.netInp = null; p.heldAt = 0; p.isBot = isBotSlot[p.id] = true; }
+function kickFriend(p) { if (netRole !== 'host' || !p.remotePeer) return; banned.add(p.remoteCid); const id = p.remotePeer; killFeed(`🌐 <b>${esc(p.netName || 'Pup')}</b> was removed from the party`); freeSeat(p); groom.kick(id); }
+// match the people connected to the dogs. Somebody who drops keeps their seat for two minutes while a bot minds it
+function syncRemotePlayers(left = []) {
+  if (!groom) return; const byCid = new Map(), str = (v, n) => String(v ?? '').replace(/[\u0000-\u001f]/g, '').slice(0, n);
+  for (const pr of groom.peers()) { const q = pr.presence; if (pr.isMe || !q || q.role !== 'join') continue; const cid = str(q.cid || pr.peer, 24); if (banned.has(cid)) { groom.kick(pr.peer); return; } const prev = byCid.get(cid); if (!prev || (q.t || 0) >= (prev.presence.t || 0)) byCid.set(cid, pr); }
+  const now = performance.now(), byes = new Set(left.filter(e => e.bye).map(e => e.peer));
+  for (const p of players) {
+    if (p.remotePeer && !byCid.has(p.remoteCid)) { const who = `<b>${esc(p.netName || 'A friend')}</b>`; if (byes.has(p.remotePeer)) { killFeed(`🌐 ${who} left the party`); freeSeat(p); p.cos = randomCos(); if (p.model) applyCosmetics(p.model, p.cos); } else { killFeed(`🌐 ${who} lost connection. Keeping their place…`); p.remotePeer = null; p.netInp = null; p.heldAt = now; p.isBot = isBotSlot[p.id] = true; } }
+    else if (!p.remotePeer && p.remoteCid && p.heldAt && now - p.heldAt > NET.held && !byCid.has(p.remoteCid)) freeSeat(p);
+  }
+  for (const [cid, pr] of byCid) {
+    const q = pr.presence, pid = str(q.pf && q.pf.i, 24) || null, name = str(q.name, 14) || 'Pup'; let p = players.find(x => x.remoteCid === cid) || (pid && players.find(x => !x.remotePeer && x.remoteCid && x.remotePid === pid)) || null;
+    if (!p) { const open = players.filter(x => x.id !== hostSlot && !x.remotePeer); p = open.find(x => x.isBot && !x.remoteCid) || open.find(x => !x.remoteCid) || open.sort((a, b) => a.heldAt - b.heldAt)[0]; if (!p) continue; p.lastMsgSeq = p.lastEmoSeq = null; killFeed(`🌐 <b>${esc(name)}</b> joined as ${p.name}`); }
+    else if (p.isBot && p.remoteCid) killFeed(`🌐 <b>${esc(name)}</b> is back as ${p.name}`);
+    const msg = q.msg, emo = q.emo, ms = msg && typeof msg === 'object' ? msg.s : 0, es = emo && typeof emo === 'object' ? emo.s : 0; if (p.remotePeer !== pr.peer) { p.lastMsgSeq = ms; p.lastEmoSeq = es; }
+    p.remotePeer = pr.peer; p.remoteCid = cid; p.remotePid = pid; p.heldAt = 0; p.isBot = isBotSlot[p.id] = false; p.netName = name; p.netInp = q.inp && typeof q.inp === 'object' ? q.inp : null; p.loadedArena = q.ok;
+    if (Array.isArray(q.cos)) { const c = cosFromIdx(q.cos); if (JSON.stringify(c) !== JSON.stringify(p.cos)) { p.cos = c; if (p.model) applyCosmetics(p.model, c); } }
+    if (msg && ms !== p.lastMsgSeq) { p.lastMsgSeq = ms; chatSay(p, String(msg.t || '')); } if (emo && es !== p.lastEmoSeq) { p.lastEmoSeq = es; if (p.alive) emote(p, emo.n | 0); }
+  }
+}
+// Nobody starts until everybody has the arena on screen (or eight seconds have gone by)
+const gate = { id: -1, t: 0, open: true, sub: '', said: '' };
+function gateOpen(dt) {
+  if (netRole !== 'host') return true; if (gate.id !== arenaId) Object.assign(gate, { id: arenaId, t: 0, open: false, sub: $('centerSub').textContent, said: '' }); if (gate.open) return true;
+  const slow = players.filter(p => p.remotePeer && p.loadedArena !== arenaId); gate.t += dt; if (!slow.length || gate.t > 480) { gate.open = true; if (gate.said) showCenter('3', gate.sub, 0); return true; }
+  const txt = `Waiting for ${slow.map(p => p.netName || 'a friend').slice(0, 3).join(', ')} to load…`; if (gate.t > 30 && txt !== gate.said) { gate.said = txt; showCenter('🐾', txt, 0); } return false;
+}
+// ---------- sending the game: 20 times a second, only what has changed ----------
+let lastSent = {};
+function netTick(dt) {
+  if (!groom || netRole !== 'host') { netEvents.length = 0; return; } snapTimer += dt; if (snapTimer < 3) return; snapTimer = Math.min(snapTimer - 3, 3);
+  const s = buildSnap(), events = s.e, delta = {}, now = {}; delete s.e; s.nm[hostSlot] = myName() || null; s.nx = lineup.slice(0, 2);
+  for (const k in s) { const js = now[k] = JSON.stringify(s[k]) ?? 'null'; if (lastSent[k] !== js) delta[k] = s[k] ?? null; } for (const k in lastSent) if (!(k in now)) delta[k] = null; lastSent = now; groom.sendSnap(s, delta, events);
+}
+
+// ---------- joining ----------
+const myName = () => String(load('name', '') || '').trim().slice(0, 14);
+const JOIN_ERR = { gone: 'That party isn’t open right now. Check the code, or ask the host to reopen the game.', version: 'You and the host have different versions of the game. Both refresh the page, then try again.', timeout: 'Couldn’t reach the matchmaking server. Check your internet connection.', 'no-answer': 'Found the host, but couldn’t get a connection through. Try again, or try another network.' };
+async function joinGame(code, quiet = false) {
+  code = parseCode(code); if (!code) { $('joinStatus').textContent = 'That code doesn’t look right. It should look like bark-ab12cd.'; return false; } if (netRole !== 'local' || joinGame.busy) return false; joinGame.busy = true;
+  try {
+    ensureAudio(); musicOn = true; const name = ($('nameBox').value.trim() || myName() || 'Pup').slice(0, 14); store('name', name); $('joinStatus').textContent = 'Connecting…'; const lib = await roomReady; if (!lib) { $('joinStatus').textContent = 'Couldn’t load the online play library. Check your internet connection and reload.'; return false; }
+    // the party may have moved on to a new host since the link was sent, so look there too
+    const base = partyBase(code), g0 = +((/m(\d+)$/.exec(code) || [])[1] || 0); let room = null, err = null;
+    await new Promise(done => { const gens = quiet ? [g0] : [g0, g0 + 1, g0 + 2]; let left = gens.length; gens.forEach(async (g, i) => { if (i) await sleep(1500 + i * 400); if (!room) try { const r = await lib.join(partyCode(base, g)); if (room) r.leave(); else { room = r; code = partyCode(base, g); done(); } } catch (e) { if (!err || err.code === 'gone') err = e; } if (!--left) done(); }); });
+    if (!room) { $('joinStatus').textContent = JOIN_ERR[err && err.code] || `Couldn’t join (${(err && err.code) || 'error'}). Try again in a moment.`; return false; }
+    enterParty(room, code, name); return true;
+  } finally { joinGame.busy = false; }
+}
+function enterParty(room, code, name) {
+  groom = room; roomCode = code; netRole = 'client'; mySlot = -1; myPeer = room.myId; arenaMsg = null; arenaId = -1; lastSnapAt = performance.now(); lostShown = false; hostGen = +((/m(\d+)$/.exec(code) || [])[1] || 0); baseCode = partyBase(code); hide('menu'); netMsg(''); clearTransient(); hideCenter(); hide('endScreen'); players.forEach(p => { p.removeModel(); p.alive = false; p.remotePeer = null; });
+  let cur = null; room.on('snap', m => { if (m.k) cur = { ...m.s }; else if (!cur) return; else for (const k in m.s) if (m.s[k] === null) delete cur[k]; else cur[k] = m.s[k]; try { applySnap({ ...cur, e: m.e }); } catch (e) { console.warn('snap', e); } });
+  room.on('arena', d => { if (d && typeof d === 'object') arenaMsg = d; }); room.on('board', takeBoard); room.onLost(why => linkLost(room, why));
+  room.presence({ role: watchMode ? 'watch' : 'join', name, cid: partyId, t: Date.now(), cos: cosIdx(myCos), br: myBreed, co: myCoat, rdy: false, inp: {}, pf: myCard() }); myReady = false; party.save();
+  show('joinPanel'); $('joinRow').style.display = 'none'; $('joinTitle').textContent = `In the party ${code}`; $('joinStatus').textContent = 'Connected! Waiting for the host…'; $('leaveBtn').textContent = 'Leave party';
 }
 function leaveGame() {
-  if (groom) groom.leave().catch(() => {});
-  groom = null; netRole = 'local'; mySlot = -1; myPeer = null; hostPeer = null;
-  clientBullets.forEach(b => scene.remove(b.mesh)); clientBullets.clear();
-  players.forEach(p => { p.netName = null; p.remotePeer = null; p.isBot = isBotSlot[p.id]; });
-  hide('joinPanel'); hide('pause');
-  $('againBtn').style.display = ''; $('menuBtn').textContent = '🏠 Main menu';
-  try { if (location.hash) location.hash = ''; } catch (e) {}
-  goMenu();
+  party.clear(); if (groom) groom.leave(); groom = null; netRole = 'local'; mySlot = -1; myPeer = null; lastSnapM = null; hostGen = 0; baseCode = null; hideCenter(); hide('hostAway'); clientBullets.forEach(b => scene.remove(b.mesh)); clientBullets.clear();
+  resetSeats(); hide('joinPanel'); hide('pause'); $('againBtn').style.display = ''; $('menuBtn').textContent = '🏠 Main menu'; try { if (location.hash) history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {} goMenu();
+}
+
+// ---------- when the line goes quiet ----------
+// First assume it's a blip and dial the same host again. Only when the matchmaking server says the host has really gone does the party move to somebody else.
+async function linkLost(room, why) {
+  if (groom !== room || netRole !== 'client') return; if (why === 'kick') { leaveGame(); netMsg('The host removed you from the party.'); return; }
+  const t0 = performance.now(); let gone = why === 'left'; if (!gone) showCenter('📡', 'Connection dropped. Getting you back in…', 0);
+  while (!gone && groom === room) {
+    try { await room.redial(); if (groom === room) { hideCenter(); lastSnapAt = performance.now(); killFeed('🌐 You’re back in the party'); } return; }
+    catch (e) { const el = performance.now() - t0; if (e.code === 'version') { leaveGame(); netMsg(JOIN_ERR.version); return; } if (e.code === 'gone' && el > NET.grace) gone = true; else if (el > NET.giveUp) { leaveGame(); netMsg('Couldn’t get back to the party. Use the invite link to try again.'); return; } else await sleep(el > 30000 ? 4000 : 800); }
+  }
+  if (groom === room) await handOver(room);
+}
+// Everybody works down the same list, so the first friend who can host does, and the rest find them
+async function handOver(room) {
+  const s = lastSnapM; if (!s) { leaveGame(); netMsg('The host closed the party.'); return; }
+  const cids = (Array.isArray(s.ci) ? s.ci : []).map(c => (typeof c === 'string' ? c.slice(0, 24) : null)), hs = s.hs | 0, line = cids.map((c, i) => ({ c, i })).filter(q => q.c && q.i !== hs), base = partyBase(baseCode || roomCode), gen0 = (s.hg | 0) + 1, lib = await roomReady;
+  groom = null; netRole = 'local'; room.leave(); migrating = true; clientBullets.forEach(b => scene.remove(b.mesh)); clientBullets.clear(); hide('hostAway');
+  try { for (let k = 0; k < Math.max(1, line.length); k++) {
+    const gen = gen0 + k, code = partyCode(base, gen), next = line[k], nm = next && Array.isArray(s.nm) && s.nm[next.i] ? String(s.nm[next.i]).slice(0, 14) : 'a friend';
+    if (next && next.c === partyId) { showCenter('👑', 'The host left, so you’re hosting now. Friends are reconnecting…', 0); for (let i = 0; i < 4; i++) { try { const r = await lib.host(code); if (!migrating) { r.leave(); return; } takeOver(r, code, base, gen, s, cids, next.i); return; } catch (e) { await sleep(1200); } } }
+    else { showCenter('📡', `The host left. ${nm} is taking over…`, 0); for (const t0 = performance.now(); performance.now() - t0 < 16000;) { await sleep(1300); if (!migrating) return; if (await joinGame(code, true)) { hideCenter(); killFeed(`🌐 Back together. ${esc(nm)} is hosting now`); return; } } }
+  } } finally { migrating = false; }
+  leaveGame(); netMsg('The party has ended: nobody was able to take over hosting.');
+}
+function takeOver(room, code, base, gen, s, cids, seat) {
+  hostSlot = seat; hostGen = gen; baseCode = base; if (own(MODES, s.md)) mode = s.md; cfg.players = clamp(Array.isArray(s.p) ? s.p.length : 4, 4, 8); setPlayerCount(cfg.players); const now = performance.now();
+  players.forEach((p, i) => { p.remotePeer = null; p.netInp = null; const keep = i !== seat && i !== (s.hs | 0) && cids[i]; p.remoteCid = keep || null; p.heldAt = keep ? now : 0; p.netName = keep && Array.isArray(s.nm) && s.nm[i] ? String(s.nm[i]).slice(0, 14) : null; p.isBot = isBotSlot[i] = i !== seat; });
+  if (Array.isArray(s.cf)) { cfg.rounds = clamp(s.cf[0] | 0, 1, 9); } lastSnapM = null; hide('joinPanel'); hide('endScreen'); $('againBtn').style.display = ''; $('menuBtn').textContent = '🏠 Main menu'; openParty(room, code); try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {}
+  const live = ['countdown', 'playing', 'roundEnd'].includes(s.st); if (!live) { goMenu(); netMsg('👑 The host left, so you’re hosting now. Everyone’s still in the party.'); return; }
+  const was = (Array.isArray(s.p) ? s.p : []).map(d => (Array.isArray(d) ? [d[15] | 0, d[16] | 0] : [0, 0])), ts = Array.isArray(s.ts) ? [s.ts[0] | 0, s.ts[1] | 0] : [0, 0]; startMatch(); players.forEach((p, i) => { if (was[i]) [p.score, p.frags] = was[i]; }); teamScore = ts; hideCenter(); killFeed('👑 The host left, so you’re hosting now. Scores were kept and friends are reconnecting.');
+}
+// ---------- after a refresh: straight back to where you were ----------
+async function resumeParty() {
+  const p = party.load(); if (!p) return false; watchMode = !!p.watch; const lib = await roomReady; if (!lib) return false; const away = Date.now() - p.t, base = parseCode(p.base) || partyBase(p.code), gen = p.gen | 0;
+  if (p.role === 'client') { openJoinPanel(p.code); $('joinStatus').textContent = 'Getting you back into your party…'; return joinGame(p.code); }
+  // the host: if friends have already moved on, join them, otherwise reopen the same party under the same code
+  netMsg('Reopening your party…'); hide('hostBtn'); if (away > NET.grace) for (const g of [gen + 1, gen + 2]) if (await joinGame(partyCode(base, g), true)) return true;
+  for (let i = 0; i < 8; i++) { try { const r = await lib.host(p.code); hostGen = gen; baseCode = gen ? base : null; openParty(r, p.code); netMsg('Your party is open again. Friends will drop back in.'); return true; } catch (e) { await sleep(1500); } }
+  show('hostBtn'); netMsg('Couldn’t reopen your party. Host a new one and share the new link.'); party.clear(); return false;
 }
 function buildClientArena(msg) {
   setArenaSize(clamp(+msg.sz || 44, 44, 60));
@@ -4568,7 +4478,7 @@ function clientEnd(ids, title, sub, awards, stats) {
   $('endSub').textContent = String(sub).slice(0, 160);
   showAwards(awards);
   if (mySlot >= 0 && Array.isArray(stats) && Array.isArray(stats[mySlot])) recordLifetime(+stats[mySlot][0] || 0, +stats[mySlot][1] || 0, winners.includes(players[mySlot]));
-  $('againBtn').style.display = 'none'; $('menuBtn').textContent = '🚪 Leave game';
+  $('againBtn').style.display = 'none'; $('menuBtn').textContent = '🚪 Leave party';
   setMusic('victory');
   hideCenter(); hide('joinPanel'); show('endScreen');
 }
@@ -4707,7 +4617,7 @@ function clientUpdate(dt, t) {
   drawArc(me && me.charging ? [{ p: me, D: throwDist(me), kind: me.throwType }] : []);
   drawLaser(me && me.alive && me.weapon === 'sniper' ? me : null);
   const sig = JSON.stringify(inp);
-  if (groom && sig !== lastInpSent) { lastInpSent = sig; groom.presence({ inp }).catch(() => {}); }
+  if (groom && sig !== lastInpSent) { lastInpSent = sig; groom.presence({ inp }); }
 
   for (const p of players) {
     if (!p.alive || !p.model) continue;
@@ -5357,15 +5267,7 @@ applyHdr();
   r.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; settings.hdr = b.dataset.v; saveSettings(); applyHdr(); mark(); }); } }
 applyQuality2();
 const perf = { n: 0, ms: 0, last: performance.now(), stage: 0 };
-function autoQuality(now) {
-  const d = now - perf.last; perf.last = now;
-  if (settings.quality !== 'auto' || state !== 'playing' || document.hidden || d > 250) return;
-  perf.n++; perf.ms += d;
-  if (perf.n < 240) return;
-  const avg = perf.ms / perf.n; perf.n = 0; perf.ms = 0;
-  if (avg > 25 && perf.stage === 0) { perf.stage = 1; bloomOn = false; renderer.setPixelRatio(1); composer.setPixelRatio(1); composer.setSize(innerWidth, innerHeight); }
-  else if (avg > 25 && perf.stage === 1) { perf.stage = 2; window.__autoLow = true; applyQuality2(); killFeed('⚡ Graphics turned down automatically to keep things smooth (change it in 🔧 Settings)'); }
-}
+var autoQuality;      // set up further down
 
 // ---------- arena build hook: spinning fans, ambient particles ----------
 let fans = [];
@@ -5384,11 +5286,12 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ---------- the frame loop (replaces the original) ----------
-let footT = 0;
 frame = function (now) {
   requestAnimationFrame(frame);
   let dt = Math.min(3, (now - lastT) / (1000 / 60)) * timeScale;
   lastT = now;
+  if (loader.on && stepLoad()) { if (netRole === 'host') netTick(dt); return; }
+  if (texQ.length) pumpTex(state === 'menu' ? 7 : 3);
   const realDt = dt;
   if (killcam) { killcam.t += realDt; if (netRole !== 'client') dt *= 0.3; if (killcam.t >= killcam.dur) { killcam = null; $('killcamTag').classList.add('hidden'); } }
   if (!paused || netRole === 'client') {
@@ -5715,79 +5618,7 @@ if (lifetime.dailies === undefined) lifetime.dailies = 0;
     }
     return baseApplySnap(s);
   };
-  const baseJoin = joinGame;
-  joinGame = async function (code) {
-    await baseJoin(code);
-    if (netRole === 'client' && groom) {
-      const g = groom;
-      g.onPeers(() => { if (groom === g && hostPeer && !g.peers().some(pr => pr.peer === hostPeer)) startMigration(); });
-    }
-  };
-  const baseLeave = leaveGame;
-  leaveGame = function () { lastSnapM = null; $('hostAway').classList.add('hidden'); return baseLeave(); };
 }
-setInterval(() => { if (netRole === 'client' && lastSnapM && groom && performance.now() - lastSnapAt > 12000) startMigration(); }, 1000);
-async function startMigration() {
-  if (migrating || netRole !== 'client' || !lastSnapM) return;
-  const s = lastSnapM, cids = Array.isArray(s.ci) ? s.ci.map(c => (typeof c === 'string' ? c.slice(0, 24) : null)) : [];
-  const hs = s.hs | 0, cands = cids.map((c, i) => [c, i]).filter(([c, i]) => c && i !== hs);
-  if (!cands.length) return;
-  migrating = true;
-  const myCid = load('cid', ''), mine = mySlot, gen = (s.hg | 0) + 1, bc = (typeof s.bc === 'string' && parseCode(s.bc)) || roomCode.replace(/m\d+$/, '');
-  const newCode = bc.replace(/m\d+$/, '') + 'm' + gen, succ = cands[0];
-  const oldG = groom; groom = null; try { oldG.leave(); } catch (e) {}
-  clientBullets.forEach(b => scene.remove(b.mesh)); clientBullets.clear();
-  $('hostAway').classList.add('hidden');
-  try {
-    if (succ[0] === myCid && mine >= 0) await becomeHost(newCode, gen, bc, s, cids, mine);
-    else await rejoinNewHost(newCode, Array.isArray(s.nm) ? s.nm[succ[1]] : null);
-  } finally { migrating = false; }
-}
-async function becomeHost(code, gen, bc, s, cids, mine) {
-  netRole = 'local';
-  showCenter('👑', 'The host left, so you are hosting now. Friends are reconnecting…', 0);
-  const room = await roomReady;
-  let g = null;
-  for (let i = 0; i < 5 && !g; i++) { try { g = await room.join(code, { host: true }); } catch (e) { await sleep(1500); } }
-  if (!g) { showCenter('📡', 'Couldn’t take over hosting. Head back to the menu and host a new game.', 0); lastSnapM = null; return; }
-  hostSlot = mine; hostGen = gen; baseCode = bc.replace(/m\d+$/, '');
-  if (own(MODES, s.md)) mode = s.md;
-  cfg.players = clamp(Array.isArray(s.p) ? s.p.length : 4, 4, 8);
-  setPlayerCount(cfg.players);
-  players.forEach((p, i) => {
-    p.remotePeer = null; p.netName = null; p.netInp = null;
-    p.remoteCid = i !== mine && cids[i] ? cids[i] : null;
-    isBotSlot[i] = i !== mine; p.isBot = isBotSlot[i];
-  });
-  groom = g; roomCode = code; netRole = 'host'; netEvents = []; mySlot = -1; lastSnapM = null;
-  g.presence({ role: 'host' }).catch(() => {});
-  g.onPeers(ch => { syncRemotePlayers(); if (ch.joined.length) sendArena(); });
-  const base = JOIN_URL || (location.protocol.startsWith('http') ? location.href.split('#')[0] : '');
-  $('linkBox').value = base ? base + '#' + code : code;
-  hide('joinPanel'); show('lobby'); hide('hostBtn');
-  $('againBtn').style.display = ''; $('menuBtn').textContent = '🏠 Main menu';
-  try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {}
-  const prevScores = (Array.isArray(s.p) ? s.p : []).map(d => (Array.isArray(d) ? [d[15] | 0, d[16] | 0] : [0, 0]));
-  const ts = Array.isArray(s.ts) ? [s.ts[0] | 0, s.ts[1] | 0] : [0, 0];
-  startMatch();
-  players.forEach((p, i) => { if (prevScores[i]) { p.score = prevScores[i][0]; p.frags = prevScores[i][1]; } });
-  teamScore = ts;
-  hideCenter();
-  killFeed('👑 The host left, so you’re hosting now. Scores were kept and friends are reconnecting. Your new invite link is in the menu.');
-}
-async function rejoinNewHost(code, who) {
-  netRole = 'local';
-  const label = who ? String(who).slice(0, 14) : 'a friend';
-  showCenter('📡', `The host left. ${label} is taking over…`, 0);
-  for (let i = 0; i < 15; i++) {
-    await sleep(i === 0 ? 3500 : 2000);
-    if (netRole !== 'local' || state === 'menu' && !$('menu').classList.contains('hidden')) return;
-    await joinGame(code);
-    if (netRole === 'client') { hideCenter(); killFeed(`🌐 Reconnected. ${esc(label)} is hosting now`); return; }
-  }
-  showCenter('📡', 'Couldn’t reach the new host. Head back to the menu to start or join another game.', 0);
-}
-
 // ---------- wiring ----------
 function wireExtras() {
   renderBreedPickers();
@@ -5921,64 +5752,7 @@ function windowsTex() {
     for (let y = 6; y < h; y += 16) for (let x = 6; x < w; x += 14) { c.fillStyle = Math.random() < 0.45 ? pick(['#ffe082', '#fff3c4', '#ffcc80']) : '#111'; c.fillRect(x, y, 8, 10); }
   });
 }
-function buildBackdrop(key) {
-  backdropAnim.length = 0;
-  const bd = new THREE.Group(); arenaGroup.add(bd);
-  const q = settings.quality === 'low' || window.__autoLow ? 0.5 : 1;
-  const tree = (x, z, s, col, pine) => {
-    const t = new THREE.Group(); t.position.set(x, 0, z); t.scale.setScalar(s); bd.add(t);
-    mk(cylG(0.25, 0.35, 2, 8), stdM(0x5d4037), 0, 1, 0, t, false);
-    if (pine) { for (let i = 0; i < 3; i++) mk(coneG(1.5 - i * 0.35, 1.8, 10), stdM(col), 0, 2.2 + i * 1.1, 0, t, false); mk(coneG(0.5, 0.6, 10), stdM(0xffffff), 0, 4.7, 0, t, false); }
-    else { mk(sphG(1.5, 12), stdM(col), 0, 3, 0, t, false); mk(sphG(1.1, 10), stdM(col), 0.8, 3.6, 0.3, t, false); }
-  };
-  if (key === 'park') outsideSpots(48 * q, 3, 16).forEach(([x, z]) => tree(x, z, rand(0.9, 1.6), pick([0x2e7d32, 0x388e3c, 0x43a047]), false));
-  else if (key === 'yard') {
-    outsideSpots(26 * q, 4, 14).forEach(([x, z]) => tree(x, z, rand(0.8, 1.3), pick([0x558b2f, 0x689f38]), false));
-    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28 + 0.4, d = HALF + 16; const h = new THREE.Group(); h.position.set(Math.cos(a) * d, 0, Math.sin(a) * d); h.rotation.y = -a + Math.PI / 2; bd.add(h); mk(boxG(8, 5, 7), stdM(pick([0xfff3e0, 0xe3f2fd, 0xfce4ec, 0xf1f8e9])), 0, 2.5, 0, h, false); const r = mk(coneG(6.2, 3.2, 4), stdM(pick([0xb71c1c, 0x5d4037, 0x37474f])), 0, 6.6, 0, h, false); r.rotation.y = Math.PI / 4; r.scale.z = 0.85; mk(boxG(1.4, 2.4, 0.1), stdM(0x6d4c41), 0, 1.2, 3.55, h, false); for (const sx of [-2.4, 2.4]) mk(boxG(1.4, 1.2, 0.1), basicM(0xfff59d), sx, 3, 3.55, h, false); }
-  } else if (key === 'snow') {
-    outsideSpots(50 * q, 3, 16).forEach(([x, z]) => tree(x, z, rand(0.9, 1.5), pick([0x1b5e20, 0x2e7d32]), true));
-    for (let i = 0; i < 20 * q; i++) { const [x, z] = outsideSpots(1, 2, 14)[0]; const m = mk(sphG(rand(1.5, 3), 12), stdM(0xffffff, { roughness: 0.9 }), x, -0.6, z, bd, false); m.scale.y = 0.45; }
-  } else if (key === 'beach') {
-    const sea = mk(new THREE.PlaneGeometry(400, 160), new THREE.MeshStandardMaterial({ color: 0x1e88e5, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.92 }), 0, 0.02, -HALF - 84, bd, false); sea.rotation.x = -Math.PI / 2;
-    const foam = mk(new THREE.PlaneGeometry(400, 1.6), basicM(0xffffff, { transparent: true, opacity: 0.75 }), 0, 0.05, -HALF - 4.5, bd, false); foam.rotation.x = -Math.PI / 2;
-    backdropAnim.push(t => { sea.position.y = 0.02 + Math.sin(t * 0.0012) * 0.12; foam.position.z = -HALF - 4.5 + Math.sin(t * 0.0012) * 0.8; foam.material.opacity = 0.55 + Math.sin(t * 0.0024) * 0.25; });
-    outsideSpots(24 * q, 3, 12).filter(([x, z]) => z > -HALF - 1).forEach(([x, z]) => {
-      const p = new THREE.Group(); p.position.set(x, 0, z); bd.add(p);
-      const tr = mk(cylG(0.22, 0.32, 6, 8), stdM(0x8d6e63), 0.4, 3, 0, p, false); tr.rotation.z = -0.12;
-      for (let i = 0; i < 6; i++) { const l = mk(boxG(3.2, 0.08, 0.7), stdM(0x43a047), 0.8, 6, 0, p, false); l.rotation.set(0, i * 1.05, -0.35); l.position.x = 0.8 + Math.cos(i * 1.05) * 1.3; l.position.z = Math.sin(i * 1.05) * 1.3; }
-    });
-  } else if (key === 'night') {
-    for (let i = 0; i < 30 * q; i++) { const [x, z] = outsideSpots(1, 3, 14)[0]; const pile = new THREE.Group(); pile.position.set(x, 0, z); bd.add(pile); for (let k = 0; k < 4; k++) { const b = mk(boxG(rand(1, 3), rand(0.6, 2), rand(1, 3)), stdM(pick([0x546e7a, 0x6d4c41, 0x8d6e63, 0x455a64, 0xb71c1c])), rand(-1, 1), rand(0.3, 1.6), rand(-1, 1), pile, false); b.rotation.set(rand(-0.3, 0.3), rand(0, 3), rand(-0.3, 0.3)); } }
-    const sky = mk(new THREE.PlaneGeometry(300, 40), new THREE.MeshBasicMaterial({ map: windowsTex(), color: 0x8090c0, transparent: true, opacity: 0.55 }), 0, 12, -HALF - 40, bd, false);
-  } else if (key === 'vet' || key === 'kitchen') {
-    const wallM = stdM(key === 'vet' ? 0xd7ecef : 0xf3e5c8, { roughness: 0.9 });
-    for (const [x, z, ry] of [[0, -HALF - 9, 0], [0, HALF + 9, Math.PI], [-HALF - 9, 0, Math.PI / 2], [HALF + 9, 0, -Math.PI / 2]]) {
-      const wgrp = new THREE.Group(); wgrp.position.set(x, 0, z); wgrp.rotation.y = ry; bd.add(wgrp);
-      mk(boxG(ARENA + 24, 9, 1), wallM, 0, 4.5, -0.5, wgrp, false);
-      if (key === 'kitchen') { for (let i = -3; i <= 3; i++) { mk(boxG(5.6, 3.4, 3), stdM(0xa1754f), i * 6, 1.7, 1.5, wgrp, false); mk(boxG(5.8, 0.25, 3.2), stdM(0xeeeeee), i * 6, 3.5, 1.5, wgrp, false); mk(boxG(5.2, 2.6, 1.4), stdM(0xc8a27a), i * 6, 6.4, 0.7, wgrp, false); } }
-      else { for (let i = -3; i <= 3; i++) { mk(boxG(4.6, 5.5, 2), stdM(0xe0e7ea), i * 6, 2.75, 1, wgrp, false); mk(boxG(4.4, 2.2, 0.1), stdM(0x9fd3e8, { transparent: true, opacity: 0.6 }), i * 6, 4, 2.05, wgrp, false); } mk(boxG(4, 1.6, 0.1), basicM(0x4db6ac), 0, 7.4, 0.06, wgrp, false); }
-    }
-  } else if (key === 'show') {
-    const tiers = new THREE.Group(); bd.add(tiers);
-    const fanCols = [0xef5350, 0x42a5f5, 0xffee58, 0x66bb6a, 0xab47bc, 0xffa726, 0xffffff];
-    for (const [x, z, ry] of [[0, -HALF - 4, 0], [0, HALF + 4, Math.PI], [-HALF - 4, 0, Math.PI / 2], [HALF + 4, 0, -Math.PI / 2]]) {
-      const st = new THREE.Group(); st.position.set(x, 0, z); st.rotation.y = ry; tiers.add(st);
-      for (let r = 0; r < 4; r++) {
-        mk(boxG(ARENA + 4, 1, 2.2), stdM(0x3b2b55), 0, 0.5 + r * 1.1, -r * 2.2, st, false);
-        const crowd = new THREE.Group(); crowd.position.set(0, 1.4 + r * 1.1, -r * 2.2); st.add(crowd);
-        for (let k = -HALF; k <= HALF; k += 1.6 / q) { if (Math.random() < 0.15) continue; const f = mk(sphG(0.45, 10), stdM(pick(fanCols)), k + rand(-0.3, 0.3), 0.3, 0, crowd, false); f.userData.ph = rand(0, 6.28); }
-        backdropAnim.push(t => { crowd.children.forEach(f => { f.position.y = 0.3 + Math.max(0, Math.sin(t * 0.006 + f.userData.ph)) * (cheerT > 0 ? 0.6 : 0.12); }); });
-      }
-    }
-  } else if (key === 'rooftop') {
-    const wt = windowsTex();
-    for (let i = 0; i < 46 * q; i++) {
-      const [x, z] = outsideSpots(1, 6, 40)[0], h = rand(8, 34), w = rand(5, 10);
-      const b = mk(boxG(w, h, w), new THREE.MeshStandardMaterial({ color: pick([0x37474f, 0x455a64, 0x4e342e, 0x263238]), emissive: 0xffffff, emissiveMap: wt, emissiveIntensity: 0.55, roughness: 0.8 }), x, -h / 2 + rand(-6, 2), z, bd, false);
-      b.material.emissiveMap = wt.clone(); b.material.emissiveMap.wrapS = b.material.emissiveMap.wrapT = THREE.RepeatWrapping; b.material.emissiveMap.repeat.set(w / 6, h / 12); b.material.emissiveMap.needsUpdate = true;
-    }
-  }
-}
+var buildBackdrop;      // set up further down
 let cheerT = 0;
 {
   const baseCrowd = sfx.crowd;
@@ -7067,7 +6841,7 @@ function updateLobby(dt) {
   if (netRole === 'host' && state === 'menu') {
     const rem = players.filter(p => p.remotePeer), watchers = groom ? groom.peers().filter(pr => !pr.isMe && pr.presence && pr.presence.role === 'watch').length : 0;
     const el = $('lobbyList');
-    const html = rem.length ? `<b>Friends in the lobby</b>` + rem.map(p => `<div class="lob"><span style="color:${p.hex}">●</span> ${esc(p.netName || 'Pup')} <i>as ${p.name}</i> ${friendReady(p) ? '<span class="rdy">✅ ready</span>' : '<span class="nrdy">⏳ not ready</span>'}</div>`).join('') + (watchers ? `<div class="lob">👀 ${watchers} watching</div>` : '') : 'Waiting for players… bots fill the empty slots.' + (watchers ? ` 👀 ${watchers} watching` : '');
+    const html = rem.length ? `<b>Friends in the lobby</b>` + rem.map(p => `<div class="lob"><span style="color:${p.hex}">●</span> ${esc(p.netName || 'Pup')} <i>as ${p.name}</i> ${friendReady(p) ? '<span class="rdy">✅ ready</span>' : '<span class="nrdy">⏳ not ready</span>'}<button class="kick" data-p="${p.id}" title="Remove from the party">Remove</button></div>`).join('') + (watchers ? `<div class="lob">👀 ${watchers} watching</div>` : '') : 'Waiting for players… bots fill the empty slots.' + (watchers ? ` 👀 ${watchers} watching` : '');
     if (el.innerHTML !== html) el.innerHTML = html;
     const r = rem.filter(friendReady).length, sb = $('startBtn');
     const txt = rem.length ? `START (${r}/${rem.length} ready)` : 'START MATCH';
@@ -7107,7 +6881,7 @@ function updateLobby(dt) {
   };
   const baseGoMenu3 = goMenu;
   goMenu = function () { baseGoMenu3(); applyWeather(null); initBall(); intro = null; $('intro').classList.add('hidden'); renderProfile(); };
-  sendArena = function () { if (netRole === 'host' && groom) groom.emit('arena', { ai: arenaId, th: themeKey, ob: currentLayout, hzs: hzStatic, sz: ARENA, wx: weather }).catch(() => {}); };
+  sendArena = function () { if (netRole === 'host' && groom) groom.emit('arena', { ai: arenaId, th: themeKey, ob: currentLayout, hzs: hzStatic, sz: ARENA, wx: weather }); };
   const baseClientArena = buildClientArena;
   buildClientArena = function (msg) { const r = baseClientArena(msg); applyWeather(['rain', 'fog', 'sandstorm', 'blizzard'].includes(msg && msg.wx) ? msg.wx : null); return r; };
   const baseSnap = buildSnap;
@@ -7142,7 +6916,7 @@ function extrasFrame(dt, t) { goldVisuals(); renderBall(dt); updateWeather(dt, t
 
 // ---------- wiring ----------
 function wireBig() {
-  $('readyBtn').addEventListener('click', () => { myReady = !myReady; if (groom && netRole === 'client') groom.presence({ rdy: myReady }).catch(() => {}); lobbyTick = 0; updateLobby(0); });
+  $('readyBtn').addEventListener('click', () => { myReady = !myReady; if (groom && netRole === 'client') groom.presence({ rdy: myReady }); lobbyTick = 0; updateLobby(0); });
   $('watchCopy').addEventListener('click', () => { const v = $('watchBox').value; try { navigator.clipboard.writeText(v); } catch (e) {} $('watchBox').select(); });
   if (watchMode) { const jb = $('joinBtn'); if (jb) jb.textContent = '👀 Watch game'; const jt = $('joinTitle'); if (jt) jt.textContent = 'You’ve been invited to watch an online game'; }
   renderProfile();
@@ -8031,8 +7805,6 @@ function applyChosenBreeds(rebuild = true) {
     if (s && Array.isArray(s.bi)) players.forEach((p, i) => { const b = s.bi[i], c = Array.isArray(s.co) ? s.co[i] | 0 : 0; if (Number.isInteger(b) && b >= 0 && b < DOGS.length && (bIdx(p) !== b || (p.coatIdx | 0) !== c)) setBreed(p, b, true, c); });
     return r;
   };
-  const baseJoinB = joinGame;
-  joinGame = async function (code) { await baseJoinB(code); if (netRole === 'client' && groom) groom.presence({ br: myBreed, co: myCoat }).catch(() => {}); };
 }
 let breedTick = 0;
 function breedLobbyTick(dt) {
@@ -8052,14 +7824,14 @@ function renderBreedPickers() {
       const sp = SPECIALS[i];
       b.innerHTML = `<span class="bdot" style="background:${d.hex}"></span>${esc(d.nick)}<small>${esc(d.name)}</small>`;
       b.title = sp ? `${d.nick} the ${d.name}. ${sp.name}: ${sp.desc}` : `${d.nick} the ${d.name}`;
-      b.addEventListener('click', () => { if (myBreed !== i) { myCoat = 0; store('coat', 0); } myBreed = i; store('breed', i); renderBreedPickers(); if (netRole === 'client' && groom) groom.presence({ br: i, co: myCoat }).catch(() => {}); if (state === 'menu') applyChosenBreeds(true); });
+      b.addEventListener('click', () => { if (myBreed !== i) { myCoat = 0; store('coat', 0); } myBreed = i; store('breed', i); renderBreedPickers(); if (netRole === 'client' && groom) groom.presence({ br: i, co: myCoat }); if (state === 'menu') applyChosenBreeds(true); });
       row.appendChild(b);
     });
     // coat choice for the picked breed
     const cr = document.createElement('div'); cr.className = 'coatRow';
     coatNames(myBreed).forEach((nm, ci) => {
       const cb = document.createElement('button'); cb.className = 'coatBtn' + (ci === myCoat ? ' sel' : ''); cb.textContent = nm;
-      cb.addEventListener('click', () => { myCoat = ci; store('coat', ci); renderBreedPickers(); if (netRole === 'client' && groom) groom.presence({ co: ci }).catch(() => {}); if (state === 'menu') applyChosenBreeds(true); });
+      cb.addEventListener('click', () => { myCoat = ci; store('coat', ci); renderBreedPickers(); if (netRole === 'client' && groom) groom.presence({ co: ci }); if (state === 'menu') applyChosenBreeds(true); });
       cr.appendChild(cb);
     });
     row.appendChild(cr);
@@ -8075,451 +7847,25 @@ function renderBreedPickers() {
 // the husky's own fur texture, then given breed features (ears, tails,
 // muzzles, pom-poms, masks) that the husky doesn't have.
 // ---------------------------------------------------------------------
-const DM = { ready: false, geo: null, img: null, tex: {}, K: 0.032 };
-const SEG = { c0: -5, zc: 11, hipY: 20, kneeY: 10, footY: 5, neckY: 60, shoulderY: 54, elbowY: 39, armX: 10.5, tailZ: 0, earY: 86, snoutZ: 24 };
 
 // --- breed recipes ---------------------------------------------------
 // coat: [dark fur, light fur]; eye: iris colour; snout: muzzle length; snoutW: muzzle width; ears: 'prick' | 'big' | 'small' | 'floppy' | 'long' | 'button' | 'rose'
-const BREED = {
-  Corgi:     { blunt: true, snoutH: 1.45, limb: '#d9822b', paw: '#fbf1e2', coat: ['#d9822b', '#fbf1e2'], cap: true, armCoat: true, eye: '#4a2c14', leg: 0.46, limbW: 1.1, body: [1.25, 0.85, 1.25], head: 1.1, snout: 0.8, snoutW: 1.0, ears: 'big', tail: 'stub', scale: 0.95 },
-  Shiba:     { blunt: true, snoutH: 1.42, limb: '#cc6428', paw: '#fbeedd', coat: ['#cc6428', '#fbeedd'], cap: true, armCoat: true, brows: true, eye: '#3e2410', leg: 0.9, body: [1.15, 0.9, 1.12], head: 1.06, snout: 0.78, snoutW: 1.0, ears: 'small', tail: 'curl', scale: 0.98 },
-  Pug:       { limb: '#e2cda6', paw: '#eadbbd', coat: ['#e2cda6', '#efe0c2'], earCol: '#2a2320', eye: '#24160c', leg: 0.58, limbW: 1.3, body: [1.45, 0.82, 1.25], head: 1.18, eyeMask: true, snout: 0.78, snoutW: 1.25, ears: 'button', tail: 'pigcurl', mask: '#2a2320', scale: 0.88 },
-  Golden:    { snout: 0.92, snoutH: 1.3, limb: '#d9a24a', paw: '#ebc47c', coat: ['#d49a42', '#ebc47c'], earCol: '#c98a3a', eye: '#3e2410', leg: 0.85, body: [1.25, 0.92, 1.25], head: 1.06, snoutW: 1.1, ears: 'floppy', tail: 'feather', scale: 1.1 },
-  Dachshund: { blunt: true, snoutH: 1.5, limb: '#2a1c17', paw: '#c98546', coat: ['#2a1c17', '#c98546'], armCoat: true, brows: true, earCol: '#2a1c17', eye: '#2e1a0e', leg: 0.42, body: [1.1, 0.95, 1.2], head: 1.05, snout: 1.1, snoutW: 1.05, ears: 'long', tail: 'thin', scale: 0.92 },
-  Husky:     { snoutH: 1.1, limb: '#3a3d45', paw: '#f2f2f0', coat: ['#33363d', '#f2f2f0'], armCoat: true, eye: '#7a6a5c', leg: 0.9, body: [1.15, 0.92, 1.12], head: 1.05, snout: 1.0, snoutW: 1.0, ears: 'prick', tail: 'husky', scale: 1.08 },
-  Bulldog:   { limb: '#d39c5c', paw: '#f4efe8', coat: ['#d39c5c', '#f4efe8'], cap: true, armCoat: true, earCol: '#b9824a', eye: '#24160c', leg: 0.52, limbW: 1.38, body: [1.6, 0.82, 1.25], head: 1.2, headW: 1.18, snout: 0.62, snoutW: 1.45, ears: 'rose', tail: 'stub', jowls: true, scale: 0.98 },
-  Poodle:    { snoutH: 1.12, limb: '#f1ece5', paw: '#f5f1eb', coat: ['#ece6de', '#f8f5f0'], earCol: '#f1ece5', eye: '#2a1810', leg: 1.0, body: [1.0, 0.95, 1.05], head: 1.0, snout: 1.05, snoutW: 0.88, ears: 'long', tail: 'pom', poms: true, scale: 1.0 },
-};
 
-function dmDecode(j) {
-  const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  const P16 = new Uint16Array(b(j.p).buffer), U16 = new Uint16Array(b(j.u).buffer), N8 = b(j.nr);
-  const n = j.n, pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), nrm = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { pos[i * 3 + k] = j.min[k] + P16[i * 3 + k] / 65535 * (j.max[k] - j.min[k]); nrm[i * 3 + k] = N8[i * 3 + k] / 255 * 2 - 1; }
-  for (let i = 0; i < n * 2; i++) uv[i] = U16[i] / 65535;
-  return { pos, uv, nrm, n };
-}
 
 // cut triangles into parts by where their centre sits on the husky
-function dmSegment(G) {
-  // the inside of an arm faces the body; the side of the chest faces outwards
-  const innerFacing = (t, dx) => { const P = G.pos, o = t * 9; const ux = P[o + 3] - P[o], uy = P[o + 4] - P[o + 1], uz = P[o + 5] - P[o + 2], vx = P[o + 6] - P[o], vy = P[o + 7] - P[o + 1], vz = P[o + 8] - P[o + 2]; const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1; return (nx / l) * Math.sign(dx) < -0.35; };
-  const S = SEG, parts = { head: [], torso: [], tail: [], legL: [], legR: [], shinL: [], shinR: [], armL: [], armR: [], foreL: [], foreR: [], drop: [] };
-  for (let t = 0; t < G.n / 3; t++) {
-    let cx = 0, cy = 0, cz = 0;
-    for (let k = 0; k < 3; k++) { cx += G.pos[t * 9 + k * 3]; cy += G.pos[t * 9 + k * 3 + 1]; cz += G.pos[t * 9 + k * 3 + 2]; }
-    cx /= 3; cy /= 3; cz /= 3;
-    const dx = cx - S.c0, side = dx < 0 ? 'L' : 'R';
-    let p;
-    if (cz < S.tailZ && cy < 52 && cy > 16) p = 'tail';
-    else if (cy > S.neckY) p = 'head';
-    else if (cy < S.hipY) p = (cy < S.kneeY ? 'shin' : 'leg') + side;
-    else if (cy < S.shoulderY && (Math.abs(dx) > S.armX || (Math.abs(dx) > 6.5 && cy > 22 && cz >= 14 && innerFacing(t, dx))) && !(dx > 0 && cy < S.elbowY && (cz < 14 || (cy < 30 && cz < 19)))) p = (cy < S.elbowY ? 'fore' : 'arm') + side;
-    else if (cy < S.shoulderY && dx > S.armX && cy < S.elbowY) p = 'drop';
-    else p = 'torso';
-    parts[p].push(t);
-  }
-  // pivot points measured from the mesh itself
-  const avg = (tris, f) => { let x = 0, y = 0, z = 0, c = 0; for (const t of tris) for (let k = 0; k < 3; k++) { const i = t * 3 + k, px = G.pos[i * 3], py = G.pos[i * 3 + 1], pz = G.pos[i * 3 + 2]; if (f(px, py, pz)) { x += px; y += py; z += pz; c++; } } return c ? [x / c, y / c, z / c] : [S.c0, 0, S.zc]; };
-  const piv = {};
-  for (const s of ['L', 'R']) {
-    piv['hip' + s] = avg(parts['leg' + s], (x, y) => y > S.hipY - 3); piv['hip' + s][1] = S.hipY;
-    piv['knee' + s] = avg(parts['shin' + s], (x, y) => y > S.kneeY - 2.5); piv['knee' + s][1] = S.kneeY;
-    piv['sh' + s] = avg(parts['arm' + s], (x, y) => y > S.shoulderY - 4); piv['sh' + s][1] = S.shoulderY - 1;
-    piv['el' + s] = avg(parts['fore' + s], (x, y) => y > S.elbowY - 3); piv['el' + s][1] = S.elbowY;
-  }
-  piv.neck = avg(parts.head, (x, y) => y < S.neckY + 3); piv.neck[1] = S.neckY;
-  piv.tail = avg(parts.tail, (x, y, z) => z > S.tailZ - 4);
-  piv.hip = [S.c0, S.hipY, (piv.hipL[2] + piv.hipR[2]) / 2];
-  return { parts, piv };
-}
 
 // --- recolour the husky's fur texture to a breed coat -----------------
-function dmCoatTexture(breed) {
-  if (DM.tex[breed]) return DM.tex[breed];
-  const B = BREED[breed], src = DM.img, W = src.width, H = src.height;
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(src, 0, 0);
-  if (B && B.coat) {
-    const src0 = g.getImageData(0, 0, W, H), s0 = src0.data;
-    for (let i = 0; i < s0.length; i += 4) if (Math.max(s0[i], s0[i + 1], s0[i + 2]) < 8) s0[i + 3] = 0;   // UV padding → transparent so it can't bleed in
-    const tc = document.createElement('canvas'); tc.width = W; tc.height = H; tc.getContext('2d').putImageData(src0, 0, 0);
-    const bc = document.createElement('canvas'); bc.width = W; bc.height = H; const bg = bc.getContext('2d'); bg.filter = 'blur(' + Math.round(W / 170) + 'px)'; bg.drawImage(tc, 0, 0); const bl = bg.getImageData(0, 0, W, H).data;
-    const eyeD = q => Math.hypot(Math.abs(q[0] + 6) - 5.5, q[1] - 80, Math.max(0, 25 - q[2]) * 0.6);
-    const mask = B.mask ? dmMaskCanvas(W, H, q => (q[2] > SEG.snoutZ - 1 && q[1] < 73) || false) : null, arm = B.armCoat ? (DM.armMask || (DM.armMask = dmMaskCanvas(W, H, (q, pn) => { if (pn[0] === 'a') return true; const e = DM.seg.piv['el' + pn.slice(-1)], f = DM.pawEnd[pn.slice(-1)]; return Math.hypot(q[0] - e[0], q[1] - e[1], q[2] - e[2]) < 0.62 * f; }, ['armL', 'armR', 'foreL', 'foreR']))) : null, brow = B.brows ? (DM.browMask || (DM.browMask = dmMaskCanvas(W, H, q => Math.hypot(Math.abs(q[0] + 6) - 4.2, q[1] - 85) < 1.7 && q[2] > 16))) : null, cap = B.cap ? dmMaskCanvas(W, H, q => q[1] > 79 && Math.abs(q[0] - SEG.c0) > 3.2 && q[2] > 4) : null, earIn = DM.earMask || (DM.earMask = dmMaskCanvas(W, H, q => q[1] > 84)), nose = DM.noseMask || (DM.noseMask = dmMaskCanvas(W, H, q => q[2] > 35.5 && q[1] > 70.5 && q[1] < 80 && Math.abs(q[0] + 4.6) < 6.5)), face = DM.faceMask || (DM.faceMask = dmMaskCanvas(W, H, q => (q[2] > 33 && q[1] > 65 && q[1] < 79) || (q[2] > 22 && q[1] < 73)));
-    const d = g.getImageData(0, 0, W, H), a = d.data;
-    const hx = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
-    const D = hx(B.coat[0]), L = hx(B.coat[1]), E = hx(B.eye || '#3e2410'), M = hx(B.mask || '#000000');
-    for (let i = 0; i < a.length; i += 4) {
-      const r = a[i], gg = a[i + 1], b = a[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), v = mx / 255, sat = mx ? (mx - mn) / mx : 0;
-      const pad = s0[i + 3] === 0, bLum = bl[i + 3] > 8 ? (0.3 * bl[i] + 0.59 * bl[i + 1] + 0.11 * bl[i + 2]) / 255 : 0.6;
-      const lum = pad ? bLum : (0.3 * r + 0.59 * gg + 0.11 * b) / 255;
-      if (!pad && ((false && nose[i] > 128) || (face[i] > 128 && v < (B.snout < 0.5 && !B.mask ? 0.12 : 0.3)))) { const k = Math.min(1, v * 1.4); a[i] = 26 * k + 8; a[i + 1] = 22 * k + 7; a[i + 2] = 22 * k + 7; continue; }                 // nose, lips, pupils (solid dark blobs, not fur strokes)
-      if (pad) { /* fill padding with coat colour */ } else
-      if (!pad && (face[i] > 128 || earIn[i] > 128) && r > 110 && r > b + 25 && r > gg + 15 && b >= gg * 0.8 && sat > 0.25) continue;         // tongue, inner ears
-      if (false) {          // husky blue iris → breed eye colour
-        const k = 0.55 + 0.6 * lum; a[i] = E[0] * k; a[i + 1] = E[1] * k; a[i + 2] = E[2] * k; continue;
-      }
-      const t = Math.min(1, Math.max(0, (bLum - 0.5) / 0.12)), s = t * t * (3 - 2 * t);
-      const shade = Math.min(1.1, Math.max(0.93, 0.98 + (lum - bLum) * 0.35));
-      let R = D[0] + (L[0] - D[0]) * s, Gc = D[1] + (L[1] - D[1]) * s, Bc = D[2] + (L[2] - D[2]) * s;
-      if (arm) { const a2 = arm[i] / 255; R += (D[0] - R) * a2; Gc += (D[1] - Gc) * a2; Bc += (D[2] - Bc) * a2; }
-      if (cap) { const c2 = cap[i] / 255; R += (D[0] - R) * c2; Gc += (D[1] - Gc) * c2; Bc += (D[2] - Bc) * c2; }
-      if (brow) { const b2 = brow[i] / 255; R += (L[0] - R) * b2; Gc += (L[1] - Gc) * b2; Bc += (L[2] - Bc) * b2; }
-      if (mask) { const mk2 = mask[i] / 255; R += (M[0] - R) * mk2; Gc += (M[1] - Gc) * mk2; Bc += (M[2] - Bc) * mk2; }
-      a[i] = Math.min(255, R * shade); a[i + 1] = Math.min(255, Gc * shade); a[i + 2] = Math.min(255, Bc * shade);
-    }
-    // grow each UV island outward over the padding so seams can't pick up the colour of a neighbouring island
-    { const N = W * H, fill = new Uint8Array(N); for (let p = 0; p < N; p++) fill[p] = s0[p * 4 + 3] ? 1 : 0;
-      for (let pass = 0; pass < 10; pass++) { const add = [];
-        for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const p = y * W + x; if (fill[p]) continue; let r = 0, g2 = 0, b2 = 0, n = 0;
-          for (const q of [p - 1, p + 1, p - W, p + W]) if (fill[q]) { r += a[q * 4]; g2 += a[q * 4 + 1]; b2 += a[q * 4 + 2]; n++; }
-          if (n) add.push(p, r / n, g2 / n, b2 / n); }
-        for (let k = 0; k < add.length; k += 4) { const p = add[k]; a[p * 4] = add[k + 1]; a[p * 4 + 1] = add[k + 2]; a[p * 4 + 2] = add[k + 3]; fill[p] = 1; }
-        if (!add.length) break; } }
-    g.putImageData(d, 0, 0);
-  }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = true;
-  DM.tex[breed] = t; return t;
-}
 
-function dmMaskCanvas(W, H, pred = q => q[2] > SEG.snoutZ - 1 && q[1] < 80, partNames = ['head']) {
-  const G = DM.geo, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  g.fillStyle = '#fff'; g.filter = 'blur(' + Math.round(W / 256) + 'px)';
-  const B = BREED.Husky;
-  for (const pn of partNames) for (const t of DM.seg.parts[pn]) {
-    let hit = 0;
-    for (let k = 0; k < 3; k++) { const i = t * 3 + k, q = pn === 'head' ? dmShape(G.pos[i * 3], G.pos[i * 3 + 1], G.pos[i * 3 + 2], 'head', B) : [G.pos[i * 3], G.pos[i * 3 + 1], G.pos[i * 3 + 2]]; if (pred(q, pn)) hit++; }
-    if (hit < 2) continue;
-    g.beginPath();
-    for (let k = 0; k < 3; k++) { const i = t * 3 + k, u = G.uv[i * 2] * W, v = (1 - G.uv[i * 2 + 1]) * H; k ? g.lineTo(u, v) : g.moveTo(u, v); }
-    g.closePath(); g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
-  }
-  const d = g.getImageData(0, 0, W, H).data, out = new Uint8Array(W * H * 4); for (let i = 0; i < d.length; i += 4) out[i] = d[i]; return out;
-}
 // --- per-breed reshaping of the husky vertices ------------------------
-function dmShape(x, y, z, part, B) {
-  const S = SEG;
-  if (part === 'head') {
-    { const c = 0.839, sn = 0.545, dx = x + 3, dz = z - 14; x = -3 + dx * c + dz * sn; z = 14 - dx * sn + dz * c; x -= 4 * Math.min(1, Math.max(0, (z - 12) / 10)); }
-    if (y < 65 && z < 22) { const f = 1 - 0.35 * Math.min(1, (65 - y) / 5); x = -5 + (x + 5) * f; z = 12 + (z - 12) * f; }   // tuck the throat in so the head sits neatly on the neck
-    // muzzle: everything in front of the eyes, below the brow
-    if (z > S.snoutZ && y < 82) {
-      const f = (z - S.snoutZ);
-      z = S.snoutZ + (B.blunt && f > 7 ? 7 + (f - 7) * 0.45 : f) * B.snout;
-      x = S.c0 + (x - S.c0) * (1 + (B.snoutW - 1) * Math.min(1, f / 10));
-      if (B.snoutH) y = 74 + (y - 74) * (1 + (B.snoutH - 1) * Math.min(1, f / 8));
-      if (B.snout < 0.5) y = y + (76 - y) * 0.15;              // flat-faced breeds: muzzle tucks up
-      if (B.jowls && y < 72) { y -= 2.2 * Math.min(1, f / 6); x = S.c0 + (x - S.c0) * 1.12; }
-    }
-    // ears: prick ears stay, small ears shrink, floppy/long/button/rose breeds lose them (new ears are added)
-    if (y > S.earY) {
-      const k = B.ears === 'prick' ? 1 : B.ears === 'big' ? 1.3 : B.ears === 'small' ? 0.72 : 0.14;
-      if (k < 0.5) { const t = Math.min(1, (y - S.earY) / 12); y = S.earY + 2.6 * Math.sin(t * Math.PI / 2); x = -5 + (x + 5) * (1 - 0.45 * t); } else y = S.earY + (y - S.earY) * k;
-      if (B.ears === 'big') x = S.c0 + (x - S.c0) * 1.12;
-    }
-  }
-  if (part === 'leg' || part === 'shin') { if (y > S.footY) y = S.footY + (y - S.footY) * B.leg; }
-  if (part === 'torso') { if (y > 53) { const f = 1 - 0.52 * Math.min(1, (y - 53) / 7); x = S.c0 + (x - S.c0) * f; z = 11 + (z - 11) * f; }
-    x = S.c0 + (x - S.c0) * B.body[0]; y = S.hipY + (y - S.hipY) * B.body[1]; z = S.zc + (z - S.zc) * B.body[2]; }
-  return [x, y, z];
-}
-function dmPartMesh(G, tris, part, B, pivot, mat, vcol) {
-  DM.geoCache = DM.geoCache || new WeakMap(); let bc = DM.geoCache.get(B); if (!bc) DM.geoCache.set(B, bc = {});
-  const ck = part + ':' + tris.length + ':' + pivot.join(',');
-  if (bc[ck]) { const m = new THREE.Mesh(bc[ck], mat); m.castShadow = true; m.receiveShadow = true; if (B.limbW && /^(leg|shin|arm|fore)$/.test(part)) m.scale.set(B.limbW, 1, B.limbW); return m; }
-  const n = tris.length * 3, P = new Float32Array(n * 3), U = new Float32Array(n * 2), N = new Float32Array(n * 3), C = vcol ? new Float32Array(n * 3) : null;
-  const K = DM.K;
-  tris.forEach((t, i) => {
-    for (let k = 0; k < 3; k++) {
-      const s = t * 3 + k, d = i * 3 + k;
-      const [x, y, z] = dmShape(G.pos[s * 3], G.pos[s * 3 + 1], G.pos[s * 3 + 2], part, B);
-      P[d * 3] = (x - pivot[0]) * K; P[d * 3 + 1] = (y - pivot[1]) * K; P[d * 3 + 2] = (z - pivot[2]) * K;
-      U[d * 2] = G.uv[s * 2]; U[d * 2 + 1] = G.uv[s * 2 + 1];
-      N[d * 3] = G.nrm[s * 3]; N[d * 3 + 1] = G.nrm[s * 3 + 1]; N[d * 3 + 2] = G.nrm[s * 3 + 2];
-      if (C) { const c = vcol(G.pos[s * 3], G.pos[s * 3 + 1], G.pos[s * 3 + 2], s); C[d * 3] = c[0]; C[d * 3 + 1] = c[1]; C[d * 3 + 2] = c[2]; }
-    }
-  });
-  let MF = null; if (part === 'head') { MF = new Uint8Array(n); tris.forEach((t, i) => { for (let k = 0; k < 3; k++) { const s2 = t * 3 + k, q = dmShape(G.pos[s2 * 3], G.pos[s2 * 3 + 1], G.pos[s2 * 3 + 2], 'head', BREED.Husky); MF[i * 3 + k] = q[2] > 20 && q[1] < 74.5 ? 1 : 0; } }); }
-  let PP = P, UU = U, NN = N, nn = n, CC = C;
-  if (part === 'head' || part === 'torso') ({ P: PP, U: UU, N: NN, n: nn, C: CC } = dmRefine(P, U, n, part === 'head' ? (SEG.c0 - pivot[0]) * K : 0, C, part === 'head' ? 0.026 : 0.05, part === 'head' ? MF : null));
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(PP, 3)); g.setAttribute('uv', new THREE.BufferAttribute(UU, 2)); g.setAttribute('normal', new THREE.BufferAttribute(NN, 3));
-  if (CC) g.setAttribute('color', new THREE.BufferAttribute(CC, 3));
-  { const P = PP, n = nn; g.computeVertexNormals(); const nA = g.attributes.normal.array, acc = new Map(), key = i => Math.round(P[i * 3] * 2e4) + ',' + Math.round(P[i * 3 + 1] * 2e4) + ',' + Math.round(P[i * 3 + 2] * 2e4);
-    for (let i = 0; i < n; i++) { const k = key(i); let a = acc.get(k); if (!a) acc.set(k, a = [0, 0, 0]); a[0] += nA[i * 3]; a[1] += nA[i * 3 + 1]; a[2] += nA[i * 3 + 2]; }
-    for (let i = 0; i < n; i++) { const a = acc.get(key(i)), l = Math.hypot(a[0], a[1], a[2]); if (l > 1e-4) { nA[i * 3] = a[0] / l; nA[i * 3 + 1] = a[1] / l; nA[i * 3 + 2] = a[2] / l; } else if (!(Math.hypot(nA[i * 3], nA[i * 3 + 1], nA[i * 3 + 2]) > 1e-4)) { nA[i * 3] = 0; nA[i * 3 + 1] = 1; nA[i * 3 + 2] = 0; } }
-    g.attributes.normal.needsUpdate = true; }
-  bc[ck] = g;
-  const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true;
-  if (B.limbW && /^(leg|shin|arm|fore)$/.test(part)) m.scale.set(B.limbW, 1, B.limbW);
-  return m;
-}
 // mirror-average across the centre line, soften the surface (Taubin, so it doesn't shrink), then close every opening
-function dmRefine(P, U, n, mx, C, cs = 0.045, F = null) {
-  const idx = new Int32Array(n), Fq = [], map = new Map(), Q = [], UVq = [], Cq = [], Cn = [];
-  for (let i = 0; i < n; i++) { const k = Math.round(P[i * 3] * 1e5) + ',' + Math.round(P[i * 3 + 1] * 1e5) + ',' + Math.round(P[i * 3 + 2] * 1e5); let u = map.get(k); if (u === undefined) { u = Q.length / 3; map.set(k, u); Q.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); UVq.push(U[i * 2], U[i * 2 + 1]); Cq.push(0, 0, 0); Cn.push(0); Fq.push(0); } idx[i] = u; if (F && F[i]) Fq[u] = 1; if (C) { Cq[u * 3] += C[i * 3]; Cq[u * 3 + 1] += C[i * 3 + 1]; Cq[u * 3 + 2] += C[i * 3 + 2]; Cn[u]++; } }
-  for (let u = 0; u < Cn.length; u++) if (Cn[u]) { Cq[u * 3] /= Cn[u]; Cq[u * 3 + 1] /= Cn[u]; Cq[u * 3 + 2] /= Cn[u]; }
-  const m = Q.length / 3, h = 0.04, grid = new Map(), cell = (x, y, z) => Math.floor(x / h) + ',' + Math.floor(y / h) + ',' + Math.floor(z / h);
-  for (let u = 0; u < m; u++) { const c = cell(Q[u * 3], Q[u * 3 + 1], Q[u * 3 + 2]); (grid.get(c) || grid.set(c, []).get(c)).push(u); }
-  const S2 = Q.slice();
-  for (let u = 0; u < m; u++) {
-    const x = 2 * mx - Q[u * 3], y = Q[u * 3 + 1], z = Q[u * 3 + 2], cx = Math.floor(x / h), cy = Math.floor(y / h), cz = Math.floor(z / h);
-    let best = -1, bd = 0.05 * 0.05;
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const L = grid.get((cx + a) + ',' + (cy + b) + ',' + (cz + c)); if (L) for (const w of L) { const d = (Q[w * 3] - x) ** 2 + (Q[w * 3 + 1] - y) ** 2 + (Q[w * 3 + 2] - z) ** 2; if (d < bd) { bd = d; best = w; } } }
-    if (best >= 0) { S2[u * 3] = (Q[u * 3] + 2 * mx - Q[best * 3]) / 2; S2[u * 3 + 1] = (y + Q[best * 3 + 1]) / 2; S2[u * 3 + 2] = (z + Q[best * 3 + 2]) / 2; }
-  }
-  // neighbours + open edges
-  const nb = Array.from({ length: m }, () => new Set()), dir = new Map();
-  for (let t = 0; t < n / 3; t++) { const a = idx[t * 3], b = idx[t * 3 + 1], c = idx[t * 3 + 2]; if (a === b || b === c || a === c) continue;
-    for (const [x, y] of [[a, b], [b, c], [c, a]]) { nb[x].add(y); nb[y].add(x); dir.set(x + '_' + y, (dir.get(x + '_' + y) || 0) + 1); } }
-  const edge = new Set(); const nextOf = new Map();
-  for (const [k] of dir) { const [a, b] = k.split('_').map(Number); if (!dir.has(b + '_' + a)) { edge.add(a); edge.add(b); (nextOf.get(a) || nextOf.set(a, []).get(a)).push(b); } }
-  for (const lam of Array.from({ length: cs < 0.04 ? 18 : 10 }, (_, i) => i % 2 ? -0.53 : 0.5)) {
-    const T = S2.slice();
-    for (let u = 0; u < m; u++) { if (!nb[u].size) continue; let x = 0, y = 0, z = 0; for (const w of nb[u]) { x += S2[w * 3]; y += S2[w * 3 + 1]; z += S2[w * 3 + 2]; } const k = nb[u].size;
-      T[u * 3] = S2[u * 3] + lam * (x / k - S2[u * 3]); T[u * 3 + 1] = S2[u * 3 + 1] + lam * (y / k - S2[u * 3 + 1]); T[u * 3 + 2] = S2[u * 3 + 2] + lam * (z / k - S2[u * 3 + 2]); }
-    for (let i = 0; i < T.length; i++) S2[i] = T[i];
-  }
-  for (let it = 0; it < 30 && F; it++) { const T = S2.slice();
-    for (let u = 0; u < m; u++) { if (!Fq[u] || !nb[u].size) continue; let x = 0, y = 0, z = 0; for (const w of nb[u]) { x += S2[w * 3]; y += S2[w * 3 + 1]; z += S2[w * 3 + 2]; } const k = nb[u].size;
-      T[u * 3] += 0.6 * (x / k - S2[u * 3]); T[u * 3 + 1] += 0.6 * (y / k - S2[u * 3 + 1]); T[u * 3 + 2] += 0.6 * (z / k - S2[u * 3 + 2]); }
-    for (let i = 0; i < T.length; i++) S2[i] = T[i]; }
-  // triangles in shared-vertex form, then close every opening with a fan
-  const tris = [];
-  for (let t = 0; t < n / 3; t++) { const a1 = idx[t * 3], b1 = idx[t * 3 + 1], c1 = idx[t * 3 + 2]; if (a1 !== b1 && b1 !== c1 && a1 !== c1) tris.push(a1, b1, c1); }
-  const used = new Set();
-  for (const [start] of nextOf) {
-    const loop = []; let a = start, guard = 0;
-    while (guard++ < 4000) { const L = nextOf.get(a); if (!L) break; let b = -1; for (const c of L) if (!used.has(a + '_' + c)) { b = c; break; } if (b < 0) break; used.add(a + '_' + b); loop.push(a); a = b; if (a === start) break; }
-    if (loop.length < 3 || a !== start) continue;
-    let cx = 0, cy = 0, cz = 0, r = 0, gg = 0, bb = 0; for (const u of loop) { cx += S2[u * 3]; cy += S2[u * 3 + 1]; cz += S2[u * 3 + 2]; r += Cq[u * 3]; gg += Cq[u * 3 + 1]; bb += Cq[u * 3 + 2]; }
-    const L = loop.length, ci = S2.length / 3; S2.push(cx / L, cy / L, cz / L); Cq.push(r / L, gg / L, bb / L);
-    for (let k = 0; k < L; k++) tris.push(loop[(k + 1) % L], loop[k], ci);
-  }
-  // fewer polygons: merge vertices that share a small grid cell (keeps the shape, drops the noise)
-  const cl = new Map(), cid = new Int32Array(S2.length / 3), CP = [], CC = [], CN = [];
-  for (let u = 0; u < S2.length / 3; u++) { const k = Math.round(S2[u * 3] / cs) + ',' + Math.round(S2[u * 3 + 1] / cs) + ',' + Math.round(S2[u * 3 + 2] / cs); let c = cl.get(k); if (c === undefined) { c = CN.length; cl.set(k, c); CP.push(0, 0, 0); CC.push(0, 0, 0); CN.push(0); }
-    cid[u] = c; CN[c]++; for (let j = 0; j < 3; j++) { CP[c * 3 + j] += S2[u * 3 + j]; CC[c * 3 + j] += Cq[u * 3 + j]; } }
-  for (let c = 0; c < CN.length; c++) for (let j = 0; j < 3; j++) { CP[c * 3 + j] /= CN[c]; CC[c * 3 + j] /= CN[c]; }
-  const outP = [], outU = [], outC = [], seen = new Set();
-  for (let t = 0; t < tris.length; t += 3) { const a1 = cid[tris[t]], b1 = cid[tris[t + 1]], c1 = cid[tris[t + 2]]; if (a1 === b1 || b1 === c1 || a1 === c1) continue;
-    const key = [a1, b1, c1].sort((x, y) => x - y).join('_'); if (seen.has(key)) continue; seen.add(key);
-    for (const c of [a1, b1, c1]) { outP.push(CP[c * 3], CP[c * 3 + 1], CP[c * 3 + 2]); outU.push(0, 0); outC.push(CC[c * 3], CC[c * 3 + 1], CC[c * 3 + 2]); } }
-  const nn = outP.length / 3;
-  return { P: new Float32Array(outP), U: new Float32Array(outU), N: new Float32Array(nn * 3), n: nn, C: C ? new Float32Array(outC) : null };
-}
 // clean breed markings painted by body region (same both sides), plus mouth/tongue/inner-ear from the original art
-const dmRGB = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
-function dmFur(B, part, x, y, z, vi) {
-  const D = dmRGB(B.coat[0]), L = dmRGB(B.coat[1]);
-  if (part === 'torso') { const dx = Math.abs(x - SEG.c0); return (z > 12.5 && dx < 8.5 - Math.max(0, y - 48) * 0.15) ? L : D; }
-  const q = dmShape(x, y, z, 'head', BREED.Husky), X = q[0], Y = q[1], Z = q[2], dx = Math.abs(X + 5);
-  // original art for the mouth and tongue, and pink inside pricked ears
-  const G = DM.geo, im = DM.alb; if (im) { const u = Math.min(im.w - 1, Math.round(G.uv[vi * 2] * (im.w - 1))), v = Math.min(im.h - 1, Math.round((1 - G.uv[vi * 2 + 1]) * (im.h - 1))), o = (v * im.w + u) * 4, r = im.d[o], g = im.d[o + 1], b = im.d[o + 2];
-    const pink = r > 110 && r > b + 25 && r > g + 15 && b >= g * 0.8;
-    if (Y > 87 && pink && (B.ears === 'prick' || B.ears === 'big' || B.ears === 'small')) return dmRGB('#f0b2b0'); }
-  if (Z > 25 && dx < 5.2 && Math.abs(Y - (72 + 0.07 * dx * dx)) < 1.0) return dmRGB('#3a2424');
-  if (Z > 26 && Math.hypot(dx / 1.5, Y - 70.2) < 1.2) return dmRGB('#e27d92');
-  if (B.mask && Z > 23 && Y < 77.5) return dmRGB(B.mask);
-  const muzzle = Z > 23.5 && Y < 79, cheek = Y < 76 && Z > 10, chin = Y < 67;
-  const blaze = B.cap && dx < 1.8 && Z > 16 && Y > 77 && Y < 93;
-  const brow = B.brows && Math.hypot(dx - 4.2, Y - 85) < 1.8 && Z > 14;
-  if (B.ears === 'prick' && B.coat[0] === '#33363d') { // husky mask
-    const mask = (muzzle || cheek || chin || (Math.hypot(dx - 5.5, Y - 80) < 4.6 && Z > 15)) && !(dx < 1.4 && Y > 78);
-    return mask ? L : D; }
-  return (muzzle || cheek || chin || blaze || brow) ? L : D;
-}
 // a smooth limb segment: rounded at both ends, tapering from r1 to r2, pointing along dir
-function dmLimb(parent, dir, len, r1, r2, mat) {
-  const pts = [];
-  for (let i = 0; i <= 8; i++) { const a = -Math.PI / 2 + (i / 8) * Math.PI / 2; pts.push(new THREE.Vector2(Math.max(1e-4, r1 * Math.cos(a)), r1 * Math.sin(a))); }
-  for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI / 2; pts.push(new THREE.Vector2(Math.max(1e-4, r2 * Math.cos(a)), len + r2 * Math.sin(a))); }
-  const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), mat); m.castShadow = true;
-  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize()); parent.add(m); return m;
-}
 // a smooth tapering tail along a curve
-function dmTube(parent, pts, r0, r1, mat) {
-  const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), SEGS = 28, RAD = 14;
-  const geo = new THREE.TubeGeometry(curve, SEGS, 1, RAD, false), pa = geo.attributes.position;
-  for (let i = 0; i <= SEGS; i++) { const t = i / SEGS, c = curve.getPointAt(t), r = r0 + (r1 - r0) * Math.pow(t, 0.9);
-    for (let j = 0; j <= RAD; j++) { const v = i * (RAD + 1) + j; pa.setXYZ(v, c.x + (pa.getX(v) - c.x) * r, c.y + (pa.getY(v) - c.y) * r, c.z + (pa.getZ(v) - c.z) * r); } }
-  geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, mat); m.castShadow = true; parent.add(m);
-  mk(sphG(r0, 16), mat, ...pts[0], parent); const e = curve.getPointAt(1); mk(sphG(r1, 16), mat, e.x, e.y, e.z, parent);
-  return curve;
-}
-function dmShapePoint(p, part, B) { return dmShape(p[0], p[1], p[2], part, B); }
 
 // --- rounded joints: a soft ball in each joint, sized to the limb and coloured from the fur around it ---
-function dmJoint(breed, partNames, py, band) {
-  const G = DM.geo, SGm = DM.seg;
-  let cx = 0, cz = 0, n = 0; const pts = [];
-  for (const pn of partNames) for (const t of SGm.parts[pn]) for (let k = 0; k < 3; k++) { const i = t * 3 + k, y = G.pos[i * 3 + 1]; if (Math.abs(y - py) < band) { pts.push(i); cx += G.pos[i * 3]; cz += G.pos[i * 3 + 2]; n++; } }
-  if (!n) return null; cx /= n; cz /= n;
-  if (c) { const near = []; for (let i = 0; i < p.count; i++) near.push([Math.hypot(p.getX(i), p.getY(i), p.getZ(i)), i]); near.sort((x, y) => x[0] - y[0]); cr = cg = cb = 0; n = Math.min(20, near.length); for (let j = 0; j < n; j++) { const i = near[j][1]; cr += c.getX(i); cg += c.getY(i); cb += c.getZ(i); } }
-  let rx = 0, rz = 0, R = 0, Gc = 0, Bc = 0;
-  for (const i of pts) { rx += Math.abs(G.pos[i * 3] - cx); rz += Math.abs(G.pos[i * 3 + 2] - cz);
-  }
-  return { cx, cz, rx: rx / n * 1.5, rz: rz / n * 1.5, col: null };
-}
-function dmBall(parent, j, x, y, z, sx, sy, sz) {
-  if (!j) return null;
-  const m = mk(sphG(1, 28), new THREE.MeshStandardMaterial({ color: j.col, roughness: 0.88 }), x, y, z, parent);
-  m.scale.set(sx, sy, sz); return m;
-}
 // --- assemble a breed --------------------------------------------------
-function buildDogFromMesh(cfg, collarColor) {
-  DM.texData = DM.texData || {};
-  const name = cfg.name, B = BREED[name] || BREED.Husky, G = DM.geo, SGm = DM.seg, PV = SGm.piv, K = DM.K, S = SEG;
-  const g = new THREE.Group();
-  const coat = null;
-  const furM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
-  const maskCol = B.mask ? new THREE.Color(B.mask) : null;
-  // pug mask: dark muzzle and ears painted on through vertex colours
-  const headM = furM;
-  const headCol = false ? (x, y, z) => { const muzzle = z > SEG.snoutZ - 2 && y < 80 ? Math.min(1, (z - (SEG.snoutZ - 2)) / 5) : 0; const k = 1 - muzzle * 0.82; return [k, k * 0.96, k * 0.94]; } : null;
-  const legLen = (S.hipY - S.footY) * B.leg + S.footY;           // new hip height in mesh units
-  const hipY = legLen * K;
-  const sh = (s) => dmShapePoint(PV['sh' + s], 'torso', B), nk = dmShapePoint(PV.neck, 'torso', B);
-  // torso: pivot at the hips
-  const torso = new THREE.Group(); torso.position.y = hipY; g.add(torso);
-  const hipP = [S.c0, S.hipY, PV.hip[2]];
-  const torsoM = furM.clone(); torsoM.side = THREE.DoubleSide; torso.add(dmPartMesh(G, SGm.parts.torso, 'torso', B, hipP, torsoM, (x, y, z, i) => dmFur(B, 'torso', x, y, z, i)));
-  // neck filler + collar
-  const neckPos = [(nk[0] - S.c0) * K, (nk[1] - S.hipY) * K, (nk[2] - PV.hip[2]) * K];
-  const collar = new THREE.Mesh(torG(0.36 * B.body[0], 0.06, 40), stdM(collarColor, { roughness: 0.35, metalness: 0.2 }), neckPos[0], neckPos[1] - 0.12, neckPos[2], torso); collar.rotation.x = Math.PI / 2;
-
-  // head: pivot at the neck
-  const head = new THREE.Group(); head.position.set(neckPos[0], hipY + neckPos[1] - 0.16, neckPos[2]); head.scale.setScalar(B.head); head.scale.x *= B.headW || 1; g.add(head);
-  head.add(dmPartMesh(G, SGm.parts.head, 'head', B, PV.neck, headM, (x, y, z, i) => dmFur(B, 'head', x, y, z, i)));
-  const lw = B.limbW || 1, limbM = new THREE.MeshStandardMaterial({ color: B.limb || B.coat[0], roughness: 0.82 }), pawM = new THREE.MeshStandardMaterial({ color: B.paw || B.coat[1], roughness: 0.85 });
-  const V3 = (a, b) => new THREE.Vector3((b[0] - a[0]) * K, (b[1] - a[1]) * K, (b[2] - a[2]) * K);
-  const tipOf = (tris, from) => { let best = []; for (const t of tris) for (let k = 0; k < 3; k++) { const i = (t * 3 + k) * 3; best.push([Math.hypot(G.pos[i] - from[0], G.pos[i + 1] - from[1], G.pos[i + 2] - from[2]), G.pos[i], G.pos[i + 1], G.pos[i + 2]]); } best.sort((a, b) => b[0] - a[0]); best = best.slice(0, Math.max(3, best.length * 0.12 | 0)); const o = [0, 0, 0]; for (const q of best) { o[0] += q[1]; o[1] += q[2]; o[2] += q[3]; } return o.map(v => v / best.length); };
-  // legs: hip pivot → knee pivot → ankle, with a rounded foot
-  const legs = ['L', 'R'].map((s, si) => {
-    const piv = new THREE.Group(), hp = PV['hip' + s]; piv.position.set((hp[0] - S.c0) * K * B.body[0], hipY, (hp[2] - PV.hip[2]) * K); g.add(piv);
-    const hipPt = [hp[0], legLen, hp[2]];
-    const kneeY = S.footY + (S.kneeY - S.footY) * B.leg, kp = PV['knee' + s], kneePt = [kp[0], kneeY, kp[2]];
-    const ank = tipOf(SGm.parts['shin' + s], PV['knee' + s]); ank[1] = Math.max(2.4, ank[1]);
-    const jh = dmJoint(name, ['leg' + s], S.hipY - 1.5, 2.5), jk = dmJoint(name, ['leg' + s, 'shin' + s], S.kneeY, 2);
-    const rT = Math.max(3.4, (jh ? jh.rx : 3) * 1.45) * K * lw, rS = Math.max(2.8, (jk ? jk.rx : 2.4) * 1.45) * K * lw;
-    const d1 = V3(hipPt, kneePt); dmLimb(piv, d1, d1.length(), rT, rS, limbM);
-    const knee = new THREE.Group(); knee.position.copy(d1); piv.add(knee);
-    const d2 = V3(kneePt, ank); dmLimb(knee, d2, d2.length(), rS, rS * 0.9, limbM);
-    const foot = mk(sphG(1, 24), pawM, d2.x, d2.y - rS * 0.25, d2.z + rS * 0.55, knee); foot.scale.set(rS * 1.25, rS * 0.85, rS * 1.7);
-    piv.userData.knee = knee;
-    return piv;
-  });
-  // arms: shoulder pivot → elbow pivot → paw
-  const arms = ['L', 'R'].map(s => {
-    const sp = PV['sh' + s], spS = sh(s), ep = PV['el' + s];
-    const piv = new THREE.Group(); piv.position.set((spS[0] - S.c0) * K, hipY + (spS[1] - S.hipY) * K, (spS[2] - PV.hip[2]) * K); g.add(piv);
-    const js = dmJoint(name, ['arm' + s], S.shoulderY - 6, 3), je = dmJoint(name, ['arm' + s, 'fore' + s], S.elbowY, 2.2);
-    const rU = Math.max(2.8, (js ? js.rx : 3) * 1.2) * K * lw, rF = Math.max(2.4, (je ? je.rx : 2.5) * 1.15) * K * lw;
-    const d1 = V3(sp, ep); dmLimb(piv, d1, d1.length(), rU, rF, limbM);
-    const el = new THREE.Group(); el.position.copy(d1); piv.add(el);
-    const tip = tipOf(SGm.parts['fore' + s], ep), d2 = V3(ep, tip), len2 = Math.max(0.05, d2.length() - rF * 1.2);
-    dmLimb(el, d2, len2, rF, rF * 0.92, limbM);
-    const pw = d2.clone().setLength(len2 + rF * 0.6), paw = mk(sphG(1, 24), pawM, pw.x, pw.y, pw.z, el); paw.scale.set(rF * 1.3, rF * 1.15, rF * 1.3);
-    piv.userData.elbow = el;
-    return piv;
-  });
-  // tail
-  const tail = new THREE.Group(), tp = dmShapePoint(PV.tail, 'torso', B);
-  tail.position.set((tp[0] - S.c0) * K, hipY + (tp[1] - S.hipY) * K, (tp[2] - PV.hip[2]) * K); g.add(tail);
-  dmTail(tail, B, G, SGm, PV, furM, K, coat);
-  // breed features the husky doesn't have
-  const ears = dmEars(head, B, PV, K, furM, coat, maskCol);
-  if (B.poms) dmPoms(B, torso, head, legs, arms, tail, PV, K);
-  if (false) { for (const sx of [-1, 1]) { const j = mk(sphG(0.17, 24), stdM(B.coat[1], { roughness: 0.85 }), sx * 0.17, (68 - S.neckY) * K, (S.snoutZ + 6 - PV.neck[2]) * K, head); j.scale.set(1.1, 0.8, 0.9); } }
-  // big glossy cartoon eyes sitting on the face
-  const eyes = []; let hv, eyeSurfZ = 27;
-  {
-    DM.headPts = DM.headPts || {}; hv = DM.headPts[name] || (DM.headPts[name] = (() => { const out = []; for (const t of SGm.parts.head) for (let k = 0; k < 3; k++) { const i = t * 3 + k; out.push(dmShape(G.pos[i * 3], G.pos[i * 3 + 1], G.pos[i * 3 + 2], 'head', B)); } return out; })());
-    const eyeM = new THREE.MeshPhysicalMaterial({ color: B.eye || '#3e2410', roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05 });
-    const glintM = basicM(0xffffff);
-    let ezBoth = 18; for (const sx of [-1, 1]) { const ex = -6 + sx * 5.5 * (1 + (B.snoutW - 1) * 0.3); for (const q of hv) if (Math.abs(q[0] - ex) < 1.6 && Math.abs(q[1] - 80) < 1.6 && q[2] > ezBoth) ezBoth = q[2]; }
-    for (const sx of [-1, 1]) {
-      const ey = 80, ex = -6 + sx * 5.5 * (1 + (B.snoutW - 1) * 0.3); let ez = 18;
-      for (const q of hv) if (Math.abs(q[0] - ex) < 1.6 && Math.abs(q[1] - ey) < 1.6 && q[2] > ez) ez = q[2];
-      ez = ezBoth; eyeSurfZ = ez; const r = 2.8, e = mk(sphG(r * K, 24), eyeM, (ex - PV.neck[0]) * K, (ey - PV.neck[1]) * K, (ez - r * (B.snout < 0.5 ? 0.1 : 0.35) - PV.neck[2]) * K, head, false);
-      e.scale.set(1, 1.1, 0.7); eyes.push(e);
-      mk(sphG(r * 0.32 * K, 10), glintM, (ex + 0.8 - PV.neck[0]) * K, (ey + 1 - PV.neck[1]) * K, (ez + r * 0.18 - PV.neck[2]) * K, head, false);
-    }
-  }
-  { // glossy button nose on the muzzle tip
-    const nx = -4.6; let best = null; for (const q of hv) if (Math.abs(q[0] - nx) < 2.5 && q[1] > 72 && q[1] < 79 && (!best || q[2] > best[2])) best = q;
-    if (best) { const n = mk(sphG(2.15 * K * Math.min(1.05, Math.max(0.9, B.snoutW)), 28), new THREE.MeshPhysicalMaterial({ color: 0x1b1716, roughness: 0.3, clearcoat: 0.8 }), (best[0] - PV.neck[0]) * K, (best[1] - PV.neck[1]) * K, (best[2] - 1.4 - PV.neck[2]) * K, head, false); n.scale.set(1.3, 0.88, 0.8); }
-  }
-  const parts = { legs, arms, torso, head, tail, ears, eyes: [], brows: [], mouth: new THREE.Group(), cos: new THREE.Group() };
-  head.add(parts.mouth); head.add(parts.cos);
-  parts.neckCos = new THREE.Group(); parts.neckCos.position.set(neckPos[0], hipY + neckPos[1] - 0.12, neckPos[2]); parts.neckCos.scale.set(0.9 * B.body[0], 1, 0.9 * B.body[2]); g.add(parts.neckCos);
-  const holder = new THREE.Group(); holder.position.set(0, hipY + 0.75, 0.5); g.add(holder); parts.holder = holder;
-  const bombHand = buildBomb(0.75); bombHand.visible = false; g.add(bombHand); parts.bombHand = bombHand;
-  const ring = new THREE.Mesh(cachedGeo('ring1.25, 1.5, 48', () => new THREE.RingGeometry(1.25, 1.5, 48)), new THREE.MeshBasicMaterial({ color: cfg.color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; g.add(ring);
-  const ptr = mk(coneG(0.3, 0.6, 4), basicM(0xffffff), 0, 0.06, 1.85, g, false); ptr.rotation.x = Math.PI / 2;
-  const base = (B.scale || 1) * 1.15;
-  g.scale.setScalar(base);
-  g.traverse(o => { if (o.isMesh && o.castShadow === undefined) o.castShadow = true; });
-  // wardrobe anchors in this head's own space
-  const top = (S.earY - 2 - S.neckY) * K, eyeY = (80 - S.neckY) * K, eyeZ = (eyeSurfZ + 0.6 - PV.neck[2]) * K;
-  const armLen = Math.hypot(...['x', 'y', 'z'].map((a, i) => (PV.elL[i] - PV.shL[i]))) * K + 0.55;
-  return { group: g, parts, mats: [furM, torsoM], ring, ptr, hipY, armLen, baseScale: base, blinkT: 99999, breed: name, meshDog: true,
-    headY: neckPos[1], hatY: top, eyeY, eyeZ, faceS: 0.72, holdZ: Math.max(0.5, 0.5 * B.body[2]) };
-}
-function dmTail(tail, B, G, SGm, PV, furM, K, coat) {
-  const t = B.tail, M = new THREE.MeshStandardMaterial({ color: B.tailCol || B.limb || B.coat[0], roughness: 0.85 }), tipM = new THREE.MeshStandardMaterial({ color: B.coat[1], roughness: 0.85 });
-  if (t === 'husky') { const c = dmTube(tail, [[0, 0, 0], [0, 0.18, -0.22], [0, 0.48, -0.36], [0, 0.74, -0.28], [0, 0.86, -0.08]], 0.12, 0.08, M); const e = c.getPointAt(1); mk(sphG(0.11, 18), tipM, e.x, e.y + 0.02, e.z, tail); return; }
-  if (t === 'feather') { dmTube(tail, [[0, 0, 0], [0, 0.1, -0.28], [0, 0.02, -0.56], [0, -0.18, -0.76]], 0.11, 0.07, M); return; }
-  if (t === 'thin') { dmTube(tail, [[0, 0, 0], [0, 0.04, -0.28], [0, 0.14, -0.52], [0, 0.3, -0.66]], 0.07, 0.028, M); return; }
-  if (t === 'curl') { const pts = []; for (let i = 0; i <= 10; i++) { const a = -Math.PI * 0.55 + i / 10 * Math.PI * 1.5; pts.push([0, 0.26 + Math.sin(a) * 0.24, -0.12 - Math.cos(a) * 0.2]); } pts[0] = [0, 0, 0]; const c = dmTube(tail, pts, 0.1, 0.06, M); const e = c.getPointAt(1); mk(sphG(0.065, 14), tipM, e.x, e.y, e.z, tail); return; }
-  if (t === 'pigcurl') { const pts = [[0, 0, 0]]; for (let i = 1; i <= 12; i++) { const a = i / 12 * Math.PI * 1.9; pts.push([Math.sin(a) * 0.06, 0.1 + Math.sin(a) * 0.08, -0.1 - (1 - Math.cos(a)) * 0.06]); } dmTube(tail, pts, 0.06, 0.04, M); return; }
-  if (t === 'stub') { const s = mk(sphG(0.13, 20), M, 0, 0.03, -0.06, tail); s.scale.set(1, 0.9, 1.15); return; }
-  if (t === 'pom') { dmTube(tail, [[0, 0, 0], [0, 0.2, -0.1], [0, 0.42, -0.16]], 0.05, 0.04, M); mk(sphG(0.2, 24), dmCurlMat(B), 0, 0.5, -0.18, tail); return; }
-}
-function dmCurlMat(B) {
-  const key = 'curl_' + B.coat[0];
-  if (DM.tex[key]) return DM.tex[key];
-  const t = canvasTex('curls' + B.coat[0], 256, 256, (c, w, h) => { c.fillStyle = B.coat[1]; c.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { c.strokeStyle = Math.random() < 0.5 ? B.coat[0] : '#ffffff'; c.globalAlpha = 0.45; c.lineWidth = 3; c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 4 + Math.random() * 5, 0, Math.PI * 1.6); c.stroke(); } c.globalAlpha = 1; });
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3);
-  return (DM.tex[key] = new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 0.04, roughness: 0.95 }));
-}
-function dmEars(head, B, PV, K, furM, coat, maskCol) {
-  const S = SEG, ears = [];
-  if (B.ears === 'prick' || B.ears === 'big' || B.ears === 'small') return ears;
-  const earM = new THREE.MeshStandardMaterial({ color: B.earCol || B.coat[0], roughness: 0.85 });
-  const earMat = B.poms ? dmCurlMat(B) : earM;
-  for (const sx of [-1, 1]) {
-    const root = new THREE.Group(); root.position.set(sx * 0.4, (84 - S.neckY) * K, (8 - PV.neck[2]) * K); head.add(root);
-    let e;
-    if (B.ears === 'floppy') { e = mk(sphG(0.22, 28), earMat, sx * 0.06, -0.3, 0.02, root); e.scale.set(0.55, 1.25, 0.3); root.rotation.z = sx * 0.25; }
-    else if (B.ears === 'long') { e = mk(sphG(0.24, 28), earMat, sx * 0.05, -0.45, 0.04, root); e.scale.set(0.55, 1.75, 0.3); root.rotation.z = sx * 0.12; }
-    else if (B.ears === 'button') { root.position.x = -0.03 + sx * 0.36; root.position.y = (80 - S.neckY) * K; e = mk(sphG(0.2, 24), earMat, sx * 0.05, -0.1, 0.06, root); e.scale.set(0.9, 0.75, 0.22); root.rotation.set(-1.0, 0, sx * 0.55); }
-    else if (B.ears === 'rose') { e = mk(sphG(0.16, 24), earMat, sx * 0.05, 0.02, 0, root); e.scale.set(0.9, 0.6, 0.35); root.rotation.set(0.5, 0, sx * 0.9); }
-    ears.push(root);
-  }
-  return ears;
-}
-function dmPoms(B, torso, head, legs, arms, tail, PV, K) {
-  const cm = dmCurlMat(B), S = SEG;
-  const top = mk(sphG(0.42, 32), cm, 0, (90 - S.neckY) * K, (10 - PV.neck[2]) * K, head); top.scale.set(1.05, 0.85, 1.0);
-  for (const l of legs) { const k = l.userData.knee; const p = mk(sphG(0.24, 24), cm, 0, -(SEG.kneeY - SEG.footY) * B.leg * K + 0.12, 0.05, k); p.scale.y = 0.85; }
-  for (const a of arms) mk(sphG(0.2, 24), cm, 0, -0.35, 0.03, a.userData.elbow);
-  const chest = mk(sphG(0.42, 32), cm, 0, (50 - S.hipY) * K * B.body[1], 0.32, torso); chest.scale.set(1.05, 0.75, 0.75);
-}
 
 // --- loading -----------------------------------------------------------
-async function loadDogMesh(base = '') {
-  const [j, img] = await Promise.all([
-    fetch(base + 'assets/dog_geo.json').then(r => r.json()),
-    new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = rej; im.src = base + 'assets/dog_albedo.jpg'; }),
-  ]);
-  DM.geo = dmDecode(j); DM.img = img; DM.seg = dmSegment(DM.geo);
-  { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g2 = c.getContext('2d'); g2.drawImage(img, 0, 0); DM.alb = { w: c.width, h: c.height, d: g2.getImageData(0, 0, c.width, c.height).data }; }
-  DM.pawEnd = {}; for (const sd of ['L', 'R']) { const e = DM.seg.piv['el' + sd], G = DM.geo; let mx = 0; for (const t of DM.seg.parts['fore' + sd]) for (let k = 0; k < 3; k++) { const i = (t * 3 + k) * 3; mx = Math.max(mx, Math.hypot(G.pos[i] - e[0], G.pos[i + 1] - e[1], G.pos[i + 2] - e[2])); } DM.pawEnd[sd] = mx; } DM.ready = true;
-  return DM;
-}
 
 // ---------- switch every dog to the husky-based breed models once they've loaded ----------
 {
@@ -12635,14 +11981,14 @@ const vortexMat = (ribs, twist, spd, amp, body, crest) => new THREE.ShaderMateri
     void main(){ vec3 N = normalize(n); float f = abs(dot(N, e)), rim = pow(1.0 - f, 1.6), lit = clamp(dot(N, normalize(vec3(-0.25, 0.8, 0.55))) * 0.5 + 0.5, 0.0, 1.0);
       float c = smoothstep(-0.15, 0.95, w), top = smoothstep(0.72, 1.0, w), fade = smoothstep(0.0, 0.2, q) * (1.0 - smoothstep(0.94, 1.0, q));
       vec3 col = mix(vec3(0.01, 0.03, 0.17), vec3(0.10, 0.46, 0.95), c); col = mix(col, vec3(0.75, 1.15, 1.45), top * ${crest.toFixed(2)}); col *= 0.55 + 0.75 * lit; col += vec3(0.25, 0.5, 0.75) * rim * c * 0.7;
-      gl_FragColor = vec4(col, fade * clamp(${body.toFixed(2)} + 0.62 * c + 0.25 * rim, 0.0, 0.95));
+      gl_FragColor = vec4(col, fade * max(clamp(${body.toFixed(2)} * 0.72 + 0.5 * c + 0.2 * rim, 0.0, 0.9), smoothstep(0.42, 0.7, w)));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });
 const VLAY = [['wave', [0.33, 1.75, 0.95, 0.5], [5.0, 1.0, 1.5, 0.15, 0.68, 1.0]], ['core', [0.13, 1.6, 0.9, 0.34], [7.0, -1.0, 2.4, 0.2, 0.55, 1.0]]].map(([k, g, m], i) => ({ k, g, m: vortexMat(...m), o: [12, 11][i] }));
 { const b = buildProjectile; buildProjectile = function (type) { if (type !== 'blaster') return b(type); const g = new THREE.Group(), v = new THREE.Group(); for (const l of VLAY) { const m = new THREE.Mesh(vortexGeo(l.k, ...l.g), l.m); m.renderOrder = l.o; v.add(m); } v.scale.set(0.5, 0.5, 0.15); g.add(v); g.userData.vortex = v; v.rotation.z = Math.random() * 6; return g; }; }
 // it spins the whole way, and the tail unwinds out of the barrel as it leaves
-{ const b = extrasFrame; extrasFrame = function (dt, t) { b(dt, t); if (paused) return; vortexU.value = (vortexU.value + dt / 60) % 600; const go = (m, age) => { const v = m && m.userData.vortex; if (!v) return; const k = Math.min(1, age / 6), e = 1 - (1 - k) * (1 - k); v.rotation.z += 0.16 * dt; v.scale.set(0.45 + 0.65 * e, 0.45 + 0.65 * e, 0.15 + 0.95 * e); }; for (const q of bullets) go(q.mesh, q.age); for (const q of clientBullets.values()) go(q.mesh, q.age); }; }
+{ const b = extrasFrame; extrasFrame = function (dt, t) { b(dt, t); if (paused) return; vortexU.value = (vortexU.value + dt / 60) % 600; const go = (m, age, id) => { const v = m && m.userData.vortex; if (!v) return; if (!v.userData.sz) { const r = Math.abs(Math.sin((id | 0) * 12.9898) * 43758.5453) % 1; v.userData.sz = 0.82 + r * 0.4; } const k = Math.min(1, age / 6), e = 1 - (1 - k) * (1 - k); v.rotation.z += 0.16 * dt; v.scale.set(0.45 + 0.65 * e, 0.45 + 0.65 * e, 0.15 + 0.95 * e).multiplyScalar(v.userData.sz); }; for (const q of bullets) go(q.mesh, q.age, q.id); for (const [id, q] of clientBullets) go(q.mesh, q.age, id); }; }
 
 const SW = (() => {
   const { on } = WS, bx = YD.bx, N1 = (u, s) => 0.5 * Math.sin(u * 1.3 + s) + 0.3 * Math.sin(u * 2.9 + s * 2.1) + 0.2 * Math.sin(u * 6.1 + s * 3.3);
@@ -13401,6 +12747,84 @@ function puddleModel(p) {
 Object.assign(window.__dbgX, { sq: () => squirrels, nuts: () => nuts, sqAt, sqLoop, sqStep: d => squirrelUpdate(d), sqRender: squirrelRender, flatten, nutGo: (k, id = 0) => { const o = squirrels.find(q => q.st === 3) || squirrels.find(q => q.st === 2 && sqAt(q.s)[4] !== 2 && !sqAt(q.s)[5]); if (!o) return 0; o.k = k; o.who = id; o.st = 4; o.t = SQN.wind[k]; return 1; }, PK, pkTrees: () => parkTrees, caps: () => { let n = 0; arenaGroup.traverse(o => { if (o.isMesh && !o.visible) n++; }); return n; }, nutCd: v => { nutCd = v; } });
 
 
+
+// =====================================================================
+// 52. LOADING: arenas are painted in small slices, so nothing freezes, and nobody starts before they can see
+// =====================================================================
+const pumpTex = ms => { const t = performance.now(); while (texQ.length && performance.now() - t < ms) if (texQ[0].next().done) texQ.shift(); };
+const loader = { on: false, quiet: false, phase: '', total: 0, t0: 0, first: true };
+{ const st = document.createElement('style'); st.textContent = '#loadBox{position:fixed;left:50%;bottom:7vh;transform:translateX(-50%);z-index:46;min-width:240px;padding:10px 18px 12px;border-radius:16px;background:rgba(18,15,44,.9);color:#fff;font-weight:700;text-align:center;pointer-events:none}#loadBox u{display:block;height:7px;margin-top:8px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}#loadBox i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#4fd8ea,#ffe08a)}'; document.head.appendChild(st); const d = document.createElement('div'); d.id = 'loadBox'; d.className = 'hidden'; d.setAttribute('role', 'status'); d.innerHTML = '<span></span><u><i></i></u>'; document.body.appendChild(d); }
+{ const b = buildArena; buildArena = function (key, layout) { texStream = true; try { return b(key, layout); } finally { texStream = false; if (!loader.quiet) Object.assign(loader, { on: true, phase: 'paint', total: Math.max(1, texQ.length), t0: performance.now() }); } }; }
+// get the shaders ready off to one side while the old picture stays up
+function compileScene() { const old = renderer.getRenderTarget(); renderer.setRenderTarget(bloomOn ? sceneRT : null); try { renderer.compile(scene, camera); } catch (e) { console.warn('shaders', e); } finally { renderer.setRenderTarget(old); } }
+const shadersReady = () => renderer.info.programs.every(p => !p.isReady || p.isReady());
+function stepLoad() {
+  if (loader.phase === 'paint') { pumpTex(document.hidden ? 150 : 24); const q = 1 - texQ.length / loader.total; if (loader.first) window.__bootStep && window.__bootStep(70 + q * 26, 'Painting the arena…'); else if (performance.now() - loader.t0 > 140) { show('loadBox'); $('loadBox').firstChild.textContent = `Loading ${theme.name}`; $('loadBox').querySelector('i').style.width = `${Math.round(q * 100)}%`; } if (!texQ.length) { loader.phase = 'compile'; compileScene(); } }
+  if (loader.phase === 'compile' && (shadersReady() || performance.now() - loader.t0 > 12000)) { loader.on = loader.first = false; warm.add(themeKey); hide('loadBox'); perf.n = perf.ms = 0; if (netRole === 'client' && groom) groom.presence({ ok: arenaId }); }
+  return loader.on;
+}
+setInterval(() => { if (document.hidden && loader.on) stepLoad(); }, 120);
+// ---------- what's coming up: decided early, so everybody can get it ready while they wait in the lobby ----------
+const warm = new Set(), warmKit = [...PKEYS]; let nextUp = [], kitDone = 0;
+function prewarm() {
+  if (loader.on || texQ.length || state !== 'menu' || document.hidden || practice || !$('editor').classList.contains('hidden')) return;
+  const k = (netRole === 'client' ? nextUp : lineup).slice(0, 2).find(t => own(THEMES, t) && !warm.has(t));
+  if (k) { const key = themeKey, layout = currentLayout; warm.add(k); loader.quiet = true; try { buildArena(k); compileScene(); } catch (e) { console.warn('prewarm', e); } finally { try { buildArena(key, layout); } finally { loader.quiet = false; } } return; }
+  if (kitDone < warmKit.length) { texStream = true; try { buildPickupModel(warmKit[kitDone]); if (own(WEAPONS, warmKit[kitDone])) buildProjectile(warmKit[kitDone]); } catch (e) {} finally { texStream = false; kitDone++; } }
+}
+setInterval(prewarm, 900);
+{ const b = refreshTextures; refreshTextures = function () { texQ.length = 0; warm.clear(); kitDone = 0; b(); }; }
+{ const b = applySnap; applySnap = function (s) { if (Array.isArray(s && s.nx)) nextUp = s.nx.slice(0, 2); b(s); }; }
+
+Object.assign(window.__dbgX, { loader, gate, warm: () => [...warm], lineup: () => lineup, party, room: () => groom, seats: () => players.map(p => [p.netName, p.remotePeer ? 1 : 0, p.remoteCid ? 1 : 0, p.isBot ? 1 : 0]), stopHosting, leaveGame, kickFriend: i => kickFriend(players[i]), code: () => roomCode, role: () => netRole, dropLine: () => groom._cut() });
+
+
+// =====================================================================
+// 53. LEADERBOARDS: friends you've played with, and the whole world once a score server is set up
+// =====================================================================
+// Worldwide scores need a small free database. See LEADERBOARD.md in the repo: make a Firebase project, then put its two public values here.
+const WORLD = { url: '', key: '' };
+const playerId = (() => { let v = load('cid', ''); if (!/^[a-z0-9]{8,24}$/.test(v)) { v = Math.random().toString(36).slice(2, 14).padEnd(10, '0'); store('cid', v); } return v; })();
+const NUM = (v, hi = 1e7) => (Number.isFinite(+v) ? clamp(Math.floor(+v), 0, hi) : 0);
+const RUDE = /f+u+c+k|sh[i1]t|c+u+n+t|n[i1]gg|f[a4]gg|b[i1]tch|wh[o0]re|r[a4]pe|n[a4]z[i1]|p[a4]k[i1]\b|r[e3]t[a4]rd|sl[u]t|w[a4]nk/i;
+// one line of the table. Everything from somebody else's computer goes through here before it's stored or shown
+const cleanCard = c => { if (!c || typeof c !== 'object' || !/^[A-Za-z0-9]{8,40}$/.test(c.i)) return null; const m = NUM(c.m); return { i: String(c.i), n: String(c.n || 'Pup').replace(/[^\p{L}\p{N} _.'!-]/gu, '').trim().slice(0, 14) || 'Pup', b: clamp(c.b | 0, 0, DOGS.length - 1), x: NUM(c.x, 1e8), w: Math.min(NUM(c.w), m), k: Math.min(NUM(c.k), m * 200), m }; };
+const myCard = () => ({ i: playerId, n: myName() || 'Pup', b: myBreed | 0, x: lifetime.xp || 0, w: lifetime.wins || 0, k: lifetime.kills || 0, m: lifetime.matches || 0 });
+let pals = (() => { const o = load('friends', {}), r = {}; for (const [k, v] of Object.entries(o || {}).slice(0, 200)) { const c = cleanCard(v); if (c && c.i === k) r[k] = { ...c, t: NUM(v.t, 1e14) }; } return r; })(), boardSent = '';
+function meet(list) { let n = 0; for (const c of list.map(cleanCard)) { if (!c || c.i === playerId) continue; const old = pals[c.i], t = Date.now(); if (!old || JSON.stringify({ ...old, t: 0 }) !== JSON.stringify({ ...c, t: 0 }) || t - old.t > 6e4) { pals[c.i] = { ...c, t }; n++; } } if (!n) return; pals = Object.fromEntries(Object.entries(pals).sort((a, b) => b[1].t - a[1].t).slice(0, 100)); store('friends', pals); if (!$('board').classList.contains('hidden')) drawBoard(); }
+// the host collects everybody's card and passes the set round, so all the friends in a party get each other's
+function shareBoard() { if (netRole !== 'host' || !groom) return; const list = groom.peers().map(p => cleanCard(p.presence && p.presence.pf)).filter(Boolean); meet(list); const all = [myCard(), ...list].slice(0, 9), js = JSON.stringify(all) + groom.peers().length; if (js === boardSent) return; boardSent = js; groom.emit('board', all); }
+const takeBoard = l => { if (Array.isArray(l)) meet(l.slice(0, 9)); };
+{ const b = recordLifetime; recordLifetime = function (k, d, won) { const r = b(k, d, won); if (netRole === 'client' && groom) groom.presence({ pf: myCard() }); else shareBoard(); worldPush(); return r; }; }
+
+// ---------- the worldwide table (Firebase: anonymous sign-in, so each browser can only ever change its own line) ----------
+const worldOn = () => /^https:\/\/[\w.-]+$/.test(WORLD.url) && !!WORLD.key; let wAuth = null, wBusy = null;
+async function getJson(u, o) { const c = new AbortController(), t = setTimeout(() => c.abort(), 8000); try { const r = await fetch(u, { ...o, signal: c.signal }); if (!r.ok) throw new Error('http ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
+async function worldAuth() {
+  if (wAuth && wAuth.until > Date.now() + 6e4) return wAuth; if (wBusy) return wBusy; const post = (u, body, type) => getJson(`https://${u}?key=${encodeURIComponent(WORLD.key)}`, { method: 'POST', headers: { 'Content-Type': type }, body });
+  return wBusy = (async () => { const saved = load('world', ''); let r = null; if (saved) try { const j = await post('securetoken.googleapis.com/v1/token', `grant_type=refresh_token&refresh_token=${encodeURIComponent(saved)}`, 'application/x-www-form-urlencoded'); r = { id: j.user_id, tok: j.id_token, ref: j.refresh_token, s: +j.expires_in }; } catch (e) { if (!/http 4/.test(e.message)) throw e; } if (!r) { const j = await post('identitytoolkit.googleapis.com/v1/accounts:signUp', '{"returnSecureToken":true}', 'application/json'); r = { id: j.localId, tok: j.idToken, ref: j.refreshToken, s: +j.expiresIn }; } store('world', r.ref); return wAuth = { id: r.id, tok: r.tok, until: Date.now() + (r.s || 3600) * 1000 }; })().finally(() => { wBusy = null; });
+}
+async function worldPush() { if (!worldOn() || !myName() || RUDE.test(myName()) || settings.world === 'off') return; try { const a = await worldAuth(), c = cleanCard(myCard()); await getJson(`${WORLD.url}/lb/${a.id}.json?auth=${encodeURIComponent(a.tok)}`, { method: 'PUT', body: JSON.stringify({ n: c.n, b: c.b, x: c.x, w: c.w, k: c.k, m: c.m, t: { '.sv': 'timestamp' } }) }); } catch (e) {} }
+async function worldTop(key) { const o = await getJson(`${WORLD.url}/lb.json?orderBy=${encodeURIComponent(JSON.stringify(key))}&limitToLast=100`); return Object.entries(o || {}).map(([i, v]) => cleanCard({ ...v, i })).filter(c => c && !RUDE.test(c.n)); }
+
+// ---------- the page ----------
+let bTab = 'friends', bKey = 'w', bSeq = 0; const B_KEYS = { w: 'Wins', k: 'Knockouts', x: 'Level' }, ago = t => { const m = (Date.now() - t) / 6e4; return m < 3 ? 'now' : m < 60 ? `${m | 0} min ago` : m < 1440 ? `${m / 60 | 0} h ago` : `${m / 1440 | 0} d ago`; };
+{ const o = document.createElement('div'); o.id = 'board'; o.className = 'overlay hidden'; o.style.zIndex = 41; o.innerHTML = `<div class="panel sp"><h2>🏅 Leaderboard</h2><div class="row" id="bTabs"><button data-t="friends">Friends</button><button data-t="world">Worldwide</button></div><div class="row" id="bKeys">${Object.entries(B_KEYS).map(([k, t]) => `<button data-k="${k}">${t}</button>`).join('')}</div><div id="bList" aria-live="polite"></div><div class="tag" id="bNote"></div><div class="row"><button class="big" id="bClose" style="margin-top:0">Done</button></div></div>`; document.body.appendChild(o);
+  const st = document.createElement('style'); st.textContent = '#bList{margin:10px 0;max-height:52vh;overflow:auto}#bList table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#bList th{font-size:.75rem;opacity:.65;text-align:right;padding:4px 8px;font-weight:700}#bList td{padding:8px;text-align:right;border-top:1px solid rgba(255,255,255,.08)}#bList th:nth-child(2),#bList td:nth-child(2){text-align:left;width:46%}#bList th:first-child,#bList td:first-child{text-align:center;width:44px}#bList tr.me td{background:rgba(79,216,234,.16)}#bList .on{color:#ffcf5c;font-weight:800}#bList small{opacity:.6;margin-left:6px}#bList .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px}#bList .empty{padding:26px 8px;text-align:center;opacity:.8;line-height:1.5}#myNameRow{display:flex;gap:8px;align-items:center;margin:0 0 8px}#myNameRow input{flex:1;min-width:0}.lob button.kick{padding:1px 8px;font-size:.72rem;margin-left:6px}@media(max-width:560px){#bList th:nth-child(6),#bList td:nth-child(6){display:none}#bList td,#bList th{padding:7px 4px}}'; document.head.appendChild(st);
+  $('bTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { bTab = b.dataset.t; drawBoard(); } }); $('bKeys').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { bKey = b.dataset.k; drawBoard(); } }); $('bClose').addEventListener('click', () => hide('board')); o.addEventListener('click', e => { if (e.target === o) hide('board'); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !o.classList.contains('hidden')) { hide('board'); e.stopImmediatePropagation(); } }, true); }
+function boardTable(list, mine) { list = list.slice().sort((a, b) => b[bKey] - a[bKey] || b.x - a.x); const at = list.findIndex(c => c.i === mine); const row = (c, i) => `<tr class="${c.i === mine ? 'me' : ''}"><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td><span class="dot" style="background:${DOGS[c.b].hex}"></span>${esc(c.n)}${c.i === mine ? ' (you)' : ''}${c.t && c.i !== mine ? `<small>${ago(c.t)}</small>` : ''}</td><td class="${bKey === 'w' ? 'on' : ''}">${c.w}</td><td class="${bKey === 'k' ? 'on' : ''}">${c.k}</td><td class="${bKey === 'x' ? 'on' : ''}">${xpLevel(c.x)}</td><td>${c.m ? Math.round(c.w / c.m * 100) : 0}%</td></tr>`; return `<table><tr><th></th><th>Player</th><th>Wins</th><th>KOs</th><th>Level</th><th>Win rate</th></tr>${list.slice(0, 100).map(row).join('')}</table>${at >= 100 ? `<div class="tag">You’re number ${at + 1}</div>` : ''}`; }
+async function drawBoard() {
+  if (!worldOn()) bTab = 'friends'; $('bTabs').classList.toggle('hidden', !worldOn()); $('bTabs').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.t === bTab)); $('bKeys').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.k === bKey)); const L = $('bList'), seq = ++bSeq;
+  if (bTab === 'friends') { const f = Object.values(pals); L.innerHTML = boardTable([cleanCard(myCard()), ...f], playerId) + (f.length ? '' : '<div class="empty">Nobody here yet. Host a game or join one, and everyone you play with shows up automatically.</div>'); $('bNote').textContent = f.length ? 'Friends’ scores update whenever you’re in a party together.' : ''; return; }
+  L.innerHTML = '<div class="empty">Fetching the top dogs…</div>'; $('bNote').textContent = ''; try { await worldPush(); const list = await worldTop(bKey); if (seq !== bSeq) return; const id = wAuth && wAuth.id, me = cleanCard({ ...myCard(), i: id || playerId }); if (!list.some(c => c.i === id) && myName()) list.push(me); L.innerHTML = boardTable(list, id || playerId); $('bNote').textContent = myName() ? 'Top 100 players.' : 'Set your name on the menu to appear here.'; } catch (e) { if (seq === bSeq) L.innerHTML = '<div class="empty">Couldn’t reach the worldwide board. Check your connection and try again.</div>'; }
+}
+{ const tools = document.querySelector('.mxTools'); if (tools) { const b = document.createElement('button'); b.id = 'boardBtn'; b.textContent = 'Leaderboard'; b.addEventListener('click', e => { e.currentTarget.blur(); show('board'); drawBoard(); }); tools.prepend(b); }
+  const card = $('profileCard'); if (card) { const r = document.createElement('div'); r.id = 'myNameRow'; r.innerHTML = '<label for="myName" class="tag" style="margin:0">Your name</label><input class="txt" id="myName" maxlength="14" placeholder="Pup" autocomplete="nickname">'; card.before(r); const f = $('myName'); f.value = myName(); f.addEventListener('change', () => { store('name', f.value.trim().slice(0, 14)); $('nameBox').value = myName(); boardSent = ''; shareBoard(); worldPush(); }); $('nameBox').addEventListener('change', () => { f.value = $('nameBox').value; }); }
+  $('lobbyList').addEventListener('click', e => { const b = e.target.closest('.kick'); if (b) { const p = players[+b.dataset.p]; if (p) kickFriend(p); lobbyTick = 0; } }); }
+
+Object.assign(window.__dbgX, { pals: () => pals, WORLD, drawBoard });
+
+
 wireExtras();
 { const D = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) || /[?&]debug\b/.test(location.search); if (!D) delete window.__dbgX; }
 // Keep the host's game running if its tab is in the background
@@ -13409,7 +12833,7 @@ setInterval(() => {
   const now = performance.now();
   let left = Math.min(240, (now - lastT) / (1000 / 60));
   lastT = now;
-  if (paused) { netTick(left); return; }
+  if (paused || loader.on) { netTick(left); return; }
   while (left > 0) { const step = Math.min(2, left); update(step, now); left -= step; }
 }, 50);
 
@@ -13418,7 +12842,7 @@ spawnAll();
 hideCenter();
 wireScreens();
 requestAnimationFrame(frame);
-{ const c = parseCode(location.hash); if (c) openJoinPanel(c); }
+{ const c = parseCode(location.hash), p = party.load(); if (p && (!c || partyBase(c) === partyBase(p.code))) resumeParty(); else if (c) { party.clear(); openJoinPanel(c); } }
 
 // Exposed for automated testing
 window.__bark = { hurt: (i, a, dx = 1, dz = 0, c = 'blaster') => damage(players[i], a, players[0], dx, dz, c), get roundTime() { return roundTime; }, set roundTime(v) { roundTime = v; }, get zone() { return [zoneR, zoneCX, zoneCZ]; }, applyCos: (m, c) => applyCosmetics(m, c), get COS() { return COS; }, players, get state() { return state; }, get bullets() { return bullets; }, setTheme: k => { buildArena(k); }, startMatch, get gibs() { return gibs; }, get obstacles() { return obstacles; }, get mode() { return mode; }, get bombsN() { return bombs.length; }, dbg: () => ({ state, mode, netRole, mySlot, wave: waveInfo, npcs: npcs.length, cnpcs: clientNpcs.size, snapAge: Math.round(performance.now() - lastSnapAt), chat: document.getElementById('chatLog').textContent }), set timeScale(v) { timeScale = v; }, dbg2: () => ({ arena: ARENA, half: HALF, zone: ZONE_MAX, n: players.length, spawn7: DOGS[7].spawn, role: netRole, walls: obstacles.length }), ext: { hz: () => hz, hzGo: () => { if (hz && hz.ph === 0) hz.t = 1; }, setPlayerCount, cfg, setCustom: a => { customArena = validArena(a); useCustom = !!customArena; }, get killcam() { return killcam; }, get practice() { return practice; }, get hostSlot() { return hostSlot; }, startPractice, get fxN() { return fxSprites.length; } }, rags, goreN: () => BL.on ? [BL.drops.length, Object.values(BL.ch).reduce((a, c) => a + c.a.length, 0), Object.values(BL.st).reduce((a, c) => a + c.m.count, 0)] : 0, ko: (i, cause, dx = 1, dz = 0) => { players[i].invuln = 0; kill(players[i], players[(i + 1) % players.length], cause, dx, dz); }, get bev() { return bev; }, bevGo: () => { if (bev && bev.ph === 0) bev.t = 1; }, bevStep: d => bevUpdate(d), PROPS: () => PROPS, THEMES: () => THEMES, PROP_SCALE: () => PROP_SCALE, PLACE: () => PLACE, get podium() { return podium; }, podiumFor: (a, cos) => { removePodium(); buildPodium(a.map(i => ({ cfg: DOGS[i], cos: Object.assign({}, players[0].cos, cos), team: 0 }))); return podium; }, dogName: i => DOGS[i].name, podStep: (d, t) => updatePodium(d, t), headPoints, WIN_BONE, get AR() { return { HALF, AS, layout: currentLayout, hz: hzStatic, spawns: layoutSpawns(), band: cfg.hazards ? HZ_BAND[themeKey] || 0 : 0 }; }, setSize: v => setArenaSize(v), lookU, GFX, sceneRT, buildHeli: () => buildHeli(), colaTex: () => colaTex(), beachSpots: () => beachSpots, get weather() { return weather; }, startRound: () => startRound(), get flock() { return flock; }, tickFlock: t => tickFlock(t), pigeonGo: (i, s) => pigeonGo(flock[i], s), untangle: k => untangle(k), untangleInfo: () => untangle(themeKey), applyWeather: w => { applySky(themeKey); applyWeather(w); }, perf, autoQuality: n => autoQuality(n), applyQuality: () => applyQuality(), settings, makeLayout: k => makeLayout(k), propBox: (t, r, s) => propBox(t, r, s), sprStep: n => { for (let i = 0; i < n; i++) { update(1, 0); bevUpdate(1); sprinklerLook(0, 1); } }, HZB: () => HZ_BAND, decorAt: () => decorAt.l, cfg: () => cfg, antiFlicker, endNow: () => endMatch(), step: (n, d = 1) => { for (let i = 0; i < n; i++) update(d, performance.now()); }, set tough(v) { TOUGH = v; }, get replayUi() { return paused; }, setGore: g => { gore = g; }, camOverride: null };
@@ -13427,7 +12851,7 @@ window.__bark = { hurt: (i, a, dx = 1, dz = 0, c = 'blaster') => damage(players[
 { const DEBUG = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) || /[?&]debug\b/.test(location.search);
   if (!DEBUG) { delete window.__bark; delete window.__b3; delete window.__THREE; window.__forceTheme = undefined; } }
 
-requestAnimationFrame(() => requestAnimationFrame(() => { try { window.__bootDone && window.__bootDone(); } catch (e) {} }));
+{ const t = setInterval(() => { if (loader.on) return; clearInterval(t); requestAnimationFrame(() => { try { window.__bootDone && window.__bootDone(); } catch (e) {} }); }, 40); }
 </script>
 </body>
 </html>

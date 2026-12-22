@@ -74,7 +74,7 @@
   .keyrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 3px 0; font-size: 0.85rem; }
   .keyrow button { min-width: 110px; padding: 4px 10px; }
   #keyList { max-height: 240px; overflow-y: auto; text-align: left; }
-  #settings .panel, #wardrobe .panel { max-height: 90vh; overflow-y: auto; }
+  #settings .panel, #wardrobe .panel { max-height: calc(90vh / var(--uiz, 1)); overflow-y: auto; }
   button:disabled { opacity: 0.45; cursor: default; transform: none; }
   #touch { position: fixed; inset: 0; z-index: 9; touch-action: none; }
   .stick { position: absolute; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.35); display: none; pointer-events: none; }
@@ -104,7 +104,7 @@
   #tut { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: rgba(12,14,26,0.9); border: 2px solid #ffb347; border-radius: 12px; padding: 10px 16px; z-index: 14; color: #fff; min-width: 340px; max-width: 92vw; font-size: 0.85rem; }
   #tut h3 { margin: 0 0 6px; font-size: 1rem; } #tut .step { opacity: 0.45; margin: 2px 0; } #tut .step.cur { opacity: 1; font-weight: 700; color: #ffd27a; } #tut .step.done { opacity: 0.75; }
   #tut button { margin-top: 8px; }
-  #editor .panel { max-width: 920px; max-height: 94vh; overflow-y: auto; }
+  #editor .panel { max-width: 920px; max-height: calc(94vh / var(--uiz, 1)); overflow-y: auto; }
   #edWrap { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; align-items: flex-start; text-align: left; }
   #edCanvas { border-radius: 8px; cursor: crosshair; width: 440px; max-width: 86vw; border: 2px solid rgba(255,255,255,0.2); }
   #edSide { width: 330px; max-width: 86vw; } #edSide .row { flex-wrap: wrap; } #edSide button { font-size: 0.75rem; padding: 5px 8px; }
@@ -137,7 +137,7 @@
   .lob { margin: 3px 0; } .lob i { color: #aab; font-size: 0.78rem; } .rdy { color: #7cff6b; font-weight: 700; } .nrdy { color: #ffb74d; }
   #wardrobe.overlay { justify-content: flex-end; }
   body.wardrobeOpen #menu, body.wardrobeOpen #cards { visibility: hidden; }
-  #wardrobe .panel { margin-right: 3vw; max-width: min(620px, 60vw); max-height: 92vh; overflow-y: auto; }
+  #wardrobe .panel { margin-right: 3vw; max-width: min(620px, calc(60vw / var(--uiz, 1))); max-height: calc(92vh / var(--uiz, 1)); overflow-y: auto; }
   @media (max-width: 760px) { #wardrobe .panel { margin-right: 0; max-width: 100%; } }
   .breedRow { gap: 6px; } .breedBtn { display: flex; flex-direction: column; align-items: center; padding: 6px 10px; min-width: 86px; font-size: 0.82rem; line-height: 1.15; }
   .breedBtn small { font-size: 0.62rem; color: #ffd27a; font-weight: 600; margin-top: 2px; } .breedBtn.sel { background: #2ecc71; border-color: #2ecc71; } .breedBtn.sel small { color: #fff; }
@@ -215,10 +215,10 @@
   body.onMenu #cards, body.onMenu #topbar, body.onMenu #touch { display: none !important; }
 
   #menu { background: none; padding: 0; }
-  #menu .panel.mx { all: unset; box-sizing: border-box; pointer-events: none; width: 100%; height: 100%; padding: 24px; display: grid; gap: 0 24px; grid-template-columns: minmax(300px, 352px) minmax(0, 1fr) minmax(300px, 352px); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "play logo side" "play . side" "play go side";
+  #menu .panel.mx { all: unset; zoom: var(--uizm, 1); box-sizing: border-box; pointer-events: none; width: 100%; height: 100%; padding: 24px; display: grid; gap: 0 24px; grid-template-columns: minmax(300px, 352px) minmax(0, 1fr) minmax(300px, 352px); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "play logo side" "play . side" "play go side";
     font-size: 16px; color: #f1f1ff; user-select: none; }
   #menu .mxLogo { grid-area: logo; align-self: start; } #menu .mxLogo img { width: min(560px, 100%); margin: 0 auto; filter: drop-shadow(0 8px 18px rgba(10,6,40,0.55)); }
-  #menu .mxBox { pointer-events: auto; background: var(--glass); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; overflow-y: auto; max-height: calc(100vh - 48px); align-self: center; scrollbar-width: thin; scrollbar-color: rgba(150,160,240,0.35) transparent; }
+  #menu .mxBox { pointer-events: auto; background: var(--glass); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; overflow-y: auto; max-height: calc(100vh / var(--uizm, 1) - 48px); align-self: center; scrollbar-width: thin; scrollbar-color: rgba(150,160,240,0.35) transparent; }
   #menu .mxPlay { grid-area: play; } #menu .mxSide { grid-area: side; }
   #menu .label { text-transform: none; letter-spacing: 0; font-size: 0.95rem; font-weight: 800; font-style: italic; color: var(--gold); text-align: left; margin: 16px 0 8px; } #menu .mxPlay > .label:first-child { margin-top: 0; }
   #menu .row { justify-content: flex-start; gap: 6px; } #menu .row button { padding: 7px 12px; font-size: 0.86rem; }
@@ -241,6 +241,17 @@
   @media (min-width: 600px) and (max-width: 999px), (min-width: 600px) and (max-height: 560px) {
     #menu .panel.mx { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); grid-template-areas: "logo go" "play side"; } #menu .mxLogo img { width: auto; max-width: 100%; height: min(120px, 22vh); margin: 0; } #menu .mxGo { bottom: auto; top: 0; align-self: center; }
   }
+  #gfxLost { position: fixed; inset: 0; z-index: 500; display: flex; align-items: center; justify-content: center; background: rgba(15,12,40,0.8); } #gfxLost.hidden { display: none; }
+  #menu #startBtn { white-space: nowrap; }
+  body.atEnd #topbar, body.atEnd #subs { display: none; }
+  .overlay .panel .label { text-transform: none; letter-spacing: 0; font-weight: 800; font-style: italic; color: var(--gold); }
+  @media (min-width: 1000px) and (max-width: 1180px) { #menu .panel.mx { grid-template-columns: 300px minmax(0, 1fr) 260px; padding: 16px; gap: 0 14px; } #menu .mxBox { padding: 14px; } #menu .breedBtn { font-size: 0.66rem; } #menu #startBtn { padding: 15px 34px; } }
+  /* fingers need room */
+  @media (pointer: coarse), (max-width: 999px), (max-height: 560px) {
+    details.ms summary { padding: 9px 0; } .msgrid select { min-height: 34px; } .msgrid input[type=checkbox] { width: 24px; height: 24px; } .msgrid label { min-height: 36px; } #settings button, .coatBtn, #menu .coatBtn { min-height: 34px; }
+  }
+  @media (max-width: 380px) { #menu .breedBtn { font-size: 0.64rem; letter-spacing: -0.4px; } }
+  .padSel { outline: 3px solid var(--gold) !important; outline-offset: 3px; }
 </style>
 </head>
 <body>
@@ -255,6 +266,9 @@
   window.__bootStep=function(p,m){ if(bar) bar.style.width=Math.max(parseFloat(bar.style.width)||0,p)+'%'; if(m&&msg) msg.textContent=m; };
   window.__bootTick=setInterval(function(){ var s=(Date.now()-t0)/1000; window.__bootStep(Math.min(85, 8+s*9), steps[Math.min(steps.length-1, Math.floor(s/2.2))]);
     if(s>25){ msg.textContent='This is taking a while — a slow connection can take a minute on first load.'; document.getElementById('bootRetry').style.display='inline-block'; } },300);
+  // if the game can't start, say so plainly and offer a way out
+  window.__bootFail=function(m){ if(!document.getElementById('boot')) return; clearInterval(window.__bootTick); msg.textContent=m; msg.style.maxWidth='min(460px,86vw)'; msg.style.textAlign='center'; document.getElementById('bootRetry').style.display='inline-block'; };
+  addEventListener('error',function(e){ if(!document.getElementById('boot')) return; var t=e.target&&e.target.tagName==='SCRIPT'; if(t&&/peerjs/.test(e.target.src||'')) return; if(e.message||t) window.__bootFail(/WebGL/i.test(e.message||'')?'DogDays needs 3D graphics (WebGL), which is turned off or not supported in this browser. Try Chrome, Edge or Firefox, with hardware acceleration switched on.':t||/import|module|fetch/i.test(e.message||'')?'Part of the game couldn\u2019t download. Check your connection, then try again.':'Something went wrong while loading. Try again, and if it keeps happening, clear this site\u2019s saved data.'); },true);
   window.__bootDone=function(){ clearInterval(window.__bootTick); window.__bootStep(100,'Ready!'); var b=document.getElementById('boot'); if(b){ b.style.opacity='0'; setTimeout(function(){ b.remove(); },450); } };
 })();
 </script>
@@ -448,7 +462,10 @@ const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function wrapAngle(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
 function store(k, v) { try { localStorage.setItem('bark_' + k, JSON.stringify(v)); } catch (e) {} }
-function load(k, d) { try { const v = localStorage.getItem('bark_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+// a damaged or hand-edited save must never stop the game loading: anything of the wrong type falls back to the default
+const sameType = (d, v) => d === null || d === undefined ? true : typeof d === 'number' ? Number.isFinite(v) : Array.isArray(d) ? Array.isArray(v) : typeof d === 'object' ? !!v && typeof v === 'object' && !Array.isArray(v) : typeof v === typeof d;
+function load(k, d) { try { const s = localStorage.getItem('bark_' + k); if (s === null) return d; const v = JSON.parse(s); return sameType(d, v) ? v : d; } catch (e) { return d; } }
+function loadInto(base, k) { const v = load(k, {}); for (const f in v) if (!(f in base) || sameType(base[f], v[f])) base[f] = v[f]; return base; }
 
 const geoCache = new Map();
 function cachedGeo(key, make) { if (!geoCache.has(key)) geoCache.set(key, make()); return geoCache.get(key); }
@@ -560,7 +577,7 @@ function makeImpulse(sec) {
 const reverb = audioCtx.createConvolver(); reverb.buffer = makeImpulse(2.3); reverb.connect(master);
 const musicRev = audioCtx.createGain(); musicRev.gain.value = 0.22; musicGain.connect(musicRev); musicRev.connect(reverb);
 const sfxRev = audioCtx.createGain(); sfxRev.gain.value = 0.1; sfxGain.connect(sfxRev); sfxRev.connect(reverb);
-let musicVol = load('music', 45), sfxVol = load('sfx', 80);
+let musicVol = clamp(load('music', 45), 0, 100), sfxVol = clamp(load('sfx', 80), 0, 100);
 function applyVolumes() { musicGain.gain.value = (musicVol / 100) * 0.5; sfxGain.gain.value = sfxVol / 100; }
 applyVolumes();
 function ensureAudio() { if (audioCtx.state === 'suspended') audioCtx.resume(); }
@@ -1011,16 +1028,18 @@ const COS = {
   ],
 };
 const COS_KEYS = ['hat', 'glasses', 'band'];
-let lifetime = Object.assign({ kills: 0, wins: 0, matches: 0, deaths: 0 }, load('stats', {}));
-let myCos = Object.assign({ hat: 'party', glasses: 'none', band: 'red' }, load('cos', {}));
+let lifetime = loadInto({ kills: 0, wins: 0, matches: 0, deaths: 0, bones: 0, dailies: 0 }, 'stats');
+let myCos = loadInto({ hat: 'party', glasses: 'none', band: 'red' }, 'cos');
 const cosUnlocked = item => !item.need || (lifetime.bought || []).includes(item.id) || (lifetime[item.need[0]] || 0) >= item.need[1];
 const cosIdx = c => COS_KEYS.map(k => Math.max(0, COS[k].findIndex(i => i.id === (c && c[k]))));
 const cosFromIdx = a => { const c = {}; COS_KEYS.forEach((k, i) => { c[k] = (COS[k][a && a[i] | 0] || COS[k][0]).id; }); return c; };
 const randomCos = () => { const c = {}; COS_KEYS.forEach(k => { c[k] = pick(COS[k]).id; }); return c; };
 const needText = n => n ? `${n[1]} ${n[0]}` : '';
 
-const cfg = Object.assign({ players: 4, rounds: 3, minutes: 2, pickups: true, startBombs: 2, ff: false, hazards: true, powerups: true }, load('cfg', {}));
-const settings = Object.assign({ quality: 'auto', cb: false, announcer: true, camera: 'arena', keys: null }, load('settings', {}));
+const cfg = loadInto({ players: 4, rounds: 3, minutes: 2, pickups: true, startBombs: 2, ff: false, hazards: true, powerups: true }, 'cfg');
+cfg.players = clamp(cfg.players | 0, 2, 8); cfg.rounds = clamp(cfg.rounds | 0, 1, 10); cfg.minutes = clamp(cfg.minutes, 1, 10); cfg.startBombs = clamp(cfg.startBombs | 0, 0, 9);
+const settings = loadInto({ quality: 'auto', cb: false, announcer: true, camera: 'arena', keys: null }, 'settings');
+if (settings.keys && (typeof settings.keys !== 'object' || Object.values(settings.keys).some(v => typeof v !== 'string'))) settings.keys = null;
 const DEFAULT_P1_KEYS = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', reload: 'KeyR', dash: 'ShiftLeft', bite: 'KeyE', bomb: 'KeyQ', special: 'KeyF' };
 const CB_RINGS = [0xe69f00, 0x56b4e9, 0x009e73, 0xcc79a7], CB_TEAMS = [0x0072b2, 0xe69f00];
 const teamColor = t => settings.cb ? CB_TEAMS[t] : TEAM_COLORS[t];
@@ -1256,8 +1275,8 @@ function buildDuck(s = 1) {
 }
 function buildBomb(s = 1) {
   const g = new THREE.Group(), red = texMat('bombRed', rubberTex(), { m: { color: 0xe0303a, roughness: 0.55 }, ns: 0.4 });
-  const core = mk(new THREE.IcosahedronGeometry(0.26 * s, 1), red, 0, 0, 0, g);
-  const pos = new THREE.IcosahedronGeometry(1, 0).attributes.position, seen = new Set();
+  const core = mk(cachedGeo('bombcore' + s, () => new THREE.IcosahedronGeometry(0.26 * s, 1)), red, 0, 0, 0, g);
+  const pos = cachedGeo('ico10', () => new THREE.IcosahedronGeometry(1, 0)).attributes.position, seen = new Set();
   for (let i = 0; i < pos.count; i++) {
     const v = new THREE.Vector3().fromBufferAttribute(pos, i), k = v.toArray().map(n => n.toFixed(2)).join();
     if (seen.has(k)) continue; seen.add(k);
@@ -1280,35 +1299,36 @@ function createBlaster(){
   const root=new THREE.Group();root.name='BarkBlaster';
   const mats={};const M=(hex,o={})=>{const k=hex+JSON.stringify(o);return mats[k]??=new THREE.MeshStandardMaterial({color:hex,flatShading:false,roughness:.5,...o});};
   const add=(geo,hex,pos=[0,0,0],rot=[0,0,0],sc=[1,1,1],parent=root,o)=>{const m=new THREE.Mesh(geo,M(hex,o));m.position.set(...pos);m.rotation.set(...rot);m.scale.set(...sc);m.castShadow=true;parent.add(m);return m;};
-  const cyl=(r1,r2,h,s=10,open=false)=>new THREE.CylinderGeometry(r1,r2,h,s,1,open).rotateX(Math.PI/2); // along Z
-  const ico=d=>new THREE.IcosahedronGeometry(1,d);
+  const G=(n,...a)=>cachedGeo('bbl'+n+a,()=>new THREE[n+'Geometry'](...a));   // every copy of the gun shares its shapes
+  const cyl=(r1,r2,h,s=10,open=false)=>cachedGeo('bblz'+[r1,r2,h,s,open],()=>new THREE.CylinderGeometry(r1,r2,h,s,1,open).rotateX(Math.PI/2)); // along Z
+  const ico=d=>G('Icosahedron',1,d);
 
   // ---- body ----
   add(cyl(.2,.2,.8,28),C.yellow,[0,.32,-.05]);
-  for(let i=0;i<4;i++)add(new THREE.TorusGeometry(.225,.052,10,30),C.blue,[0,.32,-.33+i*.16]);
+  for(let i=0;i<4;i++)add(G('Torus',.225,.052,10,30),C.blue,[0,.32,-.33+i*.16]);
   add(cyl(.22,.2,.12,28),C.blue,[0,.32,-.5]);
   add(cyl(.13,.15,.12,24),C.yellow,[0,.32,-.61]);
   add(cyl(.09,.13,.06,24),C.blue,[0,.32,-.69]);
-  add(new THREE.BoxGeometry(.16,.12,.5),C.blue,[0,.18,-.25]);             // underside rail
+  add(G('Box',.16,.12,.5),C.blue,[0,.18,-.25]);             // underside rail
   // grip
-  const grip=add(new THREE.BoxGeometry(.15,.48,.2),C.blue,[0,-.08,-.38],[-.28,0,0]);
-  add(new THREE.BoxGeometry(.03,.34,.12),C.yellow,[.075,-.06,-.39],[-.28,0,0]);
-  add(new THREE.BoxGeometry(.03,.34,.12),C.yellow,[-.075,-.06,-.39],[-.28,0,0]);
+  const grip=add(G('Box',.15,.48,.2),C.blue,[0,-.08,-.38],[-.28,0,0]);
+  add(G('Box',.03,.34,.12),C.yellow,[.075,-.06,-.39],[-.28,0,0]);
+  add(G('Box',.03,.34,.12),C.yellow,[-.075,-.06,-.39],[-.28,0,0]);
   // trigger + guard
-  const guard=new THREE.TorusGeometry(.09,.022,5,10,Math.PI);guard.rotateY(Math.PI/2);
+  const guard=G('Torus',.09,.022,5,10,Math.PI);guard.rotateY(Math.PI/2);
   add(guard,C.blue,[0,.12,-.17],[Math.PI,0,0]);
-  add(new THREE.BoxGeometry(.035,.1,.04),C.red,[0,.11,-.17],[.3,0,0]);
+  add(G('Box',.035,.1,.04),C.red,[0,.11,-.17],[.3,0,0]);
   // bone charm on top
   const bone=new THREE.Group();bone.position.set(0,.6,-.42);root.add(bone);
-  add(new THREE.BoxGeometry(.04,.04,.14),C.bone,[0,0,0],[0,0,0],[1,1,1],bone);
+  add(G('Box',.04,.04,.14),C.bone,[0,0,0],[0,0,0],[1,1,1],bone);
   for(const z of[-.07,.07])for(const x of[-.025,.025])add(ico(2),C.bone,[x,0,z],[0,0,0],[.03,.03,.03],bone);
 
   // ---- the barking head: a round cartoon dog face whose open mouth is the barrel ----
   const head=new THREE.Group();head.position.set(0,.34,.48);root.add(head);
   const sm=(hex,o={})=>M(hex,{flatShading:false,roughness:.45,...o});
-  const ball=(hex,pos,sc,parent=head,o)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),sm(hex,o));m.position.set(...pos);m.scale.set(...sc);m.castShadow=true;parent.add(m);return m;};
+  const ball=(hex,pos,sc,parent=head,o)=>{const m=new THREE.Mesh(G('Sphere',1,24,16),sm(hex,o));m.position.set(...pos);m.scale.set(...sc);m.castShadow=true;parent.add(m);return m;};
   ball(C.orange,[0,.02,0],[.29,.27,.27]);                                                     // skull
-  add(new THREE.TorusGeometry(.205,.035,8,20),C.blue,[0,-.02,-.19],[0,0,0],[1,1,1],head);    // collar where it meets the body
+  add(G('Torus',.205,.035,8,20),C.blue,[0,-.02,-.19],[0,0,0],[1,1,1],head);    // collar where it meets the body
   add(ico(2),C.yellow,[0,-.22,-.15],[0,0,0],[.04,.04,.02],head);                             // collar tag
   for(const s of[-1,1]){
     ball(C.white,[s*.12,.13,.21],[.075,.085,.05]);                                            // eyes look forward
@@ -1325,9 +1345,9 @@ function createBlaster(){
   ball(C.pink,[0,-.01,.17],[.05,.015,.05],lower);
   // the barrel mouth: a dark round opening with a glowing core and a gold rim, facing straight ahead
   const horn=new THREE.Group();horn.position.set(0,-.085,.35);head.add(horn);
-  add(new THREE.CylinderGeometry(.1,.085,.1,24,1,true).rotateX(Math.PI/2),C.mouth,[0,0,-.02],[0,0,0],[1,1,1],horn,{side:THREE.DoubleSide,flatShading:false});
-  const core=add(new THREE.CircleGeometry(.085,24),C.glow,[0,0,-.06],[0,0,0],[1,1,1],horn,{emissive:C.glow,emissiveIntensity:.6,flatShading:false});
-  const rim=add(new THREE.TorusGeometry(.1,.018,8,28),C.yellow,[0,0,.03],[0,0,0],[1,1,1],horn,{flatShading:false,metalness:.4});
+  add(cyl(.1,.085,.1,24,true),C.mouth,[0,0,-.02],[0,0,0],[1,1,1],horn,{side:THREE.DoubleSide,flatShading:false});
+  const core=add(G('Circle',.085,24),C.glow,[0,0,-.06],[0,0,0],[1,1,1],horn,{emissive:C.glow,emissiveIntensity:.6,flatShading:false});
+  const rim=add(G('Torus',.1,.018,8,28),C.yellow,[0,0,.03],[0,0,0],[1,1,1],horn,{flatShading:false,metalness:.4});
   root.position.y = -0.32; root.position.z = -0.0;   // barrel on the holder line
   return { object: root,
     /** r: 1 right after a shot, falling to 0. Snaps the jaw, pulses the horn and flaps the ears. */
@@ -1460,7 +1480,7 @@ function buildPickupModel(type) {
   }
   inner.position.y = 1.1;
   const info = PICKUP_INFO[type];
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.05, 36), basicM(info.color, { transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }));
+  const ring = new THREE.Mesh(cachedGeo('ring0.8, 1.05, 36', () => new THREE.RingGeometry(0.8, 1.05, 36)), basicM(info.color, { transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; g.add(ring);
   const beam = new THREE.Mesh(cylG(0.9, 0.9, 2.4, 24, true), basicM(info.color, { transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
   beam.position.y = 1.2; g.add(beam);
@@ -1587,7 +1607,7 @@ function buildDog(cfg, collarColor) {
   }
   parts.tail = tail;
 
-  const ring = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.5, 48), new THREE.MeshBasicMaterial({ color: cfg.color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+  const ring = new THREE.Mesh(cachedGeo('ring1.25, 1.5, 48', () => new THREE.RingGeometry(1.25, 1.5, 48)), new THREE.MeshBasicMaterial({ color: cfg.color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04;
   g.add(ring);
   const ptr = mk(coneG(0.3, 0.6, 4), basicM(0xffffff), 0, 0.06, 1.85, g, false);
@@ -3199,7 +3219,7 @@ function togglePause() {
   paused = !paused;
   if (netRole === 'host') { if (paused) showCenter('⏸', 'The host paused the game', 0); else hideCenter(); }
   if (paused) { show('pause'); mouseDown = mouseRight = false; } else hide('pause');
-  musicGain.gain.value = (musicVol / 100) * 0.55 * (paused ? 0.4 : 1);
+  musicGain.gain.value = (musicVol / 100) * 0.5 * (paused ? 0.4 : 1);
 }
 
 // =====================================================================
@@ -5632,7 +5652,7 @@ function todayKey() { const d = new Date(); return `${d.getFullYear()}-${d.getMo
 function dailyState() {
   const day = todayKey();
   let st = load('daily', null);
-  if (!st || st.d !== day) {
+  if (!st || typeof st !== 'object' || !st.prog || !Array.isArray(st.ids) || st.ids.some(id => !CHALLENGES.find(c => c.id === id)) || st.d !== day) {
     let h = 0; for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     const r = mkRng(h || 7), pool = CHALLENGES.map(c => c.id), ids = [];
     while (ids.length < 3) { const id = pool.splice(Math.floor(r() * pool.length), 1)[0]; ids.push(id); }
@@ -7946,7 +7966,7 @@ applyCosmetics = function (m, cos) {
       const len = m.meshDog && m.parts.tail && m.parts.arms ? clamp(m.parts.arms[0].position.y + 0.1 - m.parts.tail.position.y - 0.24, 0.42, 0.9) : 1.1;
       const cp = new THREE.Mesh(new THREE.PlaneGeometry(1.1, len, 10, 10), stdM(0xd32f2f, { side: THREE.DoubleSide, roughness: 0.7 })), pp = cp.geometry.attributes.position;
       for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), t = Math.max(0, 0.5 - pp.getY(i) / len); pp.setX(i, x * (0.72 + 0.34 * t)); pp.setZ(i, 0.4 * x * x * (1 - t * 0.5) - 0.3 * Math.sqrt(t) - 0.04 * Math.cos(x * 11) * t); pp.setY(i, -t * len + 0.05 * Math.cos(x * 11) * t); }
-      cp.geometry.computeVertexNormals(); cp.position.set(0, 0, -neckR - 0.06); n.add(cp); mk(torG(neckR + 0.02, 0.04, 40), GOLD(), 0, 0, 0, n, false).rotation.x = Math.PI / 2; }
+      cp.geometry.computeVertexNormals(); cp.position.set(0, 0, -neckR - 0.06); n.add(cp); cp.userData.mergedGeo = true; mk(torG(neckR + 0.02, 0.04, 40), GOLD(), 0, 0, 0, n, false).rotation.x = Math.PI / 2; }
   }
 };
 {
@@ -8507,7 +8527,7 @@ function buildDogFromMesh(cfg, collarColor) {
   parts.neckCos = new THREE.Group(); parts.neckCos.position.set(neckPos[0], hipY + neckPos[1] - 0.12, neckPos[2]); parts.neckCos.scale.set(0.9 * B.body[0], 1, 0.9 * B.body[2]); g.add(parts.neckCos);
   const holder = new THREE.Group(); holder.position.set(0, hipY + 0.75, 0.5); g.add(holder); parts.holder = holder;
   const bombHand = buildBomb(0.75); bombHand.visible = false; g.add(bombHand); parts.bombHand = bombHand;
-  const ring = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.5, 48), new THREE.MeshBasicMaterial({ color: cfg.color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+  const ring = new THREE.Mesh(cachedGeo('ring1.25, 1.5, 48', () => new THREE.RingGeometry(1.25, 1.5, 48)), new THREE.MeshBasicMaterial({ color: cfg.color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; g.add(ring);
   const ptr = mk(coneG(0.3, 0.6, 4), basicM(0xffffff), 0, 0.06, 1.85, g, false); ptr.rotation.x = Math.PI / 2;
   const base = (B.scale || 1) * 1.15;
@@ -9014,7 +9034,7 @@ function bdBuildDog(cfg, collarColor) {
   parts.neckCos = new THREE.Group(); parts.neckCos.position.set(0, (H.shoulder - 0.03) * S, 0.02); parts.neckCos.scale.set(0.97, 1, 0.8); g.add(parts.neckCos);
   const holder = new THREE.Group(); holder.position.set(0, hipY + 0.75, 0.5); g.add(holder); parts.holder = holder;
   const bombHand = buildBomb(0.75); bombHand.visible = false; g.add(bombHand); parts.bombHand = bombHand;
-  const ring = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.5, 48), new THREE.MeshBasicMaterial({ color: cfg.color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+  const ring = new THREE.Mesh(cachedGeo('ring1.25, 1.5, 48', () => new THREE.RingGeometry(1.25, 1.5, 48)), new THREE.MeshBasicMaterial({ color: cfg.color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; g.add(ring);
   const ptr = mk(coneG(0.3, 0.6, 4), basicM(0xffffff), 0, 0.06, 1.85, g, false); ptr.rotation.x = Math.PI / 2;
   const base = BD_SIZE[name] || 1; g.scale.setScalar(base);
@@ -9337,7 +9357,7 @@ function fillOuter(key) {
     baseExtrasH(dt, t);
     const cards = $('cards'); if (!cards) return;
     const playing = state === 'playing' || state === 'countdown' || state === 'roundEnd';
-    document.body.classList.toggle('inMatch', playing); document.body.classList.toggle('onMenu', state === 'menu' && !watchMode);
+    document.body.classList.toggle('inMatch', playing); document.body.classList.toggle('onMenu', state === 'menu' && !watchMode); document.body.classList.toggle('atEnd', state === 'matchEnd');
     if (!playing) { cards.classList.remove('peek'); return; }
     const r = cards.getBoundingClientRect(), pad = 36;
     const over = (x, y) => x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad;
@@ -9867,7 +9887,7 @@ function padPanels() {
 }
 
 // ================= UNLOCK SHOP: earn bones, buy wardrobe items =================
-lifetime.bones = lifetime.bones || 0; lifetime.bought = lifetime.bought || [];
+lifetime.bones = lifetime.bones || 0; if (!Array.isArray(lifetime.bought)) lifetime.bought = [];
 function priceOf(k, item) { const i = COS[k].indexOf(item); const base = { wins: 25, kills: 4, dailies: 30, matches: 8, xp: 0.2 }[item.need && item.need[0]] || 10; return Math.max(40, Math.min(600, Math.round(((item.need ? item.need[1] : 3) * base + i * 10) / 10) * 10)); }
 { const bAX = awardXP; awardXP = function (kills, won) {
   const r = bAX(kills, won); const gain = 15 + (kills | 0) * 4 + (won ? 30 : 0); lifetime.bones += gain; store('stats', lifetime);
@@ -9894,9 +9914,11 @@ function priceOf(k, item) { const i = COS[k].indexOf(item); const base = { wins:
 // ================= ACCESSIBILITY =================
 settings.textSize = settings.textSize || '100'; settings.shakeAmt = settings.shakeAmt ?? '100'; settings.reduceFlash = settings.reduceFlash || 'off'; settings.subs = settings.subs || 'on'; settings.replays = settings.replays || 'on'; settings.rumble = settings.rumble || 'on';
 function applyA11y() {
-  document.documentElement.style.setProperty('--uiz', String((+settings.textSize || 100) / 100));
+  document.documentElement.style.setProperty('--uiz', String(+((+settings.textSize || 100) / 100 * clamp(Math.min(innerWidth / 1700, innerHeight / 950), 1, 2.4)).toFixed(3)));   // big screens get bigger panels too
+  { const z = parseFloat(document.documentElement.style.getPropertyValue('--uiz')) || 1; document.documentElement.style.setProperty('--uizm', String(innerWidth >= 1000 && innerHeight > 560 ? Math.max(1, Math.min(z, innerWidth / 1060, innerHeight / 640)).toFixed(3) : Math.min(z, 1.25))); }
   document.body.classList.toggle('calm', settings.reduceFlash === 'on');
 }
+addEventListener('resize', applyA11y);
 { const bSh = addShake; addShake = function (a) { return bSh(a * (+settings.shakeAmt / 100)); }; }
 { const bHF = hurtFlash; hurtFlash = function (n) { return bHF(settings.reduceFlash === 'on' ? n * 0.2 : n); }; }
 { const bHM = hitMarker; hitMarker = function (x, z, k) { return bHM(x, z, settings.reduceFlash === 'on' ? false : k); }; }
@@ -9919,7 +9941,7 @@ function subtitle(text) { if (settings.subs !== 'on' || !text) return; subBox.te
 })();
 applyA11y();
 { const st = document.createElement('style'); st.textContent = `
-  #hud, #menu .panel, #settings .panel, #wardrobe .panel, #cards, #topbar, #announce, #killfeed, #padPanels, #subs { zoom: var(--uiz, 1); }
+  #hud, #menu .panel, .overlay > .panel, #padPanels, #subs { zoom: var(--uiz, 1); }
   body.calm #hurt, body.calm #vig { opacity: 0.25 !important; } body.calm #hitMark.kill { filter: none; }
   #subs { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); background: rgba(0,0,0,0.72); color: #fff; padding: 6px 14px; border-radius: 10px; font-size: 1rem; z-index: 25; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 80vw; text-align: center; }
   #subs.on { opacity: 1; }
@@ -10653,6 +10675,64 @@ function holdGun(m, recoil = 0) { const h = m.parts.holder; h.position.y += m.pa
   m.parts.torso.scale.y = 1 + br * 0.008; m.parts.eyes.forEach(e => { e.userData.sy = e.userData.sy || e.scale.y; e.scale.y = blink ? e.userData.sy * 0.15 : e.userData.sy; });
 }; }
 
+// ================= DROP-OUTS: tab hidden, controller unplugged, graphics reset =================
+function autoPause() { if (netRole === 'local' && (state === 'playing' || state === 'countdown') && !paused) togglePause(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+addEventListener('gamepaddisconnected', autoPause);
+{ const note = document.createElement('div'); note.id = 'gfxLost'; note.className = 'hidden'; note.setAttribute('role', 'alert'); note.innerHTML = '<div class="panel"><h2>Graphics paused</h2><p>Your graphics card reset. The game will carry on in a moment.</p><button class="big">Reload</button></div>'; note.querySelector('button').onclick = () => location.reload(); document.body.appendChild(note);
+  renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); autoPause(); note.classList.remove('hidden'); });
+  renderer.domElement.addEventListener('webglcontextrestored', () => { note.classList.add('hidden'); renderer.shadowMap.needsUpdate = true; }); }
+
+// ================= MENUS ON A CONTROLLER: stick or d-pad to move, A to choose, B to go back, Start to play or pause =================
+const padNav = { prev: {}, rep: 0, el: null, at: null };
+function padNavPress(what) {
+  const open = [...document.querySelectorAll('.overlay')].filter(o => !o.classList.contains('hidden') && getComputedStyle(o).visibility !== 'hidden' && o.offsetParent !== undefined);
+  const top = ['settings', 'wardrobe', 'editor', 'pause'].map(id => open.find(o => o.id === id)).find(Boolean) || open[open.length - 1];
+  if (what === 'start') { if (state === 'menu') { if (top && top.id === 'menu') $('startBtn').click(); } else if (state === 'matchEnd') { const a = $('againBtn'); if (a.offsetWidth) a.click(); } else togglePause(); return; }
+  if (!top) return;
+  if (what === 'b') { if (top.id === 'menu' || top.id === 'end') return; if (top.id === 'pause' || top.id === 'settings' || top.id === 'wardrobe') { const c = [...top.querySelectorAll('button')].find(x => /^\W*(done|close|back|resume)/i.test(x.textContent)); c ? c.click() : togglePause(); } return; }
+  const items = [...top.querySelectorAll('button, select, input:not([type=text]), summary')].filter(e => !e.disabled && e.offsetWidth && e.offsetHeight && !e.closest('.hidden') && (e.tagName === 'SUMMARY' || !e.closest('details:not([open])'))); if (!items.length) return;
+  const mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  let cur = items.includes(padNav.el) ? padNav.el : null;
+  if (!cur) { const first = padNav.at && padNav.top === top.id ? items.slice().sort((a, c) => Math.hypot(mid(a)[0] - padNav.at[0], mid(a)[1] - padNav.at[1]) - Math.hypot(mid(c)[0] - padNav.at[0], mid(c)[1] - padNav.at[1]))[0] : top.querySelector('.big:not(.hidden)') || items[0]; cur = first; if (what !== 'a') { padFocus(cur, top); return; } }
+  if (what === 'a') { const at = mid(cur); cur.click(); padNav.at = at; return; }
+  if ((what === 'l' || what === 'r') && (cur.tagName === 'SELECT' || cur.type === 'range')) {
+    const d = what === 'r' ? 1 : -1; if (cur.tagName === 'SELECT') cur.selectedIndex = clamp(cur.selectedIndex + d, 0, cur.options.length - 1); else cur.value = +cur.value + d * 5;
+    cur.dispatchEvent(new Event('input', { bubbles: true })); cur.dispatchEvent(new Event('change', { bubbles: true })); return; }
+  const [cx, cy] = mid(cur), dx = what === 'r' ? 1 : what === 'l' ? -1 : 0, dy = what === 'd' ? 1 : what === 'u' ? -1 : 0; let best = null, bs = 1e9;
+  for (const e of items) { if (e === cur) continue; const [x, y] = mid(e), along = (x - cx) * dx + (y - cy) * dy, off = Math.abs((x - cx) * dy) + Math.abs((y - cy) * dx); if (along < 6) continue; const sc = along + off * 2.2; if (sc < bs) { bs = sc; best = e; } }
+  if (best) padFocus(best, top);
+}
+function padFocus(e, top) { document.querySelectorAll('.padSel').forEach(x => x.classList.remove('padSel')); e.classList.add('padSel'); e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); padNav.el = e; padNav.top = top.id; padNav.at = [r.left + r.width / 2, r.top + r.height / 2]; ui.tap(); }
+function padMenuTick() {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const gp of pads) {
+    if (!gp || !gp.connected) continue;
+    const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed), ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    const now = { a: b(0), b: b(1), start: b(9), u: b(12) || ay < -0.6, d: b(13) || ay > 0.6, l: b(14) || ax < -0.6, r: b(15) || ax > 0.6 }, was = padNav.prev[gp.index] || now;
+    const inMenu = paused || state === 'menu' || state === 'matchEnd' || !$('pause').classList.contains('hidden');
+    for (const k in now) { const dir = 'udlr'.includes(k); if (!now[k]) { if (dir) padNav[k + gp.index] = 0; continue; }
+      const t = performance.now(); let hit = !was[k]; if (dir) { if (hit) padNav[k + gp.index] = t + 380; else if (padNav[k + gp.index] && t > padNav[k + gp.index]) { hit = true; padNav[k + gp.index] = t + 110; } }
+      if (hit && (inMenu || k === 'start')) padNavPress(k); }
+    padNav.prev[gp.index] = now;
+  }
+}
+(function padLoop() { requestAnimationFrame(padLoop); try { padMenuTick(); } catch (e) { if (!padNav.warned) { padNav.warned = 1; console.warn(e); } } })();
+addEventListener('mousemove', () => { if (padNav.el) { padNav.el.classList.remove('padSel'); padNav.el = null; } }, { passive: true });
+
+// ================= PACING AND FAIR STARTS =================
+// dogs take more hits before they drop, so a round has time to breathe and the closing ring matters
+let TOUGH = 0.5;
+{ const bD = damage; damage = function (t, amt, attacker, dx, dz, cause) { return bD(t, attacker && players.includes(attacker) && mode !== 'waves' && mode !== 'potato' ? amt * TOUGH : amt, attacker, dx, dz, cause); }; }
+// starting spots are shuffled every round, and with more than four dogs they sit on an even ring so nobody starts boxed in
+{ const bS = spawnAll; spawnAll = function () {
+  if (state === 'menu' || isTeam() || mode === 'waves' || practice || netRole === 'client') return bS();
+  const n = players.length, custom = !!customLayout(), R = HALF * 0.78, spots = [];
+  for (let i = 0; i < n; i++) { if (n <= 4 || custom) { spots.push([...players[i].cfg.spawn]); continue; } const a = (i + 0.5) / n * Math.PI * 2; spots.push([Math.sin(a) * R, Math.cos(a) * R]); }
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+  players.forEach((p, i) => { let [x, z] = spots[i]; for (let k = 0; k < 60 && isBlocked(x, z, 1.5); k++) { const a = k * 2.4, r = 0.35 * Math.sqrt(k + 1) * 1.6; x = clamp(spots[i][0] + Math.sin(a) * r, -HALF + 2, HALF - 2); z = clamp(spots[i][1] + Math.cos(a) * r, -HALF + 2, HALF - 2); } p.spawn(x, z); p.angle = Math.atan2(-x, -z); p.sync(); });
+}; }
+
 wireExtras();
 // Keep the host's game running if its tab is in the background
 setInterval(() => {
@@ -10672,7 +10752,7 @@ requestAnimationFrame(frame);
 { const c = parseCode(location.hash); if (c) openJoinPanel(c); }
 
 // Exposed for automated testing
-window.__bark = { hurt: (i, a, dx = 1, dz = 0, c = 'blaster') => damage(players[i], a, players[0], dx, dz, c), get roundTime() { return roundTime; }, set roundTime(v) { roundTime = v; }, get zone() { return [zoneR, zoneCX, zoneCZ]; }, applyCos: (m, c) => applyCosmetics(m, c), get COS() { return COS; }, players, get state() { return state; }, get bullets() { return bullets; }, setTheme: k => { buildArena(k); }, startMatch, get gibs() { return gibs; }, get obstacles() { return obstacles; }, get mode() { return mode; }, get bombsN() { return bombs.length; }, dbg: () => ({ state, mode, netRole, mySlot, wave: waveInfo, npcs: npcs.length, cnpcs: clientNpcs.size, snapAge: Math.round(performance.now() - lastSnapAt), chat: document.getElementById('chatLog').textContent }), set timeScale(v) { timeScale = v; }, dbg2: () => ({ arena: ARENA, half: HALF, zone: ZONE_MAX, n: players.length, spawn7: DOGS[7].spawn, role: netRole, walls: obstacles.length }), ext: { hz: () => hz, hzGo: () => { if (hz && hz.ph === 0) hz.t = 1; }, setPlayerCount, cfg, setCustom: a => { customArena = validArena(a); useCustom = !!customArena; }, get killcam() { return killcam; }, get practice() { return practice; }, get hostSlot() { return hostSlot; }, startPractice, get fxN() { return fxSprites.length; } }, endNow: () => endMatch(), setGore: g => { gore = g; }, camOverride: null };
+window.__bark = { hurt: (i, a, dx = 1, dz = 0, c = 'blaster') => damage(players[i], a, players[0], dx, dz, c), get roundTime() { return roundTime; }, set roundTime(v) { roundTime = v; }, get zone() { return [zoneR, zoneCX, zoneCZ]; }, applyCos: (m, c) => applyCosmetics(m, c), get COS() { return COS; }, players, get state() { return state; }, get bullets() { return bullets; }, setTheme: k => { buildArena(k); }, startMatch, get gibs() { return gibs; }, get obstacles() { return obstacles; }, get mode() { return mode; }, get bombsN() { return bombs.length; }, dbg: () => ({ state, mode, netRole, mySlot, wave: waveInfo, npcs: npcs.length, cnpcs: clientNpcs.size, snapAge: Math.round(performance.now() - lastSnapAt), chat: document.getElementById('chatLog').textContent }), set timeScale(v) { timeScale = v; }, dbg2: () => ({ arena: ARENA, half: HALF, zone: ZONE_MAX, n: players.length, spawn7: DOGS[7].spawn, role: netRole, walls: obstacles.length }), ext: { hz: () => hz, hzGo: () => { if (hz && hz.ph === 0) hz.t = 1; }, setPlayerCount, cfg, setCustom: a => { customArena = validArena(a); useCustom = !!customArena; }, get killcam() { return killcam; }, get practice() { return practice; }, get hostSlot() { return hostSlot; }, startPractice, get fxN() { return fxSprites.length; } }, endNow: () => endMatch(), step: (n, d = 1) => { for (let i = 0; i < n; i++) update(d, performance.now()); }, set tough(v) { TOUGH = v; }, get replayUi() { return paused; }, setGore: g => { gore = g; }, camOverride: null };
 
 // test hooks are only kept when running locally or with ?debug in the address
 { const DEBUG = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) || /[?&]debug\b/.test(location.search);

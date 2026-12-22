@@ -1,4 +1,4 @@
-# DogDays: Bark Arena 3D
+# DogDays
 
 A top-down 3D arena shooter where four cartoon dogs battle with dog-themed weapons. Play against bots, on one keyboard, or online.
 

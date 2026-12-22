@@ -12654,7 +12654,7 @@ const vortexMat = (ribs, twist, spd, amp, body, crest) => new THREE.ShaderMateri
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });
-const VLAY = [['wave', [0.62, 1.75, 1.1, 0.5], [5.0, 1.0, 1.5, 0.15, 0.4, 0.95]], ['core', [0.22, 1.6, 0.9, 0.34], [7.0, -1.0, 2.4, 0.2, 0.3, 1.0]]].map(([k, g, m], i) => ({ k, g, m: vortexMat(...m), o: [12, 11][i] }));
+const VLAY = [['wave', [0.33, 1.75, 0.95, 0.5], [5.0, 1.0, 1.5, 0.15, 0.68, 1.0]], ['core', [0.13, 1.6, 0.9, 0.34], [7.0, -1.0, 2.4, 0.2, 0.55, 1.0]]].map(([k, g, m], i) => ({ k, g, m: vortexMat(...m), o: [12, 11][i] }));
 { const b = buildProjectile; buildProjectile = function (type) { if (type !== 'blaster') return b(type); const g = new THREE.Group(), v = new THREE.Group(); for (const l of VLAY) { const m = new THREE.Mesh(vortexGeo(l.k, ...l.g), l.m); m.renderOrder = l.o; v.add(m); } v.scale.set(0.5, 0.5, 0.15); g.add(v); g.userData.vortex = v; v.rotation.z = Math.random() * 6; return g; }; }
 // it spins the whole way, and the tail unwinds out of the barrel as it leaves
 { const b = extrasFrame; extrasFrame = function (dt, t) { b(dt, t); if (paused) return; vortexU.value = (vortexU.value + dt / 60) % 600; const go = (m, age) => { const v = m && m.userData.vortex; if (!v) return; const k = Math.min(1, age / 6), e = 1 - (1 - k) * (1 - k); v.rotation.z += 0.16 * dt; v.scale.set(0.45 + 0.65 * e, 0.45 + 0.65 * e, 0.15 + 0.95 * e); }; for (const q of bullets) go(q.mesh, q.age); for (const q of clientBullets.values()) go(q.mesh, q.age); }; }

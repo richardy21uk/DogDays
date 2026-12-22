@@ -40,3 +40,7 @@ Online play uses direct browser-to-browser connections through PeerJS. Some stri
 - Hazards for every outdoor-style arena: lawnmower lawn, road with cars, judge's golf cart, pigeon swarms, milk spills
 - Golden weapons, breakable crates, kickable balls, weather (rain, fog, sandstorm, blizzard)
 - XP and levels, ready-up lobby, spectator links, pings (5, 6, 7), intro fly-through, podium dances, match highlights
+
+## Libraries
+
+The game runs entirely from this repo. `lib/` holds [three.js](https://threejs.org) r160 (3D) and [PeerJS](https://peerjs.com) 1.5.4 (online play), both under the MIT licence.

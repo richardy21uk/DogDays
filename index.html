@@ -6211,21 +6211,20 @@ buildBackdrop = function (key) {
   } else if (key === 'show') {
     for (const [x, z, ry] of [[0, -D - 4, 0], [0, D + 4, Math.PI], [-D - 4, 0, Math.PI / 2], [D + 4, 0, -Math.PI / 2]]) BD.crowdStand(bd, x, z, ry, ARENA + 4, q < 1 ? 5 : 8);
     for (const [x, z] of [[-D - 3, -D - 3], [D + 3, -D - 3], [-D - 3, D + 3], [D + 3, D + 3]]) {
-      const tw = grp(bd, x, 0, z, faceIn(x, z)); mk(boxG(0.8, 14, 0.8), M.metal('truss', '#90a4ae'), 0, 7, 0, tw, false);
+      const tw = grp(bd, x, 0, z, 0); mk(boxG(0.8, 14, 0.8), M.metal('truss', '#90a4ae'), 0, 7, 0, tw, false);
       const head = grp(tw, 0, 14, 0); mk(cylG(0.5, 0.7, 1.2, 16), DARK(), 0, 0, 0.4, head, false).rotation.x = 1.1;
       const beam = mk(coneG(4, 16, 24, 1, true), new THREE.MeshBasicMaterial({ color: pick([0xfff59d, 0xf8bbd0, 0xb3e5fc]), transparent: true, opacity: 0.035, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }), 0, -7, 5, head, false); beam.rotation.x = -0.4;
-      backdropAnim.push(t => { head.rotation.y = Math.sin(t * 0.0006 + x) * 0.6; });
+      const aim = faceIn(x, z); head.rotation.y = aim; backdropAnim.push(t => { head.rotation.y = aim + Math.sin(t * 0.0006 + x) * 0.6; });
     }
-    // bunting: strings of flat pennant flags draped along the front of each stand
-    { const tri = new THREE.Shape(); tri.moveTo(-0.32, 0); tri.lineTo(0.32, 0); tri.lineTo(0, -0.7); tri.closePath(); const triG = new THREE.ShapeGeometry(tri);
-      const cols = [0xe53935, 0xffd54f, 0x1e88e5, 0x43a047, 0xffffff].map(c => stdM(c, { side: THREE.DoubleSide, roughness: 0.8 })), ropeM = stdM(0xeeeeee);
+    // bunting: one long string per side, tied to the light pole at each corner and sagging in between
+    { const tri = new THREE.Shape(); tri.moveTo(-0.42, 0); tri.lineTo(0.42, 0); tri.lineTo(0, -0.95); tri.closePath(); const triG = new THREE.ShapeGeometry(tri);
+      const cols = [0xff6472, 0xffd56b, 0x4fd8ea, 0x5cc96f, 0xffffff].map(c => stdM(c, { side: THREE.DoubleSide, roughness: 0.8 })), ropeM = stdM(0xf3ead8, { roughness: 0.9 }), pole = D + 3, half = pole - 0.4, tieY = 9.2, sag = 2.6;
+      const yAt = x => tieY - sag * (1 - (x / half) ** 2), n = Math.round(half * 2 / 1.25);
       for (let side = 0; side < 4; side++) {
-        const st = grp(bd, 0, 0, 0, side * Math.PI / 2), off = D + 2.2, L = D * 2 - 2, n = Math.round(L / 1.1);
-        for (let i = 0; i <= n; i++) {
-          const u = i / n, x = -L / 2 + u * L, sag = Math.sin(u * Math.PI * 3 % Math.PI) * 0.45, y = 4.6 - sag;
-          if (i < n) { const x2 = x + L / n, u2 = (i + 1) / n, y2 = 4.6 - Math.sin(u2 * Math.PI * 3 % Math.PI) * 0.45; const r = mk(cylG(0.025, 0.025, Math.hypot(x2 - x, y2 - y), 4), ropeM, (x + x2) / 2, (y + y2) / 2, -off, st, false); r.rotation.z = Math.PI / 2 + Math.atan2(y2 - y, x2 - x); }
-          const f = mk(triG, cols[i % cols.length], x, y, -off, st, false); f.rotation.y = 0;
-        }
+        const st = grp(bd, 0, 0, 0, side * Math.PI / 2), pts = []; for (let i = 0; i <= 40; i++) { const x = -half + i / 40 * half * 2; pts.push(new THREE.Vector3(x, yAt(x), -pole)); }
+        mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.045, 6), ropeM, 0, 0, 0, st, false);
+        for (let i = 1; i < n; i++) { const x = -half + i / n * half * 2, f = mk(triG, cols[i % cols.length], x, yAt(x) - 0.02, -pole + 0.05, st, false); f.rotation.z = Math.atan(2 * sag * x / (half * half)); }
+        for (const s of [-1, 1]) mk(boxG(0.98, 0.3, 0.98), M.metal('clamp', '#c9a227'), s * pole, tieY, -pole, st, false);      // the bracket it's tied to
       } }
   } else if (key === 'rooftop') {
     const wt = windowsTex();
@@ -7911,7 +7910,7 @@ applyCosmetics = function (m, cos) {
   const breed = (m.breed) || '', fit = HAT_FIT[breed] || { y: 0.52, s: 0.95 };
   P.hat.position.set(0, fit.y, -0.02); P.hat.scale.setScalar(fit.s); P.hat.rotation.x = -0.12;
   P.face.position.set(0, 0.02, 0);
-  const h = P.hat, f = P.face, hat = cos.hat, gl = cos.glasses, bd = cos.band;
+  const h = P.hat, f = P.face, hat = m.meshDog ? null : cos.hat, gl = cos.glasses, bd = m.meshDog ? null : cos.band;   // the current dogs get tailored hats and neckwear further down
   const half = (r, col, segs = 32) => mk(new THREE.SphereGeometry(r, segs, 16, 0, Math.PI * 2, 0, Math.PI / 2), col, 0, 0, 0, h, false);
   if (hat === 'party') { const tex = canvasTex('partyhat2', 128, 128, (c) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#ff4081' : '#ffeb3b'; c.fillRect(i * 8, 0, 8, 128); } for (let i = 0; i < 30; i++) { c.fillStyle = pick(['#29b6f6', '#66bb6a', '#fff']); c.beginPath(); c.arc(rand(0, 128), rand(0, 128), 3, 0, 7); c.fill(); } }); const c = mk(coneG(0.26, 0.62, 32), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }), 0.06, 0.3, 0, h, false); c.rotation.z = -0.18; mk(sphG(0.08, 16), stdM(0xffffff), 0.12, 0.63, 0, h, false); mk(torG(0.26, 0.035, 32), stdM(0x29b6f6), 0.0, 0.02, 0, h, false).rotation.x = Math.PI / 2; }
   else if (hat === 'beanie') { const b = half(0.5, stdM(0x1e88e5, { roughness: 0.95 })); b.scale.set(1.02, 0.85, 1.02); b.position.y = -0.05; mk(torG(0.49, 0.08, 40), stdM(0x1565c0, { roughness: 0.95 }), 0, -0.02, 0, h, false).rotation.x = Math.PI / 2; mk(sphG(0.12, 16), stdM(0xffffff, { roughness: 1 }), 0, 0.42, 0, h, false); }
@@ -7934,7 +7933,8 @@ applyCosmetics = function (m, cos) {
     const bridge = (col) => mk(boxG(0.16, 0.03, 0.03), stdM(col), 0, ey + 0.04, ez + 0.03, f, false);
     const arms = () => {};
     if (gl === 'shades') { lens(0x111111); bridge(0x222222); arms(0x222222); }
-    else if (gl === 'monocle') { const r = mk(torG(0.14, 0.018, 24), GOLD(), ex, ey, ez + 0.035, f, false); r.rotation.y = 0.15; mk(cylG(0.006, 0.006, 0.45, 4), GOLD(), ex + 0.1, ey - 0.25, ez - 0.02, f, false).rotation.z = 0.3; }
+    else if (gl === 'monocle') { const r = mk(torG(0.165, 0.02, 30), GOLD(), ex, ey, ez + 0.015, f, false); r.rotation.y = 0.32; const gls = mk(cachedGeo('monoglass', () => new THREE.CircleGeometry(0.16, 28)), stdM(0xdff4ff, { transparent: true, opacity: 0.16, roughness: 0.05 }), ex, ey, ez + 0.02, f, false); gls.rotation.y = 0.32;
+      mk(cachedGeo('monochain', () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.39, -0.03, 0.52], [0.45, -0.16, 0.47], [0.49, -0.3, 0.36], [0.47, -0.42, 0.2], [0.4, -0.5, 0.05]].map(v => new THREE.Vector3(...v))), 24, 0.008, 5)), GOLD(), 0, 0, 0, f, false); }
     else if (gl === 'nerd') { for (const s of [-1, 1]) { const r = mk(torG(0.15, 0.025, 24), DARK(), s * ex, ey, ez, f, false); r.rotation.y = s * 0.3; } bridge(0x111111); arms(0x111111); }
     else if (gl === 'stars') {
       // star-shaped frames with see-through tinted lenses, so the eyes still show
@@ -8602,50 +8602,184 @@ async function loadDogMesh(base = '') {
     baseApplyCos(m, cos);
     if (!m || !m.meshDog) return;
     const P = m.parts, fit = HAT_FIT[m.breed] || { s: 0.95 }, s = m.faceS;
-    if (m.meshDog && P.ears) { const covers = ['beanie', 'cowboy', 'tophat', 'propeller', 'chef', 'viking', 'santa', 'cap', 'wizard'].includes(cos && cos.hat), key = BD_KEY[m.breed], pointy = key && BAD.BREEDS[key].ears === 'pointy';
+    if (m.meshDog && P.ears) { const covers = ['beanie', 'cowboy', 'tophat', 'propeller', 'chef', 'viking', 'santa', 'cap', 'wizard'].includes(cos && cos.hat), key = BD_KEY[m.breed], kind = key && BAD.BREEDS[key].ears, pointy = kind === 'pointy' || (kind === 'rose' && !['tophat', 'chef'].includes(cos.hat));
       P.ears.forEach(e => { e.visible = !(covers && pointy); }); }   // tucked away under the hat
     if (m.hatS) { const onHead = m.hatYHead !== undefined && ['headphones'].includes(cos && cos.hat); P.hat.position.set(0, onHead ? m.hatYHead : m.hatY, 0); P.hat.scale.setScalar(onHead ? m.hatSHead : m.hatS); P.hat.rotation.x = -0.08; }
     else { P.hat.position.set(0, m.hatY + (m.breed === 'Poodle' ? 0.28 : 0), 0.06); P.hat.scale.setScalar(fit.s * 0.78); }
     P.face.scale.setScalar(s); P.face.position.set(0, m.eyeY - 0.02 * s, m.eyeZ - 0.58 * s + 0.04);
     seatFace(m);
-    try { seatHat(m, cos && cos.hat); } catch (e) {}
+    try { seatHat(m, cos && cos.hat); seatNeck(m, cos && cos.band); } catch (e) { console.warn('wardrobe', e); }
   };
 }
 
 
 
-// sit every hat on the real shape of each breed's head: find the height where the head is as wide as the hat's rim
-const HAT_RIM = { beanie: [0.5, 0.94], propeller: [0.46, 0.94], cap: [0.47, 0.94], viking: [0.48, 0.94], santa: [0.37, 0.98], chef: [0.33, 1.0], wizard: [0.42, 0.98], party: [0.24, 1.0], cowboy: [0.36, 1.0], tophat: [0.32, 1.0], crown: [0.33, 1.0], flowers: [0.4, 1.0] };
-function headProfile(m) {
-  if (m._prof) return m._prof;
-  const P = m.parts, head = P.head, skin = head.children.find(c => c.isMesh && c.geometry && c.geometry.attributes.position && c.geometry.attributes.position.count > 200); if (!skin) return null;
-  const g = m.group, sv = g.scale.clone(), pv = g.position.clone(), rv = g.rotation.clone(); g.scale.set(1, 1, 1); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.updateMatrixWorld(true);
-  const parent = P.hat.parent; parent.updateMatrixWorld(true);
-  // work in the hat's parent space
-  const toP = v => parent.worldToLocal(v.clone()), toW = v => parent.localToWorld(v.clone());
-  const hp = P.hat.position.clone(), c0 = toW(new THREE.Vector3(hp.x, 0, hp.z));
-  const down = new THREE.Raycaster(new THREE.Vector3(c0.x, c0.y + 10, c0.z), new THREE.Vector3(0, -1, 0)); const top = down.intersectObject(skin, false)[0];
-  if (!top) { g.scale.copy(sv); g.position.copy(pv); g.rotation.copy(rv); g.updateMatrixWorld(true); return (m._prof = null); }
-  const prof = []; const ws = new THREE.Vector3(); parent.getWorldScale(ws);
-  for (let i = 0; i <= 30; i++) {
-    const wy = top.point.y - i * 0.03, rs = [];
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, -1], [0.7, -0.7], [-0.7, -0.7]]) {
-      const o = new THREE.Vector3(c0.x + dx * 5, wy, c0.z + dz * 5), rc = new THREE.Raycaster(o, new THREE.Vector3(-dx, 0, -dz).normalize()); const h = rc.intersectObject(skin, false)[0];
-      if (h) rs.push(Math.hypot(h.point.x - c0.x, h.point.z - c0.z));
-    }
-    if (rs.length) prof.push([toP(new THREE.Vector3(c0.x, wy, c0.z)).y, Math.min(...rs) / ws.x]);
+// ================= HATS AND NECKWEAR, TAILORED TO EACH DOG =================
+// The head and neck are measured by firing rays at the real model, then every item is built to that shape.
+const _hr = new THREE.Raycaster(), HATFIT = {}, NECKFIT = {};
+const skinOf = grpO => grpO.children.find(c => c.isMesh && c.geometry && c.geometry.attributes.position && c.geometry.attributes.position.count > 200);
+// fire a ray given in `space`'s own coordinates; answer in the same coordinates
+function castIn(space, skin, o, d) { const a = space.localToWorld(o.clone()), b = space.localToWorld(o.clone().add(d)).sub(a).normalize(); _hr.set(a, b); const h = _hr.intersectObject(skin, false)[0]; return h ? space.worldToLocal(h.point.clone()) : null; }
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+// how far down the forehead each hat is worn (1 = just above the eyes)
+const HAT_DEPTH = { party: 0.3, beanie: 0.95, cowboy: 0.66, tophat: 0.55, propeller: 0.8, crown: 0.42, chef: 0.6, viking: 0.88, flowers: 0.72, santa: 0.82, cap: 0.88, wizard: 0.68 };
+const HAT_TILT = -0.12;
+function hatFit(m, hat) {
+  const id = m.breed + hat; if (HATFIT[id]) return HATFIT[id];
+  const head = m.parts.head, skin = skinOf(head); if (!skin) return null; head.updateWorldMatrix(true, false); skin.updateWorldMatrix(true, false);
+  let cz = 0, top = castIn(head, skin, V3(0, 4, 0), V3(0, -1, 0)); if (!top) return null;
+  for (let i = 0; i < 2; i++) { const y = top.y - 0.22, f = castIn(head, skin, V3(0, y, 4), V3(0, 0, -1)), b = castIn(head, skin, V3(0, y, -4), V3(0, 0, 1)); if (f && b) cz = (f.z + b.z) / 2; top = castIn(head, skin, V3(0, 4, cz), V3(0, -1, 0)) || top; }
+  const room = m.breed === 'Poodle' ? 0.36 : clamp(top.y - (m.eyeY + 0.19), 0.2, 0.6), D = room * (HAT_DEPTH[hat] ?? 0.5), q = new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), HAT_TILT), up = V3(0, 1, 0).applyQuaternion(q), c = V3(0, top.y, cz).addScaledVector(up, -D);
+  const reach = a => { const d = V3(Math.sin(a), 0, Math.cos(a)).applyQuaternion(q), h = castIn(head, skin, c.clone().addScaledVector(d, 4), d.clone().negate()); return h ? h.sub(c).dot(d) : 0; };
+  const r = Array.from({ length: 24 }, (_, i) => reach(i / 24 * Math.PI * 2)), rz = (r[0] + r[12]) / 2, shift = (r[0] - r[12]) / 2, rx = (r[6] + r[18]) / 2;
+  // grow the oval until nothing on the head sticks out of it
+  let k = 1; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, x = Math.sin(a) * r[i] / rx, z = (Math.cos(a) * r[i] - shift) / rz; k = Math.max(k, Math.min(1.12, Math.hypot(x, z))); }
+  c.add(V3(0, 0, shift).applyQuaternion(q)); const s = (rx + rz) / 2 * k;
+  return (HATFIT[id] = { pos: c, rx: rx * k, rz: rz * k, s, dn: D / s, top, cz });
+}
+// ---------- shape makers: rim radius is 1, y = 0 is the rim ----------
+const lathe = (pts, seg = 40) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(Math.max(0.0001, p[0]), p[1])), seg);
+const domePts = (r, h, n = 10, y0 = 0) => Array.from({ length: n + 1 }, (_, i) => { const a = i / n * Math.PI / 2; return [r * Math.cos(a), y0 + h * Math.sin(a)]; });
+const bandPts = (r, t, y0, y1) => { const m = (y0 + y1) / 2, h = (y1 - y0) / 2, o = []; for (let i = 0; i <= 12; i++) { const a = -Math.PI / 2 + i / 12 * Math.PI, s = Math.sin(a), c = Math.cos(a); o.push([r + t * Math.pow(Math.abs(c), 0.5), m + h * Math.sign(s) * Math.pow(Math.abs(s), 0.6)]); } o.push([r, y0]); return o; };
+// rings strung along a bendy spine: [x, y, z, radius]
+function bentHat(spine, seg = 32) {
+  const pos = [], uv = [], idx = [], n = spine.length, P0 = spine.map(p => V3(p[0], p[1], p[2])), t = V3(), q = new THREE.Quaternion(), v = V3();
+  for (let i = 0; i < n; i++) { t.copy(P0[Math.min(n - 1, i + 1)]).sub(P0[Math.max(0, i - 1)]).normalize(); if (i === 0) t.set(0, 1, 0); q.setFromUnitVectors(V3(0, 1, 0), t);
+    for (let j = 0; j <= seg; j++) { const a = j / seg * Math.PI * 2; v.set(Math.sin(a) * spine[i][3], 0, Math.cos(a) * spine[i][3]).applyQuaternion(q).add(P0[i]); pos.push(v.x, v.y, v.z); uv.push(j / seg, i / (n - 1)); } }
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j, b = a + seg + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+// a brim whose edge can curl: height(angle, t) with t from 0 at the crown to 1 at the edge
+function brimGeo(r0, r1, height, thick = 0.035, seg = 56, rings = 8) {
+  const pos = [], idx = [], N = rings * 2 + 2;
+  for (let j = 0; j <= seg; j++) { const a = j / seg * Math.PI * 2; for (let k = 0; k < N; k++) { const under = k > rings, i = under ? N - 1 - k : k, t = i / rings, r = r0 + ((typeof r1 === 'function' ? r1(a) : r1) - r0) * t; pos.push(Math.sin(a) * r, height(a, t) + (under ? -thick : 0), Math.cos(a) * r); } }
+  for (let j = 0; j < seg; j++) for (let k = 0; k < N - 1; k++) { const a = j * N + k, b = a + N; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+const hatMats = new Map();
+const HM = (col, rough = 0.85, metal = 0, map = null) => { const k = col + '|' + rough + '|' + metal + '|' + (map ? map.uuid : ''); if (!hatMats.has(k)) hatMats.set(k, new THREE.MeshStandardMaterial({ color: col, roughness: rough, metalness: metal, map, side: THREE.DoubleSide })); return hatMats.get(k); };
+const knitTex = () => canvasTex('knit3', 128, 128, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { const g = c.createLinearGradient(x, 0, x + 16, 0); g.addColorStop(0, 'rgba(0,0,0,0.34)'); g.addColorStop(0.5, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.34)'); c.fillStyle = g; c.fillRect(x, 0, 16, h); } }, [7, 1]);
+function hatModel(hat, dn0, h, P) {
+  const dn = Math.ceil(dn0 * 10) / 10, G = (n, make) => cachedGeo('hat3' + hat + n + dn, make), put = (n, make, mat, x = 0, y = 0, z = 0) => mk(G(n, make), mat, x, y, z, h, false), DH = dn + 0.12;
+  if (hat === 'party') {
+    const tex = canvasTex('party3', 256, 128, (c, w, hh) => { c.fillStyle = '#ff4f8b'; c.fillRect(0, 0, w, hh); c.fillStyle = '#ffd95a'; for (let i = -4; i < 12; i++) { c.beginPath(); c.moveTo(i * 32, hh); c.lineTo(i * 32 + 16, hh); c.lineTo(i * 32 + 80, 0); c.lineTo(i * 32 + 64, 0); c.fill(); } });
+    put('c', () => bentHat([[0, -0.06, 0, 1.06], [0, 0.35, 0, 0.92], [0.02, 1, 0, 0.62], [0.05, 1.7, 0, 0.31], [0.08, 2.35, 0, 0.02]]), HM(0xffffff, 0.6, 0, tex)); put('r', () => lathe(bandPts(1.0, 0.16, -0.12, 0.12)), HM(0x39c0e8, 0.6)); put('p', () => new THREE.IcosahedronGeometry(0.34, 2), HM(0xffffff, 1), 0.09, 2.45, 0);
+  } else if (hat === 'beanie') {
+    const kn = knitTex(); put('d', () => lathe([[1.05, -0.02], ...domePts(1.05, DH + 0.12, 14, 0.1)]), HM(0x2f7fd6, 1, 0, kn)); put('b', () => lathe(bandPts(1.03, 0.14, -0.14, 0.26)), HM(0x1c5aa8, 1, 0, kn)); put('p', () => new THREE.IcosahedronGeometry(0.27, 2), HM(0xffffff, 1), 0, DH + 0.42, 0);
+  } else if (hat === 'cap') {
+    put('d', () => lathe([[1.05, -0.06], ...domePts(1.05, DH + 0.04, 14)]), HM(0x2a7de0, 0.8)); put('band', () => lathe(bandPts(1.045, 0.02, -0.08, 0.1)), HM(0x1a5fb4, 0.8)); put('btn', () => new THREE.SphereGeometry(0.08, 12, 8), HM(0xffffff, 0.7), 0, DH + 0.05, 0);
+    const pk = put('peak', () => { const na = 24, nr = 6, A = 1.02, pos = [], idx = [], N = nr * 2 + 2; for (let i = 0; i <= na; i++) { const a = (i / na * 2 - 1) * A, len = 0.82 * Math.pow(Math.max(0, Math.cos(a / A * Math.PI / 2)), 0.55); for (let k = 0; k < N; k++) { const under = k > nr, t = (under ? N - 1 - k : k) / nr, x = Math.sin(a) * 1.02, z = Math.cos(a) * 1.02 + len * t; pos.push(x, 0.02 - t * 0.1 - 0.2 * x * x * t - (under ? 0.045 : 0), z); } } for (let i = 0; i < na; i++) for (let k = 0; k < N - 1; k++) { const a = i * N + k, b = a + N; idx.push(a, b, a + 1, b, b + 1, a + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }, HM(0x1a5fb4, 0.8)); pk.castShadow = false;
+    const badge = canvasTex('capbadge', 128, 128, (c, w) => { c.clearRect(0, 0, w, w); c.fillStyle = '#fff'; c.beginPath(); c.arc(64, 64, 60, 0, 7); c.fill(); c.fillStyle = '#ff6472'; c.beginPath(); c.ellipse(64, 80, 26, 20, 0, 0, 7); c.fill(); for (const [x, y] of [[32, 54], [52, 36], [76, 36], [96, 54]]) { c.beginPath(); c.ellipse(x, y, 10, 13, 0, 0, 7); c.fill(); } });
+    const bm = cachedGeo('capbadgeG' + dn, () => { const g = new THREE.PlaneGeometry(0.62, 0.5, 8, 8), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = 0.36 * DH / 0.8 + p.getY(i) * DH, k = Math.sqrt(Math.max(0.05, 1 - (y / (DH + 0.04)) ** 2)) * 1.07; p.setXYZ(i, x, y, Math.sqrt(Math.max(0, k * k - x * x))); } g.computeVertexNormals(); return g; });
+    if (!hatMats.has('badge')) hatMats.set('badge', new THREE.MeshStandardMaterial({ map: badge, transparent: true, alphaTest: 0.4, roughness: 0.8 })); mk(bm, hatMats.get('badge'), 0, 0, 0, h, false);
+  } else if (hat === 'propeller') {
+    const cols = [0xff5a5f, 0xffd23f, 0x3fa7ff, 0x4cc26b];
+    for (let i = 0; i < 8; i++) put('s' + i, () => { const pts = [[1.05, -0.08], ...domePts(1.05, DH + 0.04, 12)].map(p => new THREE.Vector2(Math.max(0.0001, p[0]), p[1])); return new THREE.LatheGeometry(pts, 6, i * Math.PI / 4, Math.PI / 4); }, HM(cols[i % 4], 0.7));
+    put('r', () => lathe(bandPts(1.03, 0.05, -0.12, 0.06)), HM(0x274690, 0.8));
+    const prop = new THREE.Group(); prop.position.y = DH + 0.04; h.add(prop); mk(cylG(0.05, 0.05, 0.36, 10), HM(0x555b66, 0.4, 0.6), 0, 0.14, 0, prop, false); mk(sphG(0.1, 12), HM(0xffd23f, 0.5), 0, 0.34, 0, prop, false);
+    for (const s of [-1, 1]) { const b = mk(sphG(0.4, 14), HM(s > 0 ? 0xff5a5f : 0x3fa7ff, 0.5), s * 0.42, 0.32, 0, prop, false); b.scale.set(1, 0.06, 0.34); b.rotation.x = s * 0.35; } P.cos.userData.prop = prop;
+  } else if (hat === 'cowboy') {
+    const H = dn + 0.62, lea = HM(0xa0672f, 0.75);
+    put('b', () => brimGeo(0.96, a => 1.72 + 0.12 * Math.cos(a) ** 2, (a, t) => { const s = Math.abs(Math.sin(a)); return Math.pow(t, 1.8) * (0.62 * s ** 3 - 0.16 * (1 - s)); }), lea);
+    put('c', () => { const g = lathe([[1.02, -0.02], [1.02, 0.2], [0.97, H * 0.55], [0.88, H * 0.85], [0.76, H * 0.97], [0.5, H], [0, H]], 48), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), t = clamp((y - H * 0.6) / (H * 0.4), 0, 1); p.setY(i, y - t * 0.3 * Math.exp(-((x / 0.22) ** 2)) * (0.75 + 0.25 * z)); p.setX(i, x * (1 - t * 0.26 * clamp(z + 0.45, 0, 1))); } g.computeVertexNormals(); return g; }, lea);
+    put('band', () => lathe(bandPts(1.02, 0.04, 0.04, 0.26)), HM(0x4a2a14, 0.6)); const st = put('star', () => { const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.08 : 0.18; sh[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } return new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false }); }, HM(0xffd257, 0.3, 0.8), 0, 0.17, 1.05); st.castShadow = false;
+  } else if (hat === 'tophat') {
+    const H = 1.75, silk = HM(0x1c1b22, 0.35);
+    put('b', () => brimGeo(0.96, 1.5, (a, t) => t * t * 0.2 * Math.abs(Math.sin(a)), 0.05), silk); put('c', () => lathe([[1.02, -0.02], [0.98, 0.5], [1.0, 1.1], [1.1, H - 0.06], [1.07, H], [0, H]], 44), silk); put('band', () => lathe(bandPts(1.015, 0.035, 0.05, 0.42)), HM(0xd63447, 0.5));
+  } else if (hat === 'crown') {
+    const gold = HM(0xffc53a, 0.32, 0.4), H = 0.62;
+    put('c', () => { const seg = 80, pos = [], idx = []; for (let j = 0; j <= seg; j++) { const a = j / seg * Math.PI * 2, u = (j / seg * 8) % 1, pk = 1 - Math.abs(u - 0.5) * 2, top = H * 0.62 + pk * 0.52, r2 = 1.12 + pk * 0.06; for (const [r, y] of [[1.04, -0.06], [1.07, H * 0.4], [r2, top], [r2 - 0.07, top], [1.0, H * 0.4], [0.98, -0.06]]) pos.push(Math.sin(a) * r, y, Math.cos(a) * r); } for (let j = 0; j < seg; j++) for (let k = 0; k < 5; k++) { const a = j * 6 + k, b = a + 6; idx.push(a, b, a + 1, b, b + 1, a + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }, gold);
+    put('v', () => lathe(domePts(0.98, dn + 0.3, 10)), HM(0xb3193d, 0.95)); put('r', () => lathe(bandPts(1.0, 0.13, -0.14, 0.1)), HM(0xffffff, 1));
+    for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; put('b', () => new THREE.SphereGeometry(0.075, 12, 8), gold, Math.sin(a) * 1.15, H * 0.62 + 0.57, Math.cos(a) * 1.15); const j = put('j', () => new THREE.SphereGeometry(0.1, 12, 8), HM([0x2bb0ff, 0xff3b5c, 0x3bd16f][i % 3], 0.12, 0.1), Math.sin(a) * 1.08, 0.24, Math.cos(a) * 1.08); j.scale.setScalar(0.9); }
+  } else if (hat === 'chef') {
+    const wh = HM(0xffffff, 0.9); put('b', () => lathe([[1.03, -0.08], [1.03, 0.75], [0.95, 0.8]], 40), wh);
+    put('p', () => { const g = lathe([[0.96, 0.7], [1.2, 0.85], [1.42, 1.12], [1.44, 1.42], [1.2, 1.7], [0.7, 1.84], [0, 1.86]], 72), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(x, z), k = 1 + 0.075 * Math.cos(a * 9) * clamp((y - 0.7) * 2.5, 0, 1); p.setX(i, x * k); p.setZ(i, z * k); } g.computeVertexNormals(); return g; }, wh);
+  } else if (hat === 'viking') {
+    const steel = HM(0xaeb6c0, 0.35, 0.75), brass = HM(0xd9a441, 0.4, 0.45), horn = HM(0xf3e3c3, 0.5), tip = HM(0x4a3626, 0.5);
+    put('d', () => lathe([[1.05, -0.04], ...domePts(1.05, DH + 0.1, 14)]), steel); put('b', () => lathe(bandPts(1.04, 0.07, -0.12, 0.2)), brass);
+    for (const r of [0, Math.PI / 2]) { const rib = put('rib', () => new THREE.TorusGeometry(1.06, 0.05, 6, 32, Math.PI), brass); rib.scale.y = (DH + 0.1) / 1.05; rib.rotation.y = r; }
+    for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * Math.PI * 2; put('n', () => new THREE.SphereGeometry(0.045, 8, 6), steel, Math.sin(a) * 1.11, 0.04, Math.cos(a) * 1.11); }
+    for (const s of [-1, 1]) { put('h' + s, () => bentHat([[s * 0.86, 0.3, 0, 0.26], [s * 1.2, 0.4, 0, 0.24], [s * 1.5, 0.62, 0, 0.19], [s * 1.68, 0.95, 0, 0.13], [s * 1.7, 1.2, 0, 0.09]], 14), horn); put('t' + s, () => bentHat([[s * 1.7, 1.18, 0, 0.095], [s * 1.68, 1.34, 0, 0.05], [s * 1.64, 1.48, 0, 0.004]], 12), tip); put('c' + s, () => bentHat([[s * 0.95, 0.32, 0, 0.31], [s * 1.12, 0.37, 0, 0.29]], 14), brass); }
+  } else if (hat === 'flowers') {
+    const leaf = HM(0x4c9a45, 0.9), cols = [0xff86b3, 0xffffff, 0xffd84d, 0xb98cf0]; put('vine', () => new THREE.TorusGeometry(1.03, 0.06, 8, 48).rotateX(Math.PI / 2), leaf);
+    for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2, f = new THREE.Group(); f.position.set(Math.sin(a) * 1.07, 0.04, Math.cos(a) * 1.07); f.rotation.set(0, a, 0); h.add(f); const inr = new THREE.Group(); inr.rotation.x = -0.35; f.add(inr); const big = i % 2 ? 0.8 : 1;
+      for (let k = 0; k < 5; k++) { const b = k / 5 * Math.PI * 2, p = mk(G('petal', () => new THREE.SphereGeometry(0.12, 10, 8)), HM(cols[i % 4], 0.8), Math.cos(b) * 0.14 * big, Math.sin(b) * 0.14 * big, 0.06, inr, false); p.scale.set(big, big, 0.4); } mk(G('mid', () => new THREE.SphereGeometry(0.085, 10, 8)), HM(i % 4 === 2 ? 0xff9f43 : 0xffb52e, 0.8), 0, 0, 0.11, inr, false);
+      for (const s of [-1, 1]) { const l = mk(G('leaf', () => new THREE.SphereGeometry(0.13, 8, 6)), leaf, s * 0.24, -0.04, 0, inr, false); l.scale.set(1, 0.5, 0.2); l.rotation.z = s * 0.5; } }
+  } else if (hat === 'santa') {
+    const red = HM(0xd4282f, 0.95), fur = HM(0xffffff, 1);
+    put('c', () => bentHat([[0, -0.02, 0, 1.05], [0, dn * 0.6, 0, 1.0], [0.04, dn + 0.22, -0.03, 0.82], [0.2, dn + 0.62, -0.1, 0.62], [0.52, dn + 0.92, -0.18, 0.46], [0.94, dn + 0.94, -0.24, 0.33], [1.28, dn + 0.64, -0.28, 0.21], [1.42, dn + 0.3, -0.3, 0.09]], 32), red);
+    put('f', () => { const g = lathe(bandPts(1.0, 0.24, -0.16, 0.26), 64), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(x, z), k = 1 + 0.025 * Math.sin(a * 16) + 0.018 * Math.sin(a * 16 + y * 22); p.setX(i, x * k); p.setZ(i, z * k); } g.computeVertexNormals(); return g; }, fur); put('p', () => new THREE.IcosahedronGeometry(0.29, 3), fur, 1.46, dn + 0.12, -0.3);
+  } else if (hat === 'wizard') {
+    const tex = canvasTex('wiz3', 512, 256, (c, w, hh) => { c.fillStyle = '#4a2fa8'; c.fillRect(0, 0, w, hh); c.fillStyle = '#ffd95a'; const R = mkRng(12); for (let i = 0; i < 17; i++) { const x0 = i ? 40 + R() * (w - 80) : 0, y = i ? 20 + R() * (hh - 40) : hh * 0.52, r = i ? 17 + R() * 13 : 34; for (const x of i ? [x0] : [0, w]) { c.beginPath(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5, q = k % 2 ? r * 0.45 : r; c.lineTo(x + Math.sin(a) * q * 0.7, y - Math.cos(a) * q); } c.fill(); } } });
+    const cl = HM(0xffffff, 0.9, 0, tex); put('b', () => brimGeo(0.96, a => 1.85 + 0.07 * Math.sin(a * 3), (a, t) => t * t * (0.1 * Math.sin(a * 3 + 1) - 0.1), 0.05), HM(0x4a2fa8, 0.9));
+    put('c', () => bentHat([[0, -0.02, 0, 1.04], [0, dn * 0.6, 0, 1.0], [0, dn + 0.2, 0, 0.84], [0.02, dn + 0.75, -0.02, 0.62], [0.06, dn + 0.82, -0.04, 0.55], [0.12, dn + 1.3, -0.12, 0.39], [0.2, dn + 1.37, -0.17, 0.33], [0.44, dn + 1.8, -0.36, 0.17], [0.72, dn + 1.98, -0.5, 0.02]], 36), cl); put('band', () => lathe(bandPts(1.02, 0.04, 0.04, 0.3)), HM(0xffc93c, 0.4, 0.5)); const bk = put('bk', () => new THREE.TorusGeometry(0.16, 0.045, 6, 4).rotateZ(Math.PI / 4), HM(0xfff1b8, 0.3, 0.7), 0, 0.17, 1.08); bk.castShadow = false;
   }
-  g.scale.copy(sv); g.position.copy(pv); g.rotation.copy(rv); g.updateMatrixWorld(true);
-  return (m._prof = prof);
 }
 function seatHat(m, hat) {
-  if (!m.meshDog || !hat || !HAT_RIM[hat] || hat === 'headphones') return;
-  const prof = headProfile(m); if (!prof || !prof.length) return;
-  const P = m.parts, s = P.hat.scale.x, [rim, k] = HAT_RIM[hat], want = rim * s * k;
-  const near = prof.slice(0, 11);                        // never sink more than about a third of a unit below the crown
-  let best = near.reduce((b, q) => (q[1] > b[1] ? q : b), near[0]), y = best[0];
-  for (const [py, r] of near) if (r >= want) { y = py; break; }
-  P.hat.position.y = y - 0.015;
+  const h = m.parts.hat, P = m.parts; if (!m.meshDog || !hat || hat === 'none') return;
+  while (h.children.length) h.remove(h.children[0]); h.scale.set(1, 1, 1); h.rotation.set(0, 0, 0); h.position.set(0, 0, 0);
+  const head = P.head, skin = skinOf(head);
+  if (HAT_DEPTH[hat] !== undefined) { const f = hatFit(m, hat); if (!f) return; h.position.copy(f.pos); h.rotation.x = HAT_TILT; h.scale.set(f.rx, f.s, f.rz); hatModel(hat, f.dn, h, P); return; }
+  const f = hatFit(m, 'crown'), top = f.top;
+  if (hat === 'halo') { const ears = P.ears && P.ears.length && (BAD.BREEDS[BD_KEY[m.breed]] || {}).ears === 'pointy'; h.position.set(0, top.y + (ears ? 0.42 : 0.24), f.cz); const hl = mk(cachedGeo('halo3', () => new THREE.TorusGeometry(0.36, 0.045, 12, 40).rotateX(Math.PI / 2)), new THREE.MeshStandardMaterial({ color: 0xffe082, emissive: 0xffc107, emissiveIntensity: 1.5, metalness: 0.5, roughness: 0.25 }), 0, 0, 0, h, false); hl.rotation.x = -0.12; }
+  else if (hat === 'bow') {
+    const a = m.breed === 'Poodle' ? 0.35 : 0.62, d = V3(Math.sin(a), Math.cos(a), 0.18).normalize(), c = V3(0, top.y - 0.45, f.cz), hit = castIn(head, skin, c.clone().addScaledVector(d, 3), d.clone().negate()) || top; h.position.copy(hit).addScaledVector(d, 0.05); h.quaternion.setFromUnitVectors(V3(0, 1, 0), d); h.rotateX(0.25);
+    const pk = HM(0xff4f8b, 0.55), dk = HM(0xd8326c, 0.6); for (const s of [-1, 1]) { const l = mk(cachedGeo('bowloop' + s, () => bentHat([[s * 0.02, 0, 0, 0.05], [s * 0.1, 0.01, 0, 0.12], [s * 0.22, 0.03, 0, 0.17], [s * 0.32, 0.04, 0, 0.15], [s * 0.37, 0.04, 0, 0.02]], 18)), pk, 0, 0.04, 0, h, false); l.scale.z = 0.75; const t = mk(cachedGeo('bowtail', () => new THREE.BoxGeometry(0.1, 0.02, 0.26)), dk, s * 0.09, -0.02, 0.17, h, false); t.rotation.set(0.35, s * 0.45, 0); } mk(sphG(0.085, 14), dk, 0, 0.05, 0, h, false).scale.set(0.9, 1, 1.1);
+  } else if (hat === 'headphones') {
+    const y = m.eyeY + 0.02, z = f.cz - 0.04, side = castIn(head, skin, V3(4, y, z), V3(-1, 0, 0)), floppy = P.ears && (BAD.BREEDS[BD_KEY[m.breed]] || {}).ears !== 'pointy' && !['Pug', 'Bulldog'].includes(m.breed), rx = (side ? side.x : 0.62) + (floppy ? 0.1 : 0.03), crown = m.breed === 'Poodle' ? castIn(head, skin, V3(0, 4, z - 0.34), V3(0, -1, 0)) : castIn(head, skin, V3(0, 4, z), V3(0, -1, 0)), ry = (crown ? crown.y : top.y) - y + 0.05, bz = m.breed === 'Poodle' ? -0.3 : 0;
+    h.position.set(0, y, z); const dk = HM(0x23242e, 0.4), cy = HM(0x39c0e8, 0.45); const band = mk(cachedGeo('hpband' + rx.toFixed(2) + ry.toFixed(2) + bz, () => { const pts = []; for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI; pts.push(V3(Math.cos(a) * (rx + 0.05), Math.sin(a) * ry, bz * Math.sin(a))); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.045, 8); }), dk, 0, 0, 0, h, false); band.scale.z = 1;
+    for (const s of [-1, 1]) { const c = grp(h, s * (rx + 0.03), 0, 0); c.rotation.z = -s * 0.06; mk(cylG(0.19, 0.17, 0.1, 26), dk, 0, 0, 0, c, false).rotation.z = s * Math.PI / 2; mk(cylG(0.2, 0.2, 0.09, 26), cy, s * 0.08, 0, 0, c, false).rotation.z = Math.PI / 2; mk(cylG(0.11, 0.11, 0.1, 20), HM(0xffffff, 0.5), s * 0.085, 0, 0, c, false).rotation.z = Math.PI / 2; }
+  }
+}
+// ---------- neckwear: follows the real outline of the neck, just under the chin ----------
+function neckFit(m) {
+  if (NECKFIT[m.breed]) return NECKFIT[m.breed];
+  const T = m.parts.torso, skin = skinOf(T); if (!skin) return null; T.updateWorldMatrix(true, false); skin.updateWorldMatrix(true, false);
+  const y0 = m.parts.arms[0].position.y + 0.12 - m.hipY, hit = (a, y) => castIn(T, skin, V3(Math.sin(a) * 4, y, Math.cos(a) * 4), V3(-Math.sin(a), 0, -Math.cos(a)));
+  return (NECKFIT[m.breed] = { y0, hit, loops: new Map() });
+}
+// the front hangs a touch lower than the back, like a real collar
+const neckDrop = a => -0.045 * Math.cos(a);
+function neckLoop(m, prof, dy = 0, seg = 48) {
+  const F = neckFit(m), key = m.breed + dy, T = m.parts.torso, skin = skinOf(T); let L = F.loops.get(key);
+  if (!L) { T.updateWorldMatrix(true, false); skin.updateWorldMatrix(true, false); L = []; for (let i = 0; i < seg; i++) { const a = i / seg * Math.PI * 2, y = F.y0 + dy + neckDrop(a), p = castIn(T, skin, V3(Math.sin(a) * 4, y, Math.cos(a) * 4), V3(-Math.sin(a), 0, -Math.cos(a))); L.push([a, y, p ? Math.hypot(p.x, p.z) : 0.27]); } F.loops.set(key, L); }
+  const pos = [], idx = [], N = prof.length; for (const [a, y, r] of L) for (const [o, u] of prof) pos.push(Math.sin(a) * (r + o), y + u, Math.cos(a) * (r + o));
+  for (let i = 0; i < L.length; i++) for (let k = 0; k < N; k++) { const a = i * N + k, a2 = i * N + (k + 1) % N, b = ((i + 1) % L.length) * N + k, b2 = ((i + 1) % L.length) * N + (k + 1) % N; idx.push(a, b, a2, b, b2, a2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+const tubeProf = (out, up, c = 0.4) => Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2; return [out * c + Math.cos(a) * out, Math.sin(a) * up]; });
+const neckAt = (m, a, dy = 0, out = 0) => { const F = neckFit(m), T = m.parts.torso, skin = skinOf(T), y = F.y0 + dy + neckDrop(a); T.updateWorldMatrix(true, false); skin.updateWorldMatrix(true, false); const p = castIn(T, skin, V3(Math.sin(a) * 4, y, Math.cos(a) * 4), V3(-Math.sin(a), 0, -Math.cos(a))), r = (p ? Math.hypot(p.x, p.z) : 0.27) + out; return V3(Math.sin(a) * r, y, Math.cos(a) * r); };
+// cloth laid over the chest: (u, v) goes to an angle round the body and a drop down it
+function drape(m, angleOf, dropOf, nu, nv, out) {
+  const pos = [], uv = [], idx = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu * 2 - 1, v = j / nv, p = neckAt(m, angleOf(u, v), -dropOf(u, v), out(u, v)); pos.push(p.x, p.y, p.z); uv.push(i / nu, 1 - v); }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+function seatNeck(m, bd) {
+  const n = m.parts.neckCos, T = m.parts.torso; if (!m.meshDog || !T || !neckFit(m)) return; if (n.parent !== T) T.add(n); n.position.set(0, 0, 0); n.scale.set(1, 1, 1); n.rotation.set(0, 0, 0);
+  while (n.children.length) n.remove(n.children[0]); if (!bd || bd === 'none') return;
+  const G = (k, make) => cachedGeo('neck3' + m.breed + bd + k, make), put = (k, make, mat) => mk(G(k, make), mat, 0, 0, 0, n, false), at = (geo, mat, a, dy, out) => { const o = mk(geo, mat, 0, 0, 0, n, false); o.position.copy(neckAt(m, a, dy, out)); o.rotation.y = a; return o; };
+  if (['red', 'blue', 'camo', 'gold'].includes(bd)) {
+    const tex = canvasTex('band3' + bd, 256, 256, (c, w, h) => { const base = { red: '#e23b3b', blue: '#2b7fe0', camo: '#6b7a45', gold: '#f2bd36' }[bd]; c.fillStyle = base; c.fillRect(0, 0, w, h); const R = mkRng(5); if (bd === 'camo') for (let i = 0; i < 46; i++) { c.fillStyle = ['#44522c', '#8c9660', '#3a3122'][i % 3]; c.beginPath(); c.ellipse(R() * w, R() * h, 14 + R() * 22, 8 + R() * 12, R() * 3, 0, 7); c.fill(); } else { c.fillStyle = 'rgba(255,255,255,0.92)'; for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) { const px = (x + (y % 2) / 2 + 0.25) * 44, py = (y + 0.5) * 44; c.beginPath(); c.ellipse(px, py + 4, 6, 5, 0, 0, 7); c.fill(); for (const [dx, dy] of [[-7, -3], [-2.5, -7], [2.5, -7], [7, -3]]) { c.beginPath(); c.arc(px + dx, py + dy, 2.4, 0, 7); c.fill(); } } } });
+    const plain = HM({ red: 0xe23b3b, blue: 0x2b7fe0, camo: 0x6b7a45, gold: 0xf2bd36 }[bd], 0.9), cloth = HM(0xffffff, 0.9, 0, tex);
+    put('roll', () => neckLoop(m, tubeProf(0.045, 0.055)), plain); put('tri', () => drape(m, (u, v) => u * 1.15 * (1 - v) + u * 0.02, (u, v) => v * 0.4, 16, 10, (u, v) => 0.035 + 0.012 * Math.cos(u * 9) * (1 - v)), cloth);
+    const k = at(sphG(0.075, 12), plain, Math.PI, 0, 0.07); k.scale.set(1, 0.8, 0.8); for (const s of [-1, 1]) { const t = at(cachedGeo('knot3', () => new THREE.ConeGeometry(0.055, 0.2, 8)), plain, Math.PI + s * 0.2, -0.06, 0.09); t.rotation.set(0.5, Math.PI + s * 0.2, s * 0.6); }
+  } else if (bd === 'rainbow') [0xff4757, 0xff9f43, 0xffe14d, 0x3bd16f, 0x3f8cff, 0xa55eea].forEach((c, i) => put('r' + i, () => neckLoop(m, tubeProf(0.028, 0.02), 0.05 - i * 0.032), HM(c, 0.7)));
+  else if (bd === 'bowtie') {
+    put('b', () => neckLoop(m, tubeProf(0.022, 0.035)), HM(0xffffff, 0.8)); const b = grp(n, 0, 0, 0); b.position.copy(neckAt(m, 0, -0.02, 0.07)); const rd = HM(0xd9293a, 0.45), dk = HM(0xa81c2b, 0.5);
+    for (const s of [-1, 1]) { const w = mk(cachedGeo('btie' + s, () => bentHat([[s * 0.01, 0, 0, 0.05], [s * 0.08, 0, 0, 0.07], [s * 0.18, 0, 0, 0.115], [s * 0.24, 0, 0, 0.12], [s * 0.255, 0, 0, 0.01]], 14)), rd, 0, 0, 0, b, false); w.scale.z = 0.45; } mk(boxG(0.075, 0.095, 0.09), dk, 0, 0, 0.01, b, false);
+  } else if (bd === 'scarf') {
+    const wool = HM(0x2fae9e, 1, 0, canvasTex('scarf3', 64, 64, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(255,255,255,1)'; for (let y = 0; y < h; y += 8) { c.fillStyle = `rgba(0,0,0,${y % 16 ? 0.12 : 0})`; c.fillRect(0, y, w, 8); } })), st = HM(0xf4efe2, 1), plain = HM(0x2fae9e, 1);
+    put('a', () => neckLoop(m, tubeProf(0.085, 0.075), 0.02), plain); put('b', () => neckLoop(m, tubeProf(0.085, 0.065), -0.07), plain); const k = at(sphG(0.1, 14), plain, 0.42, -0.04, 0.13); k.scale.set(0.9, 1.05, 0.75);
+    [[0.36, 0.46], [0.6, 0.36]].forEach(([a, len], i) => { put('t' + i, () => drape(m, (u, v) => a + u * 0.17, (u, v) => 0.08 + v * len, 4, 10, () => 0.075 + i * 0.012), wool); put('s' + i, () => drape(m, (u, v) => a + u * 0.175, (u, v) => 0.08 + len * (0.74 + v * 0.12), 4, 2, () => 0.083 + i * 0.012), st); });
+  } else if (bd === 'spiked') {
+    put('c', () => neckLoop(m, [[0, -0.055], [0.04, -0.055], [0.05, 0], [0.04, 0.055], [0, 0.055]]), HM(0x24232a, 0.45)); const sp = cachedGeo('spike3', () => new THREE.ConeGeometry(0.04, 0.12, 10).rotateX(Math.PI / 2)), mt = HM(0xdfe5ea, 0.25, 0.85); for (let i = 0; i < 12; i++) at(sp, mt, i / 12 * Math.PI * 2, 0, 0.1);
+  } else if (bd === 'bell') {
+    put('c', () => neckLoop(m, [[0, -0.045], [0.035, -0.045], [0.045, 0], [0.035, 0.045], [0, 0.045]]), HM(0xe23b3b, 0.7)); const b = grp(n, 0, 0, 0); b.position.copy(neckAt(m, 0, -0.12, 0.09)); const gd = HM(0xffc53a, 0.3, 0.45), dk = HM(0x3a2a12, 0.6); mk(torG(0.035, 0.012, 12), gd, 0, 0.1, -0.02, b, false); mk(sphG(0.095, 18), gd, 0, 0, 0, b, false); mk(cachedGeo('bellrim', () => new THREE.TorusGeometry(0.095, 0.014, 6, 24).rotateX(Math.PI / 2)), gd, 0, 0, 0, b, false); mk(boxG(0.02, 0.05, 0.02), dk, 0, -0.06, 0.075, b, false); mk(sphG(0.02, 8), dk, 0, -0.03, 0.092, b, false);
+  } else if (bd === 'cape') {
+    const red = HM(0xd32f3a, 0.75), tail = m.parts.tail, len = clamp(neckFit(m).y0 - (tail.position.y - m.hipY) - 0.18, 0.45, 0.95); put('c', () => neckLoop(m, tubeProf(0.03, 0.04)), HM(0xffc53a, 0.3, 0.45)); const cl = at(cachedGeo('clasp3', () => new THREE.CylinderGeometry(0.06, 0.06, 0.03, 18).rotateX(Math.PI / 2)), HM(0xffc53a, 0.3, 0.45), 0, 0, 0.07); cl.castShadow = false;
+    put('k', () => { const nu = 20, nv = 12, pos = [], idx = [], back = neckAt(m, Math.PI), rx = Math.abs(neckAt(m, Math.PI / 2).x) + 0.04; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu * 2 - 1, v = j / nv, w = rx + v * 0.24, x = u * w, bow = (1 - u * u), y = back.y - v * len + 0.03 * Math.cos(u * 10) * v, body = castIn(m.parts.torso, skinOf(m.parts.torso), V3(x, y, -4), V3(0, 0, 1)); pos.push(x, y, Math.min(-(Math.abs(back.z) + 0.05) * (0.25 + 0.75 * Math.sqrt(bow + 0.02)) - Math.sqrt(v) * (0.24 + 0.06 * v), body ? body.z - 0.09 : 0) - 0.035 * Math.cos(u * 10) * v); } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }, red);
+  }
 }
 
 // sit the eyes on the skin of the head: find where the face surface really is at eye height and move the face there
@@ -10072,11 +10206,48 @@ const WALL_STYLE = {
   beach:   { face: 'driftwood', a: '#b89c78', b: '#8f7556', cap: 0xd9c4a0, top: 'rope' },
   night:   { face: 'corrugated', a: '#7a7f86', b: '#8a5a3c', cap: 0x555b62, top: 'wire' },
   rooftop: { face: 'brick',   a: '#9a5b46', b: '#7d4735', cap: 0xb0b6bd, top: 'flash' },
-  show:    { face: 'padded',  a: '#3b2b78', b: '#5a3fa8', cap: 0xd4af37, top: 'gold' },
+  show:    { face: 'ads',     a: '#3b2b78', b: '#5a3fa8', cap: 0xd4af37, top: 'gold' },
   vet:     { face: 'tiles',   a: '#e8f3f4', b: '#5fb7b0', cap: 0xd8e6e8, top: 'none' },
   kitchen: { face: 'cabinet', a: '#b88a5e', b: '#8d6440', cap: 0xe8e2d6, top: 'none' },
 };
+// ================= ADVERTS ROUND THE SHOW RING (all made up) =================
+const DOG_ADS = [
+  { n: 'WOOF COLA', t: 'The fizz that makes tails wag', a: '#ff6a3d', b: '#e0245e', ink: '#fff', i: 'can' },
+  { n: 'CHEWTOPIA', t: 'Bones worth burying', a: '#1f9d8b', b: '#0f6470', ink: '#fff6dc', i: 'bone' },
+  { n: 'MUTTRESS', t: 'Turn round three times. Sleep.', a: '#5a4fcf', b: '#3a2f9a', ink: '#fff', i: 'bed' },
+  { n: 'SNIFF & CO', t: 'Fine perfumes, by lamp post', a: '#ffd56b', b: '#f2a93b', ink: '#3a2347', i: 'scent' },
+  { n: 'PAWPERONI', t: 'Pizza in thirty licks or less', a: '#d9333f', b: '#9c1d33', ink: '#ffe9b8', i: 'pizza' },
+  { n: 'SCRUFFLES', t: 'Shampoo. Sorry in advance.', a: '#5fd0ef', b: '#2f8fd6', ink: '#fff', i: 'duck' },
+  { n: 'TAILWIND AIR', t: 'Every seat has an open window', a: '#f4f7ff', b: '#c9dcf7', ink: '#26407a', i: 'plane' },
+  { n: 'STICK LIBRARY', t: 'Borrow one. Bring it back.', a: '#4f8f3e', b: '#2f6330', ink: '#fdf3d0', i: 'stick' },
+];
+function drawAdIcon(c, k, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s); const E = (a, b, r, r2, col, rot = 0) => { c.fillStyle = col; c.beginPath(); c.ellipse(a, b, r, r2, rot, 0, 7); c.fill(); }, R = (a, b, w, h, col, q = 0) => { c.fillStyle = col; c.beginPath(); c.roundRect(a, b, w, h, q); c.fill(); };
+  if (k === 'can') { R(-24, -44, 48, 88, '#fff', 9); R(-24, -22, 48, 44, '#e0245e'); E(0, 6, 11, 9, '#fff'); for (const [a, b] of [[-13, -5], [-5, -12], [5, -12], [13, -5]]) E(a, b, 4, 5, '#fff'); R(-18, -50, 36, 7, '#c5ccd6', 3); }
+  else if (k === 'bone') { c.rotate(-0.5); R(-34, -10, 68, 20, '#fff6dc'); for (const a of [-36, 36]) for (const b of [-11, 11]) E(a, b, 15, 15, '#fff6dc'); }
+  else if (k === 'bed') { E(0, 24, 54, 22, '#ffb3c7'); E(0, 17, 42, 14, '#ff7da0'); E(-4, 4, 32, 19, '#e8b070'); E(24, 0, 16, 14, '#e8b070'); E(33, 6, 5, 4, '#3a2a25'); E(15, 2, 7, 13, '#a86b3a', 0.3); c.strokeStyle = '#3a2a25'; c.lineWidth = 2.5; c.beginPath(); c.arc(26, -3, 4, 0.2, 2.9); c.stroke(); c.fillStyle = '#fff'; c.font = '800 20px sans-serif'; c.fillText('z', 40, -22); c.font = '800 28px sans-serif'; c.fillText('z', 50, -34); }
+  else if (k === 'scent') { R(-26, -18, 52, 58, '#a55ee0', 12); R(-20, 4, 40, 30, 'rgba(255,255,255,0.35)', 8); R(-9, -32, 18, 16, '#3a2347', 3); E(0, -40, 13, 9, '#ff6472'); for (const [a, b] of [[34, -40], [46, -28], [44, -50]]) E(a, b, 4, 4, '#3a2347'); }
+  else if (k === 'pizza') { c.rotate(0.15); c.fillStyle = '#e8a94e'; c.beginPath(); c.moveTo(-44, -34); c.quadraticCurveTo(0, -56, 44, -34); c.lineTo(0, 50); c.fill(); c.fillStyle = '#ffd96a'; c.beginPath(); c.moveTo(-36, -26); c.quadraticCurveTo(0, -42, 36, -26); c.lineTo(0, 42); c.fill(); for (const [a, b] of [[-14, -16], [13, -14], [0, 8]]) E(a, b, 9, 9, '#c8323c'); }
+  else if (k === 'duck') { E(-4, 16, 38, 24, '#ffd93d'); E(22, -12, 20, 19, '#ffd93d'); E(44, -8, 11, 6, '#ff9430'); E(27, -16, 4, 5, '#2a2320'); E(-12, 14, 17, 11, '#f2bd1e', -0.3); for (const [a, b, r] of [[-40, -22, 11], [-22, -36, 8], [-52, -2, 7]]) { E(a, b, r, r, 'rgba(255,255,255,0.85)'); } }
+  else if (k === 'plane') { c.rotate(-0.18); E(0, 0, 56, 17, '#4f8fe8'); c.fillStyle = '#2f62b8'; c.beginPath(); c.moveTo(-8, 4); c.lineTo(-30, 40); c.lineTo(-12, 40); c.lineTo(20, 4); c.fill(); c.beginPath(); c.moveTo(-50, -4); c.lineTo(-62, -32); c.lineTo(-46, -32); c.lineTo(-28, -8); c.fill(); for (const a of [-20, 0, 20]) E(a, -4, 6, 6, '#fff'); E(20, -18, 10, 9, '#e8b070'); E(28, -17, 3, 3, '#2a2320'); E(12, -20, 8, 4, '#a86b3a', -0.3); }
+  else if (k === 'stick') { c.rotate(-0.55); R(-54, -7, 108, 14, '#a8713c', 6); c.save(); c.translate(14, -6); c.rotate(-0.8); R(0, -5, 32, 10, '#a8713c', 5); c.restore(); E(46, -16, 11, 6, '#9fdc6a', -0.5); E(-54, 0, 5, 7, '#d9a566'); }
+  c.restore();
+}
+function dogAdTex(low) {
+  const n = DOG_ADS.length, W = low ? 256 : 512, H = W * 0.36 | 0, k = W / 512;
+  return canvasTex('dogads' + low, W * n, H, (c) => {
+    DOG_ADS.forEach((d, i) => {
+      c.save(); c.translate(i * W, 0); c.scale(k, k); const h = H / k; c.beginPath(); c.rect(0, 0, 512, h); c.clip();
+      const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, d.a); g.addColorStop(1, d.b); c.fillStyle = g; c.fillRect(0, 0, 512, h);
+      c.save(); c.globalAlpha = 0.09; c.fillStyle = d.ink; for (let q = -2; q < 9; q++) { c.beginPath(); c.moveTo(q * 80, h); c.lineTo(q * 80 + 34, h); c.lineTo(q * 80 + 104, 0); c.lineTo(q * 80 + 70, 0); c.fill(); } c.restore();
+      drawAdIcon(c, d.i, 82, h / 2, 1.15); c.fillStyle = d.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; const face = '"Segoe UI", system-ui, sans-serif';
+      let fs = 62; do { c.font = `italic 900 ${fs}px ${face}`; fs -= 2; } while (c.measureText(d.n).width > 332 && fs > 20); c.fillText(d.n, 158, h * 0.55); let f2 = 27; do { c.font = `600 ${f2}px ${face}`; f2 -= 1; } while (c.measureText(d.t).width > 332 && f2 > 12); c.fillText(d.t, 160, h * 0.55 + 36);
+      c.fillStyle = 'rgba(20,14,44,0.9)'; c.fillRect(0, 0, 5, h); c.fillRect(507, 0, 5, h); c.fillStyle = 'rgba(255,213,107,0.95)'; c.fillRect(5, 0, 502, 5); c.fillRect(5, h - 5, 502, 5); c.restore();
+    });
+  }, [1, 1]);
+}
 function wallFaceTex(key, st) {
+  if (st.face === 'ads') return dogAdTex(settings.quality === 'low' || window.__autoLow ? 1 : 0);
   return canvasTex('wallface2_' + key, 512, 128, (c, w, h) => {
     const A = st.a, B = st.b;
     c.fillStyle = A; c.fillRect(0, 0, w, h);
@@ -10100,7 +10271,7 @@ function dressWalls(key) {
     if (!o.isMesh || !o.geometry || o.geometry.type !== 'BoxGeometry') return;
     const p = o.geometry.parameters, edge = Math.max(Math.abs(o.position.x), Math.abs(o.position.z));
     if (Math.abs(edge - (HALF + 0.6)) > 0.05) return;
-    if (Math.abs(p.height - 2.2) < 0.01) { o.material = wallM.clone(); o.material.map = face.clone(); o.material.map.userData = { tmp: 1 }; o.material.map.needsUpdate = true; o.material.map.repeat.set(Math.max(p.width, p.depth) / 6, 1); walls.push(o); }
+    if (Math.abs(p.height - 2.2) < 0.01) { o.material = wallM.clone(); o.material.map = face.clone(); o.material.map.userData = { tmp: 1 }; o.material.map.needsUpdate = true; if (st.face === 'ads') { const L = Math.max(p.width, p.depth), vis = HALF * 2 - 1.1, n = Math.max(1, Math.round(vis / 6.1)), one = vis / n, side = p.width > p.depth ? (o.position.z < 0 ? 0 : 2) : (o.position.x > 0 ? 1 : 3); o.material.map.repeat.set(L / one / DOG_ADS.length, 1); o.material.map.offset.x = (side * n % DOG_ADS.length) / DOG_ADS.length - (L - vis) / 2 / one / DOG_ADS.length; } /* whole adverts between the corner posts */ else o.material.map.repeat.set(Math.max(p.width, p.depth) / 6, 1); walls.push(o); }
     else if (Math.abs(p.height - 0.3) < 0.01) o.material = capM;
     else if (Math.abs(p.height - 3) < 0.01 && (key === 'kitchen' || key === 'vet')) o.material = key === 'kitchen' ? texM(RT.wood()) : capM;
   });

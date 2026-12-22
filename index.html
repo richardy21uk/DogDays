@@ -924,7 +924,7 @@ const DOGS = [
 const TEAM_COLORS = [0x3498db, 0xe74c3c], TEAM_NAMES = ['Blue', 'Red'], TEAM_HEX = ['#5dade2', '#ec7063'];
 
 const WEAPONS = {
-  blaster: { name: 'Bark Blaster', icon: '📢', rate: 24, reload: 62, mag: 8, reserve: Infinity, speed: 0.64, dmg: 15, spread: 0.03, count: 1, life: 70, color: 0xff9a1f },
+  blaster: { name: 'Bark Blaster', icon: '📢', rate: 24, reload: 62, mag: 8, reserve: Infinity, speed: 0.64, dmg: 15, spread: 0.03, count: 1, life: 70, color: 0x4cc3ff },
   kibble: { name: 'Kibble Cannon', icon: '🥣', rate: 56, reload: 84, mag: 4, reserve: 12, speed: 0.58, dmg: 7, spread: 0.32, count: 7, life: 36, color: 0x8d5524 },
   tennis: { name: 'Tennis Launcher', icon: '🎾', rate: 22, reload: 70, mag: 6, reserve: 18, speed: 0.7, dmg: 19, spread: 0.05, count: 1, life: 115, bounces: 3, color: 0xd4ff3a },
   squeaky: { name: 'Squeaky Seeker', icon: '🦆', rate: 48, reload: 80, mag: 3, reserve: 9, speed: 0.42, dmg: 34, spread: 0, count: 1, life: 190, homing: 0.045, color: 0xffd23f },
@@ -2245,12 +2245,12 @@ function muzzleFlash(x, y, z, color) {
   lightFlash(x, y + 0.3, z, color, 18);
   sparks(x, y, z, color, 4, 0.12);
 }
-const IMPACT_COLORS = { blaster: 0xfff27a, kibble: 0xc68642, tennis: 0xd4ff3a, squeaky: 0xffd23f, bone: 0xffffff };
+const IMPACT_COLORS = { blaster: 0x7fd8ff, kibble: 0xc68642, tennis: 0xd4ff3a, squeaky: 0xffd23f, bone: 0xffffff };
 function impactFx(type, x, y, z) {
   if (netRole === 'host') netEvents.push(['i', PROJ.indexOf(type), r1(x), r1(z)]);
   const c = IMPACT_COLORS[type] || 0xffffff;
   sparks(x, y, z, c, type === 'kibble' ? 5 : 9);
-  if (type === 'blaster') shockRing(x, z, 0xff8a1f, 1.6, 12, y);
+  if (type === 'blaster') shockRing(x, z, 0x3fb4ff, 1.6, 12, y);
   if (type === 'squeaky') { for (let i = 0; i < 8; i++) spawnParticle({ x, y, z, vx: rand(-0.15, 0.15), vy: rand(0.1, 0.3), vz: rand(-0.15, 0.15), mat: stdM(pick([0xffd23f, 0xffffff, 0xff8c1a])), size: rand(0.4, 0.8), life: 50 }); }
   if (type === 'kibble') spawnParticle({ geo: projGeo.kibble, x, y, z, vx: rand(-0.08, 0.08), vy: rand(0.1, 0.2), vz: rand(-0.08, 0.08), mat: stdM(0x8d5524, { roughness: 0.6 }), size: 1, life: 60 });
   sfx.impact(type);
@@ -2361,7 +2361,7 @@ function fire(p) {
   const mx = p.x + Math.sin(p.angle) * 1.9 * p.sizeMul, mz = p.z + Math.cos(p.angle) * 1.9 * p.sizeMul;
   if (p.weapon !== 'hose' && (p.weapon !== 'flea' || Math.random() < 0.4)) muzzleFlash(mx, 1.5, mz, w.color === 0x8d5524 ? 0xffaa55 : w.color);
   if (p.weapon === 'kibble') puff(mx, mz, 4, smokeMat, 1.5);
-  if (p.weapon === 'blaster') shockRing(mx, mz, 0xff8a1f, 1.2, 10, 1.5);
+  if (p.weapon === 'blaster') shockRing(mx, mz, 0x3fb4ff, 1.2, 10, 1.5);
   if (p.weapon === 'sniper') { shockRing(mx, mz, 0xff7043, 2, 12, 1.5); if (localHuman(p)) addShake(0.3); }
   for (let i = 0; i < w.count; i++) {
     const a = p.angle + (Math.random() - 0.5) * w.spread;
@@ -2812,12 +2812,12 @@ function updateBullets(dt) {
     } else if (b.type === 'hose') {
       m.position.y = Math.max(0.3, 1.5 - b.age * 0.04); m.scale.setScalar(1 + b.age * 0.05);
     } else if (b.type === 'blaster') {
-      m.scale.setScalar(1 + b.age * 0.025);
+      m.scale.setScalar(1 + b.age * 0.008);
     } else if (b.type === 'tennis') {
       m.position.y = 1.0 + Math.abs(Math.sin(b.age * 0.18)) * 1.0;
     }
     b.trailT -= dt;
-    if (b.trailT <= 0 && !['kibble', 'flea', 'hose'].includes(b.type)) {
+    if (b.trailT <= 0 && !['blaster', 'kibble', 'flea', 'hose'].includes(b.type)) {
       b.trailT = b.type === 'sniper' ? 0.5 : 2;
       spawnParticle({ geo: projGeo.trail, x: m.position.x, y: m.position.y, z: m.position.z, mat: trailMat(b.type), size: b.type === 'blaster' ? 1.4 : 1, life: b.type === 'sniper' ? 20 : 12, grav: 0, shrink: true, spin: 0 });
     }
@@ -3410,7 +3410,7 @@ function bubbleTex(text) {
 function showBubble(p, text) {
   p.bubbleT = 160; p.bubbleText = text;
   const m = p.model; if (!m) return;
-  if (!m.parts.bubble) { const spr = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })); spr.position.y = 4.0; spr.renderOrder = 6; m.group.add(spr); m.parts.bubble = spr; }
+  if (!m.parts.bubble) { const spr = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false, color: 0xb4b8c2 })); spr.position.y = 4.0; spr.renderOrder = 6; m.group.add(spr); m.parts.bubble = spr; }
   const spr = m.parts.bubble;
   if (spr.material.map) spr.material.map.dispose();
   spr.material.map = bubbleTex(text); spr.material.needsUpdate = true; spr.visible = true;
@@ -4740,10 +4740,10 @@ function clientUpdate(dt, t) {
     if (cb.type === 'bone' || cb.type === 'frisbee') m.rotation.y += 0.45 * dt;
     else if (['bomb', 'stink', 'cluster', 'bomblet'].includes(cb.type)) { m.rotation.x += 0.2 * dt; if (Math.random() < 0.3 * dt) sparks(m.position.x, m.position.y + 0.45, m.position.z, 0xffd27a, 1, 0.05); }
     else m.rotation.y = cb.h;
-    if (cb.type === 'blaster') m.scale.setScalar(1 + cb.age * 0.025);
+    if (cb.type === 'blaster') m.scale.setScalar(1 + cb.age * 0.008);
     if (cb.type === 'hose') m.scale.setScalar(1 + cb.age * 0.05);
     cb.trailT -= dt;
-    if (cb.trailT <= 0 && WEAPONS[cb.type] && !['kibble', 'flea', 'hose'].includes(cb.type)) { cb.trailT = 2; spawnParticle({ geo: projGeo.trail, x: m.position.x, y: m.position.y, z: m.position.z, mat: trailMat(cb.type), size: cb.type === 'blaster' ? 1.4 : 1, life: 12, grav: 0, shrink: true, spin: 0 }); }
+    if (cb.trailT <= 0 && WEAPONS[cb.type] && !['blaster', 'kibble', 'flea', 'hose'].includes(cb.type)) { cb.trailT = 2; spawnParticle({ geo: projGeo.trail, x: m.position.x, y: m.position.y, z: m.position.z, mat: trailMat(cb.type), size: cb.type === 'blaster' ? 1.4 : 1, life: 12, grav: 0, shrink: true, spin: 0 }); }
   }
   for (const c of clientNpcs.values()) {
     const kk = Math.min(1, 0.35 * dt), nx = lerp(c.x, c.tx ?? c.x, kk), nz = lerp(c.z, c.tz ?? c.z, kk);
@@ -7918,7 +7918,7 @@ applyCosmetics = function (m, cos) {
 
 // ---------- weapon effects ----------
 const WFX = {
-  blaster: { c: 0xfff27a, ring: true }, kibble: { c: 0xd18a4a, crumbs: 0x8d5524 }, tennis: { c: 0xd4ff3a, fuzz: 0xe6ff7a }, squeaky: { c: 0xffd23f, confetti: true },
+  blaster: { c: 0x5fc8ff, ring: true }, kibble: { c: 0xd18a4a, crumbs: 0x8d5524 }, tennis: { c: 0xd4ff3a, fuzz: 0xe6ff7a }, squeaky: { c: 0xffd23f, confetti: true },
   bone: { c: 0xf5f0e1, dust: 0xe8dcc0 }, frisbee: { c: 0xff5252, spark: 0xffab91 }, flea: { c: 0xa1887f, bugs: true }, hose: { c: 0x4fc3f7, splash: true }, sniper: { c: 0xff7043, ring: true, big: true },
 };
 {
@@ -12631,14 +12631,27 @@ Object.assign(window.__dbgX, { wPics, troph, win, shootWeapon });
 const BRIGHT = new Set(['snow', 'beach', 'vet', 'kitchen']);
 // a glow adds nothing to white snow, so on pale floors trails are drawn as solid colour instead
 const trailMat = type => { const c = (WEAPONS[type] && WEAPONS[type].color) || 0x8d6e63; if (!BRIGHT.has(themeKey)) return additive(c); const k = new THREE.Color(c), h = {}; k.getHSL(h); k.setHSL(h.h, Math.min(1, h.s * 1.15 + 0.05), Math.min(h.l, 0.42)); return basicM(k.getHex(), { transparent: true, opacity: 0.72, depthWrite: false }); };
-// ---------- the bark itself: three thick sound waves lying flat, so they read from above, each with a dark edge ----------
-const barkGeo = () => cachedGeo('barkwave', () => {
-  const L = [], put = (g, col) => { g = g.index ? g.toNonIndexed() : g; for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a); const c = new THREE.Color(col), n = g.attributes.position.count, v = new Float32Array(n * 3); for (let i = 0; i < n; i++) v.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(v, 3)); L.push(g); };
-  const arc = (r, w, half, z, y, h, col, grow = 0) => { const s = new THREE.Shape(), a0 = Math.PI / 2 - half - grow / r, a1 = Math.PI / 2 + half + grow / r; s.absarc(0, 0, r + w + grow, a0, a1, false); s.absarc(0, 0, r - grow, a1, a0, true); s.closePath(); put(new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 14 }).rotateX(Math.PI / 2).translate(0, y, z - r), col); };
-  [[0.5, 0.17, 0.95, 0.34, 0xff6a00], [0.36, 0.14, 0.92, 0.06, 0xff9d00], [0.23, 0.11, 0.9, -0.2, 0xffd21f]].forEach(([r, w, half, z, col], i) => { arc(r, w, half, z, -0.03 - i * 0.004, 0.06, 0x2b1206, 0.06); arc(r, w, half, z, 0.07 + i * 0.004, 0.1, col); });
-  put(new THREE.SphereGeometry(0.12, 14, 10).translate(0, 0.03, -0.34), 0xfff3b0); return mergeGeometries(L, false); });
-const barkMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
-{ const b = buildProjectile; buildProjectile = function (type) { if (type !== 'blaster') return b(type); const g = new THREE.Group(); g.add(new THREE.Mesh(barkGeo(), barkMat)); if (!BRIGHT.has(themeKey)) { const h = new THREE.Mesh(sphG(0.42, 12), basicM(0xff8a1f, { transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false })); h.scale.set(1.2, 0.5, 1.2); g.add(h); } return g; }; }
+// ---------- the bark itself: a blast of sound. Ribbed pressure waves twist forward as a vortex, tight at the muzzle and wide at the front ----------
+const vortexU = { value: 0 };
+const vortexGeo = (key, R, len, pw, back) => cachedGeo('vortex' + key, () => { const v = [], uv = [], ix = [], N = 36, K = 64; for (let k = 0; k <= K; k++) { const q = k / K, r = 0.05 + R * Math.pow(q, pw); for (let i = 0; i <= N; i++) { const a = i / N * 6.2832; v.push(Math.cos(a) * r, Math.sin(a) * r, (q - 1) * len + back); uv.push(i / N, q); } } for (let k = 0; k < K; k++) for (let i = 0; i < N; i++) { const a = k * (N + 1) + i, b = a + N + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return g; });
+// the skin really ripples: crests swell out and catch the light, troughs pinch in and go clear. ribs: how many waves; twist: how far they wind; amp: how deep
+const vortexMat = (ribs, twist, spd, amp, body, crest) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: false, uniforms: { t: vortexU },      // far side first, then the near side
+  vertexShader: `uniform float t; varying float w, q; varying vec3 n, e;
+    void main(){ q = uv.y; float ph = 6.28318 * (${ribs.toFixed(1)} * pow(q, 0.8) + ${twist.toFixed(1)} * uv.x - t * ${spd.toFixed(2)}); w = sin(ph);
+      vec2 d = normalize(position.xy + 1e-5); vec3 p = position; p.xy *= 1.0 + ${amp.toFixed(2)} * w * smoothstep(0.0, 0.25, q);
+      vec4 mv = modelViewMatrix * vec4(p, 1.0); n = normalize(normalMatrix * vec3(d, -0.35 - ${(amp * 5).toFixed(2)} * cos(ph))); e = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `varying float w, q; varying vec3 n, e;
+    void main(){ vec3 N = normalize(n); float f = abs(dot(N, e)), rim = pow(1.0 - f, 1.6), lit = clamp(dot(N, normalize(vec3(-0.25, 0.8, 0.55))) * 0.5 + 0.5, 0.0, 1.0);
+      float c = smoothstep(-0.15, 0.95, w), top = smoothstep(0.72, 1.0, w), fade = smoothstep(0.0, 0.2, q) * (1.0 - smoothstep(0.94, 1.0, q));
+      vec3 col = mix(vec3(0.01, 0.03, 0.17), vec3(0.10, 0.46, 0.95), c); col = mix(col, vec3(0.75, 1.15, 1.45), top * ${crest.toFixed(2)}); col *= 0.55 + 0.75 * lit; col += vec3(0.25, 0.5, 0.75) * rim * c * 0.7;
+      gl_FragColor = vec4(col, fade * clamp(${body.toFixed(2)} + 0.62 * c + 0.25 * rim, 0.0, 0.95));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` });
+const VLAY = [['wave', [0.62, 1.75, 1.1, 0.5], [5.0, 1.0, 1.5, 0.15, 0.4, 0.95]], ['core', [0.22, 1.6, 0.9, 0.34], [7.0, -1.0, 2.4, 0.2, 0.3, 1.0]]].map(([k, g, m], i) => ({ k, g, m: vortexMat(...m), o: [12, 11][i] }));
+{ const b = buildProjectile; buildProjectile = function (type) { if (type !== 'blaster') return b(type); const g = new THREE.Group(), v = new THREE.Group(); for (const l of VLAY) { const m = new THREE.Mesh(vortexGeo(l.k, ...l.g), l.m); m.renderOrder = l.o; v.add(m); } v.scale.set(0.5, 0.5, 0.15); g.add(v); g.userData.vortex = v; v.rotation.z = Math.random() * 6; return g; }; }
+// it spins the whole way, and the tail unwinds out of the barrel as it leaves
+{ const b = extrasFrame; extrasFrame = function (dt, t) { b(dt, t); if (paused) return; vortexU.value = (vortexU.value + dt / 60) % 600; const go = (m, age) => { const v = m && m.userData.vortex; if (!v) return; const k = Math.min(1, age / 6), e = 1 - (1 - k) * (1 - k); v.rotation.z += 0.16 * dt; v.scale.set(0.45 + 0.65 * e, 0.45 + 0.65 * e, 0.15 + 0.95 * e); }; for (const q of bullets) go(q.mesh, q.age); for (const q of clientBullets.values()) go(q.mesh, q.age); }; }
 
 const SW = (() => {
   const { on } = WS, bx = YD.bx, N1 = (u, s) => 0.5 * Math.sin(u * 1.3 + s) + 0.3 * Math.sin(u * 2.9 + s * 2.1) + 0.2 * Math.sin(u * 6.1 + s * 3.3);
@@ -12799,7 +12812,7 @@ function tickRobins(t) {
 }
 function robinHop(r) { r.a = robinPos(r, new THREE.Vector3()); const a = r.at; if (a.side !== undefined) { let u = a.u + r.dir * rand(0.32, 0.55); if (Math.abs(u) > HALF - 1.2 || robins.some(o => o !== r && o.at.side === a.side && o.st !== 'fly' && Math.abs(o.at.u - u) < 0.75)) { r.dir *= -1; u = a.u; } r.at = { side: a.side, u }; } else { const R = a.r || 0; r.off = [rand(-R, R), rand(-R, R)]; } r.b = robinPos(r, new THREE.Vector3()); r.want = r.a.distanceTo(r.b) > 0.05 ? Math.atan2(r.b.x - r.a.x, r.b.z - r.a.z) : r.yaw + rand(-1, 1); r.k = 0; r.st = 'hop'; }
 { const b = extrasFrame; extrasFrame = function (dt, t) { b(dt, t); if (robins.length && !paused) tickRobins(t); }; }
-if (window.__dbgX) Object.assign(window.__dbgX, { robins: () => robins, snowSpots: () => snowSpots, perch: () => robinPerch, tickRobins, fireP: p => fire(p), setWx: w => applyWeather(w) });
+if (window.__dbgX) Object.assign(window.__dbgX, { robins: () => robins, say: (p, t) => showBubble(p, t), snowSpots: () => snowSpots, perch: () => robinPerch, tickRobins, fireP: p => fire(p), setWx: w => applyWeather(w) });
 
 
 wireExtras();

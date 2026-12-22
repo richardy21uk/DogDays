@@ -1270,17 +1270,17 @@ const C={blue:0x46aee6,yellow:0xffc83a,orange:0xe88a3a,brown:0x7a4426,beige:0xf0
 
 function createBlaster(){
   const root=new THREE.Group();root.name='BarkBlaster';
-  const mats={};const M=(hex,o={})=>{const k=hex+JSON.stringify(o);return mats[k]??=new THREE.MeshStandardMaterial({color:hex,flatShading:true,roughness:.55,...o});};
+  const mats={};const M=(hex,o={})=>{const k=hex+JSON.stringify(o);return mats[k]??=new THREE.MeshStandardMaterial({color:hex,flatShading:false,roughness:.5,...o});};
   const add=(geo,hex,pos=[0,0,0],rot=[0,0,0],sc=[1,1,1],parent=root,o)=>{const m=new THREE.Mesh(geo,M(hex,o));m.position.set(...pos);m.rotation.set(...rot);m.scale.set(...sc);m.castShadow=true;parent.add(m);return m;};
   const cyl=(r1,r2,h,s=10,open=false)=>new THREE.CylinderGeometry(r1,r2,h,s,1,open).rotateX(Math.PI/2); // along Z
   const ico=d=>new THREE.IcosahedronGeometry(1,d);
 
   // ---- body ----
-  add(cyl(.2,.2,.8,12),C.yellow,[0,.32,-.05]);
-  for(let i=0;i<4;i++)add(new THREE.TorusGeometry(.235,.05,6,14),C.blue,[0,.32,-.33+i*.16]);
-  add(cyl(.22,.2,.12,12),C.blue,[0,.32,-.5]);
-  add(cyl(.13,.15,.12,10),C.yellow,[0,.32,-.61]);
-  add(cyl(.09,.13,.06,10),C.blue,[0,.32,-.69]);
+  add(cyl(.2,.2,.8,28),C.yellow,[0,.32,-.05]);
+  for(let i=0;i<4;i++)add(new THREE.TorusGeometry(.225,.052,10,30),C.blue,[0,.32,-.33+i*.16]);
+  add(cyl(.22,.2,.12,28),C.blue,[0,.32,-.5]);
+  add(cyl(.13,.15,.12,24),C.yellow,[0,.32,-.61]);
+  add(cyl(.09,.13,.06,24),C.blue,[0,.32,-.69]);
   add(new THREE.BoxGeometry(.16,.12,.5),C.blue,[0,.18,-.25]);             // underside rail
   // grip
   const grip=add(new THREE.BoxGeometry(.15,.48,.2),C.blue,[0,-.08,-.38],[-.28,0,0]);
@@ -1293,7 +1293,7 @@ function createBlaster(){
   // bone charm on top
   const bone=new THREE.Group();bone.position.set(0,.6,-.42);root.add(bone);
   add(new THREE.BoxGeometry(.04,.04,.14),C.bone,[0,0,0],[0,0,0],[1,1,1],bone);
-  for(const z of[-.07,.07])for(const x of[-.025,.025])add(ico(0),C.bone,[x,0,z],[0,0,0],[.03,.03,.03],bone);
+  for(const z of[-.07,.07])for(const x of[-.025,.025])add(ico(2),C.bone,[x,0,z],[0,0,0],[.03,.03,.03],bone);
 
   // ---- the barking head: a round cartoon dog face whose open mouth is the barrel ----
   const head=new THREE.Group();head.position.set(0,.34,.48);root.add(head);
@@ -1301,7 +1301,7 @@ function createBlaster(){
   const ball=(hex,pos,sc,parent=head,o)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),sm(hex,o));m.position.set(...pos);m.scale.set(...sc);m.castShadow=true;parent.add(m);return m;};
   ball(C.orange,[0,.02,0],[.29,.27,.27]);                                                     // skull
   add(new THREE.TorusGeometry(.205,.035,8,20),C.blue,[0,-.02,-.19],[0,0,0],[1,1,1],head);    // collar where it meets the body
-  add(ico(0),C.yellow,[0,-.22,-.15],[0,0,0],[.04,.04,.02],head);                             // collar tag
+  add(ico(2),C.yellow,[0,-.22,-.15],[0,0,0],[.04,.04,.02],head);                             // collar tag
   for(const s of[-1,1]){
     ball(C.white,[s*.12,.13,.21],[.075,.085,.05]);                                            // eyes look forward
     ball(C.black,[s*.12,.13,.255],[.04,.05,.02]);
@@ -7927,7 +7927,7 @@ applyCosmetics = function (m, cos) {
       mk(boxG(Math.max(0.05, ex * 2 - 0.34), 0.025, 0.025), frameM, 0, ey + 0.03, ez + 0.05, f, false);
     }
     else if (gl === 'heart') { const hs = new THREE.Shape(); hs.moveTo(0, -0.12); hs.bezierCurveTo(-0.2, 0.02, -0.12, 0.16, 0, 0.06); hs.bezierCurveTo(0.12, 0.16, 0.2, 0.02, 0, -0.12); for (const s of [-1, 1]) { const hm = mk(new THREE.ExtrudeGeometry(hs, { depth: 0.03, bevelEnabled: false }), stdM(0xff1744, { roughness: 0.2 }), s * ex, ey, ez, f, false); hm.rotation.y = s * 0.3; } bridge(0xff4081); arms(0xff4081); }
-    else if (gl === 'goggles') { const strap = mk(new THREE.TorusGeometry(0.58, 0.04, 10, 48), stdM(0xff7043), 0, ey, 0, f, false); strap.rotation.x = Math.PI / 2; const fr = mk(boxG(0.66, 0.24, 0.1), stdM(0x37474f), 0, ey, ez, f, false); mk(boxG(0.6, 0.18, 0.04), new THREE.MeshStandardMaterial({ color: 0xff9100, metalness: 0.9, roughness: 0.05 }), 0, ey, ez + 0.05, f, false); }
+    else if (gl === 'goggles') { const strap = mk(new THREE.TorusGeometry(0.58, 0.04, 10, 48), stdM(0xff7043), 0, ey, 0, f, false); strap.rotation.x = Math.PI / 2; strap.name = 'strap'; const fr = mk(boxG(0.66, 0.24, 0.1), stdM(0x37474f), 0, ey, ez, f, false); mk(boxG(0.6, 0.18, 0.04), new THREE.MeshStandardMaterial({ color: 0xff9100, metalness: 0.9, roughness: 0.05 }), 0, ey, ez + 0.05, f, false); }
     else if (gl === 'threed') { for (const s of [-1, 1]) mk(boxG(0.22, 0.16, 0.02), stdM(s < 0 ? 0xff1744 : 0x00e5ff, { transparent: true, opacity: 0.8 }), s * ex, ey, ez + 0.02, f, false); mk(boxG(0.62, 0.22, 0.02), stdM(0xffffff), 0, ey, ez, f, false); arms(0xffffff); }
   }
   if (bd && bd !== 'none') {
@@ -8639,7 +8639,8 @@ function seatFace(m) {
     g.scale.copy(sv); g.position.copy(pv); g.rotation.copy(rv); g.updateMatrixWorld(true);
     m._faceZ = hits.length ? Math.min(...hits.slice(0, 2)) : null;
   }
-  if (m._faceZ !== null) P.face.position.z = m._faceZ - 0.58 * m.faceS - 0.035 * m.faceS;
+  if (m._faceZ !== null) P.face.position.z = m._faceZ - 0.58 * m.faceS - 0.008 * m.faceS;   // resting just on the eyes
+  const st = P.face.children.find(c => c.name === 'strap'); if (st) { const f = m.faceS; st.position.z = -P.face.position.z / f; st.scale.set(0.7 * m.widthS / f / 0.58, 0.63 / f / 0.58, 1); }   // the goggle strap goes round the head
 }
 
 // ===== Bark Arena Dogs (from bark-dogs.js): 8 breeds built from smooth shapes, painted fur, shell fur =====
@@ -8710,6 +8711,7 @@ function colorFor(B,n,c,H){
       return B.base;
     case 'arm':return (B.lowerArm&&c.y<H.shoulder-.32)?B.acc:B.base;
     case 'paw':return B.paw?B.acc:B.base;
+    case 'toe':return shade(B.paw?B.acc:B.base,.38);
     case 'leg':return (B.paw&&c.y<.18)?B.acc:B.base;
     case 'tail':if(B.tail==='bushy')return (c.y>H.hip+.8||c.z<-.68&&c.y>H.hip+.42)?B.acc:B.base;return (B.tailUnder&&c.y<H.hip+.25&&c.x>.15)?B.acc:B.base;
     default:return B.base;
@@ -8720,7 +8722,7 @@ function boneOf(n,c,H){
   if(n==='pom'&&c.y>H.head-.45)return 2;
   if(n==='tail'||(n==='pom'&&c.z<-.3))return 7;
   if(n==='arm'||((n==='paw'||n==='pom')&&c.y>.5))return c.x>0?3:4;
-  if(n==='leg'||n==='paw'||n==='pom')return c.x>0?5:6;
+  if(n==='leg'||n==='paw'||n==='pom'||n==='toe')return c.x>0?5:6;
   if(n==='torso'&&c.y<H.hip+.2)return 0;
   return 1;
 }
@@ -8745,23 +8747,27 @@ function buildDog(B,q){
     const rad=t=>{const f=t*(rs.length-1),i=Math.min(rs.length-2,Math.floor(f)),k=f-i,s=k*k*(3-2*k);return rs[i]+(rs[i+1]-rs[i])*s;};
     for(let i=0;i<=n;i++){cv.getPointAt(i/n,c);const r=rad(i/n);for(let j=0;j<=m;j++){const q=i*(m+1)+j;w.fromBufferAttribute(p,q).sub(c).multiplyScalar(r).add(c);p.setXYZ(q,w.x,w.y,w.z);}}
     push(prep(g),'tail');const e=rs.length-1;blob('tail',1,pts[0],[rs[0],rs[0],rs[0]]);blob('tail',1,pts[e],[rs[e],rs[e],rs[e]]);};
+  const strip=(n,pts,r)=>{push(prep(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new V(...p))),10,r,5,false)),n);};
   const chain=(pts,r0,r1)=>sweep(pts,pts.map((_,i)=>r0+(r1-r0)*i/(pts.length-1)));
   const chainOld=(pts,r0,r1)=>{for(let i=0;i<pts.length;i++){const t=i/(pts.length-1),r=r0+(r1-r0)*t;
     blob('tail',1,pts[i],[r,r,r]);if(i)limb('tail',pts[i-1],pts[i],r0+(r1-r0)*(i-1)/(pts.length-1),r);}};
 
-  const L=B.legH,bw=B.bodyW,bh=B.bodyH,hw=B.wideHead??1,fl=B.poodle?1.15:1,mz=B.mz,es=B.earScale??1;
+  const L=B.legH,bw=B.bodyW,bh=B.bodyH,hw=B.wideHead??1,fl=B.poodle?1.02:1,mz=B.mz,es=B.earScale??1;
   const hip=L,torso=L+.45*bh,shoulder=L+.85*bh,head=L+1.38*bh;
   const H={hip,torso,shoulder,head,hw};
 
-  blob('torso',1,[0,torso,0],[.42*bw*fl,.58*bh,.36*fl]);
-  blob('torso',1,[0,hip+.08,-.02],[.36*bw,.26,.32]);
+  // one egg-shaped body: rounder and fuller towards the hips, with no seam
+  {const g=prep(new THREE.IcosahedronGeometry(1,q.ico(2)+2)),p=g.attributes.position,lo=torso-(hip-.15);
+   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),h=Math.hypot(x,z)||1,f=y<0?Math.pow(Math.max(0,1-Math.pow(-y,2.7)),.5)/h:1;p.setXYZ(i,x*f*.42*bw*fl,torso+y*(y<0?lo:.58*bh),z*f*.36*fl);}push(g,'torso');}
   for(const s of[-1,1]){
-    limb('leg',[s*.2*bw,hip+.05,0],[s*.21*bw,.1,.03],B.poodle?.1:.15,B.poodle?.08:.11);
-    blob('paw',1,[s*.21*bw,.07,.08],[.13,.08,.18]);
-    const sh=[s*.36*bw,shoulder,.08],hand=[s*.2,shoulder-.55,.36];
-    limb('arm',sh,hand,B.poodle?.1:.12,.09);
-    blob('paw',1,hand,[.11,.1,.12]);
-    if(B.poodle){blob('pom',1,[s*.21*bw,.22,.04],[.17,.15,.17]);blob('pom',1,[hand[0],hand[1]+.12,hand[2]-.05],[.14,.13,.14]);}
+    limb('leg',[s*.2*bw,hip+.05,0],[s*.21*bw,.1,.03],B.poodle?.1:.15,B.poodle?.08:.11);blob('leg',1,[s*.2*bw,hip+.05,0],B.poodle?[.1,.1,.1]:[.15,.13,.15]);
+    // foot: a rounded pad, three toes across the front and two neat lines between them
+    const fx=s*.21*bw;blob('paw',1,[fx,.075,.07],[.128,.085,.165]);
+    for(const t of[-1,0,1])blob('paw',1,[fx+t*.078,.062,.2-Math.abs(t)*.026],[.05,.06,.062]);
+    for(const t of[-1,1]){const l=[];for(let i=0;i<=6;i++){const a=(105-i*19)*Math.PI/180;l.push([fx+t*.0385,.062+.0445*Math.sin(a),.187+.0485*Math.cos(a)]);}strip('toe',l,.0055);}
+    const sh=[s*(B.poodle?.43:.36)*bw,shoulder,.08],hand=[s*.2,shoulder-.55,.36];
+    limb('arm',sh,hand,.1,.09);
+    if(B.poodle){blob('pom',1,[s*.21*bw,.22,.04],[.17,.15,.17]);}
   }
   // head + face
   blob('head',2,[0,head,0],[.56*hw,.5,.5]);
@@ -8786,17 +8792,20 @@ function buildDog(B,q){
     tube('wrinkle',[onHead(-.09,head+.12),onHead(0,head+.17),onHead(.09,head+.12)],.01);}
   for(const s of[-1,1]){
     const ex=s*.19*hw;
-    // eye built in its own frame (turned outward), then placed on the head surface
-    const ey=head+.06,ez=onHead(ex,ey,0)[2]-.03,ry=s*-.42,cy=Math.cos(ry),sy=Math.sin(ry);   // sunk into the head and turned with its curve, so they don't bulge out at the sides
-    const at=(lx,ly,lz)=>[ex+lx*cy+lz*sy,ey+ly,ez-lx*sy+lz*cy],tilt=[0,ry,0];
-    const EYE=[.08,.09,.048]; // eyeball radii
-    const surf=(lx,ly)=>EYE[2]*Math.sqrt(Math.max(0,1-(lx/EYE[0])**2-(ly/EYE[1])**2));
-    EX.push([...at(0,0,.02),.13]);
-    blob('eye',2,at(0,0,0),EYE,tilt);
-    blob('pupil',1,at(0,-.004,EYE[2]-.026),[.046,.054,.03],tilt);
-    {const g=prep(new THREE.TorusGeometry(.083,.011,6,q.seg*2));g.scale(1,1.1,1);g.rotateY(ry);const c=at(0,0,.004);g.translate(...c);push(g,'lid');}
-    blob('shine',1,at(.026,.032,surf(.026,.032)+.004),[.02,.02,.006],tilt);
-    blob('shine',0,at(-.024,-.03,surf(-.024,-.03)+.004),[.009,.009,.004],tilt);
+    // eyes are shallow domes laid on the skull itself, so they follow its curve and never stick out like a ball on a hoop
+    const ey=head+.075,RX=.08,RY=.094,nrm=(x,y)=>{const z=onHead(x,y,0)[2];return new V(x/(.56*hw)**2,(y-head)/.25,z/.25).normalize();};
+    // a point on the eye: u,v run -1..1 across it, lift is the height above the skin along the skull's own normal
+    const on=(u,v,lift)=>{const x=ex+u*RX,y=ey+v*RY,n=nrm(x,y),q=onHead(x,y,0);return [q[0]+n.x*lift,q[1]+n.y*lift,q[2]+n.z*lift];};
+    const dome=(u,v)=>.03*Math.sqrt(Math.max(0,1-u*u-v*v))-.002;
+    const disc=(n,cu,cv,ru,rv,extra,bulge=0)=>{const R=5,G=24,pos=[],id=[];for(let i=0;i<=R;i++)for(let j=0;j<G;j++){const t=i/R,a=j/G*TAU,u=cu+Math.cos(a)*ru*t,v=cv+Math.sin(a)*rv*t;pos.push(...on(u,v,dome(u,v)+(i===R?-.002:extra+bulge*Math.sqrt(1-t*t))));}
+      for(let i=0;i<R;i++)for(let j=0;j<G;j++){const a=i*G+j,b=i*G+(j+1)%G,c=a+G,d=b+G;if(i)id.push(a,c,b);id.push(b,c,d);}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(id);g.computeVertexNormals();push(prep(g),n);};
+    EX.push([...on(0,0,.02),.13]);
+    disc('eye',0,0,1,1,0);
+    disc('pupil',-s*.06,-.02,.58,.62,.003);
+    disc('shine',.3,.34,.23,.21,.006,.003);
+    disc('shine',-.3,-.36,.1,.09,.006,.002);
+    {const c=[];for(let j=0;j<20;j++){const a=j/20*TAU;c.push(new V(...on(Math.cos(a)*1.02,Math.sin(a)*1.02,.002)));}push(prep(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c,true),32,.0105,6,true)),'lid');}
     switch(B.ears){
       case 'pointy':cone('ear',[s*.3,head+.42+.04*es,-.02],.18*es,.42*es,[0,0,-s*.3]);cone('earIn',[s*.29,head+.4+.04*es,.04],.12*es,.3*es,[0,0,-s*.3]);break;
       case 'floppy':blob('ear',1,[s*.53,head-.06,-.02],[.09,.28,.18],[0,0,s*.22]);break;
@@ -8823,7 +8832,7 @@ function buildDog(B,q){
     g.computeBoundingBox();g.boundingBox.getCenter(cen);const bone=boneOf(n,cen,H);
     const ca=new Float32Array(N*3),si=new Uint16Array(N*4),sw=new Float32Array(N*4);
     for(let i=0;i<N;i++){v.fromBufferAttribute(p,i);col.setHex(colorFor(B,n,v,H));ca.set([col.r,col.g,col.b],i*3);si[i*4]=bone;sw[i*4]=1;}
-    const fm={eye:0,pupil:0,shine:0,nose:0,nostril:0,lid:0,tongue:0,mouth:0,wrinkle:0,earIn:.25,muzzle:.55,jowl:.55,paw:.7}[n]??1;
+    const fm={eye:0,pupil:0,shine:0,nose:0,nostril:0,lid:0,tongue:0,mouth:0,wrinkle:0,toe:0,earIn:.25,muzzle:.55,jowl:.55,paw:.7}[n]??1;
     g.setAttribute('color',new THREE.BufferAttribute(ca,3));
     g.setAttribute('gloss',new THREE.BufferAttribute(new Float32Array(N).fill({eye:.95,pupil:.95,shine:1,nose:.6,nostril:.3,tongue:.55,lid:.3}[n]??0),1));
     g.setAttribute('furMask',new THREE.BufferAttribute(new Float32Array(N).fill(fm),1));
@@ -8842,7 +8851,7 @@ function buildDog(B,q){
     if(ax>=ay&&ax>=az){a=Z;b=Y;}else if(ay>=az){a=X;b=Z;}else{a=X;b=Y;}uv[i*2]=a*2;uv[i*2+1]=b*2;}
   geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
   // skeleton pivots
-  const piv=[[0,hip,0],[0,hip+.1,0],[0,shoulder+.05,0],[.36*bw,shoulder,.08],[-.36*bw,shoulder,.08],[.2*bw,hip,0],[-.2*bw,hip,0],[0,hip+.18,-.32]];
+  const piv=[[0,hip,0],[0,hip+.1,0],[0,shoulder+.05,0],[(B.poodle?.43:.36)*bw,shoulder,.08],[-(B.poodle?.43:.36)*bw,shoulder,.08],[.2*bw,hip,0],[-.2*bw,hip,0],[0,hip+.18,-.32]];
   const parent=[-1,0,1,1,1,0,0,0];
   return {geo,H,piv,parent,EX};
 }
@@ -8909,6 +8918,26 @@ return { BREEDS, QUAL, FUR, buildDog, shellMat, baseMat };
 const BD_KEY = { Corgi: 'corgi', Shiba: 'shiba', Pug: 'pug', Golden: 'golden', Dachshund: 'dachshund', Husky: 'husky', Bulldog: 'bulldog', Poodle: 'poodle' };
 const BD_SIZE = { Corgi: 0.95, Shiba: 0.98, Pug: 0.9, Golden: 1.08, Dachshund: 0.95, Husky: 1.05, Bulldog: 1.0, Poodle: 1.02 };
 const BD_CACHE = {};
+// one arm in two halves that share a round elbow of the same width, so it bends without a gap or a bulge
+function bdArm(B, half, like) {
+  const thin = B.poodle ? 0.9 : 1, rS = 0.158 * thin, rE = 0.128 * thin, rW = 0.108 * thin, base = new THREE.Color(B.base), acc = new THREE.Color(B.acc ?? B.base), paw = B.paw ? acc : base, line = paw.clone().multiplyScalar(0.3);
+  const limb = (r0, r1, len, col) => {      // round cap, gentle taper, round cap
+    const pts = [], N = 7; for (let i = 0; i <= N; i++) { const a = i / N * Math.PI / 2; pts.push(new THREE.Vector2(Math.sin(a) * r0 + 1e-4, Math.cos(a) * r0)); }
+    for (let i = 1; i < 6; i++) { const t = i / 6; pts.push(new THREE.Vector2(r0 + (r1 - r0) * t * t * (3 - 2 * t), -len * t)); }
+    for (let i = 0; i <= N; i++) { const a = i / N * Math.PI / 2; pts.push(new THREE.Vector2(Math.cos(a) * r1 + 1e-4, -len - Math.sin(a) * r1)); }
+    return paint(new THREE.LatheGeometry(pts.reverse(), 20), col);
+  };
+  const paint = (g, col, gl = 0) => { const p = g.attributes.position, n = p.count, c = new Float32Array(n * 3), t = new THREE.Color(); for (let i = 0; i < n; i++) { (typeof col === 'function' ? col(t, p.getY(i)) : t.copy(col)); c.set([t.r, t.g, t.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('gloss', new THREE.BufferAttribute(new Float32Array(n).fill(gl), 1)); g.setAttribute('furMask', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1)); g.setAttribute('pt', new THREE.BufferAttribute(new Float32Array(n), 1)); return g; };
+  const ball = (x, y, z, sx, sy, sz, col) => { const g = new THREE.SphereGeometry(1, 18, 12); g.scale(sx, sy, sz); g.translate(x, y, z); return paint(g, col); };
+  const upper = limb(rS, rE, half, base);
+  const start = B.lowerArm ? 0.1 : half * 0.72, fade = (t, y) => t.copy(base).lerp(paw, B.lowerArm || B.paw ? THREE.MathUtils.smoothstep(-y, start, start + 0.12) : 0);
+  const py = -half, k = 1.12 * thin + (B.poodle ? 0.14 : 0), lo = [limb(rE, rW, half - 0.02, fade), ball(0, py, 0, 0.13 * k, 0.115 * k, 0.12 * k, paw)];
+  for (const t of [-1, 0, 1]) lo.push(ball(t * 0.078 * k, py - (0.108 - Math.abs(t) * 0.018) * k, 0.012, 0.052 * k, 0.062 * k, 0.072 * k, paw));   // three toes at the tip
+  for (const t of [-1, 1]) lo.push(paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([-20, 10, 40, 70, 90, 110, 140, 170, 200].map(d => { const a = d * Math.PI / 180; return new THREE.Vector3(t * 0.0385 * k, py - (0.099 + 0.0465 * Math.sin(a)) * k, 0.012 + 0.0545 * k * Math.cos(a)); })), 16, 0.0065, 5, false), line));
+  if (B.poodle) lo.push(ball(0, py + 0.17, 0, 0.17, 0.155, 0.17, base));
+  const lower = mergeGeometries(lo); for (const g of [upper, lower]) { for (const a in like.attributes) if (!g.attributes[a] && a !== 'skinIndex' && a !== 'skinWeight') g.setAttribute(a, new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * like.attributes[a].itemSize), like.attributes[a].itemSize)); g.computeBoundingSphere(); }
+  return { upper, lower };
+}
 function bdParts(name, coat = 0) {
   const ck = name + '#' + coat; if (BD_CACHE[ck]) return BD_CACHE[ck];
   const key = BD_KEY[name] || 'husky', R = BAD.BREEDS[key], B = { ...R, ...(R.variants[coat] || R.variants[0]) }, q = BAD.QUAL.game;
@@ -8927,11 +8956,8 @@ function bdParts(name, coat = 0) {
     }
     g.applyMatrix4(M); g.computeBoundingSphere();
     if (k == 3 || k == 4) {
-      const sgn = k == 3 ? 1 : -1, hv = hand(sgn), L = Math.hypot(hv[0] - pv[0], hv[1] - pv[1], hv[2] - pv[2]) * S, half = L / 2;
-      const ix = g.index.array, pa = g.attributes.position, up = [], lo = [];
-      for (let i = 0; i < ix.length; i += 3) { const cy = (pa.getY(ix[i]) + pa.getY(ix[i + 1]) + pa.getY(ix[i + 2])) / 3; (cy > -half ? up : lo).push(ix[i], ix[i + 1], ix[i + 2]); }
-      const gf = g.clone(); gf.setIndex(lo); gf.translate(0, half, 0); gf.computeBoundingSphere(); g.setIndex(up);
-      out[k + 'f'] = { geo: gf, ex: [] }; out[k + 'L'] = L;
+      const sgn = k == 3 ? 1 : -1, hv = hand(sgn), L = Math.hypot(hv[0] - pv[0], hv[1] - pv[1], hv[2] - pv[2]) * S, arm = bdArm(B, L / 2, geo);
+      out[k + 'f'] = { geo: arm.lower, ex: [] }; out[k + 'L'] = L; out[k] = { geo: arm.upper, ex: [] }; continue;
     }
     const ex = (k == 2 || k == 8 || k == 9) ? EX.map(e => [(e[0] - pv[0]) * S, (e[1] - pv[1]) * S, (e[2] - pv[2]) * S, e[3] * S]) : [];
     out[k] = { geo: g, ex };
@@ -8941,33 +8967,6 @@ function bdParts(name, coat = 0) {
   BD_CACHE[ck] = res; return res;
 }
 
-// drop the long sliver triangles left where the arm was cut at the elbow (they show as jagged spikes)
-const despiked = new WeakSet();
-function despike(geo, yCut, dir) {
-  if (!geo || despiked.has(geo)) return; despiked.add(geo);
-  const p = geo.attributes.position, idx = geo.index; if (!idx) return;
-  const a = idx.array, keep = [];
-  const past = i => dir < 0 ? p.getY(i) < yCut - 0.03 : p.getY(i) > yCut + 0.03;
-  for (let t = 0; t < a.length; t += 3) { if (past(a[t]) || past(a[t + 1]) || past(a[t + 2])) continue; keep.push(a[t], a[t + 1], a[t + 2]); }
-  if (keep.length > a.length * 0.4 && keep.length < a.length) geo.setIndex(keep);
-}
-// a soft ball of fur at each elbow so the upper arm and forearm read as one limb
-const elbowCache = new WeakMap();
-function elbowBall(fg, y0 = 0) {
-  if (!fg) return null; if (elbowCache.has(fg)) return elbowCache.get(fg);
-  const p = fg.attributes.position, c = fg.attributes.color; let maxY = -1e9; for (let i = 0; i < p.count; i++) maxY = Math.max(maxY, p.getY(i));
-  let n = 0, cx = 0, cz = 0, r = 0, cr = 0, cg = 0, cb = 0; let band = [];
-  for (let w = 0.03; w < 0.2 && band.length < 12; w += 0.03) { band = []; for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i) - y0) < w) band.push(i); }
-  for (const i of band) { cx += p.getX(i); cz += p.getZ(i); n++; if (c) { cr += c.getX(i); cg += c.getY(i); cb += c.getZ(i); } }
-  if (!n) return null; cx /= n; cz /= n;
-  if (c) { const near = []; for (let i = 0; i < p.count; i++) near.push([Math.hypot(p.getX(i), p.getY(i), p.getZ(i)), i]); near.sort((x, y) => x[0] - y[0]); cr = cg = cb = 0; n = Math.min(20, near.length); for (let j = 0; j < n; j++) { const i = near[j][1]; cr += c.getX(i); cg += c.getY(i); cb += c.getZ(i); } }
-  const ds = []; for (let i = 0; i < p.count; i++) ds.push(Math.hypot(p.getX(i), p.getY(i), p.getZ(i))); ds.sort((a, b) => a - b); r = ds[Math.floor(ds.length / 2)];
-  r = Math.min(Math.max(ds[Math.min(ds.length - 1, 12)] * 1.05, 0.07), 0.22); const g = new THREE.SphereGeometry(r * 0.96, 24, 16); g.translate(0, 0, 0);
-  const col = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < col.length; i += 3) { col[i] = cr / n; col[i + 1] = cg / n; col[i + 2] = cb / n; }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  for (const [name, a] of Object.entries(fg.attributes)) if (!g.attributes[name] && a.itemSize === 1) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(a.getX(band[0])), 1));
-  elbowCache.set(fg, g); return g;
-}
 // painted fur: soft strand streaks and a matching bumpy normal, coarse enough to read at play distance with no fizzing
 function furStrands(sh) {
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFurP;').replace('#include <project_vertex>', '#include <project_vertex>\nvFurP = position;');
@@ -9004,7 +9003,7 @@ function bdBuildDog(cfg, collarColor) {
   const hp = at(piv[2]), head = new THREE.Group(); head.position.set(0, hp[1], hp[2]); g.add(head); addPart(head, 2);
   const ears = []; for (const k of [8, 9]) { const e = new THREE.Group(); head.add(e); addPart(e, k); ears.push(e); }
   const legs = [5, 6].map(k => { const pv = at(piv[k]), l = new THREE.Group(); l.position.set(pv[0], pv[1], pv[2]); g.add(l); addPart(l, k); const knee = new THREE.Group(); knee.position.y = -pv[1] * 0.5; l.add(knee); l.userData.knee = knee; return l; });
-  const arms = [4, 3].map(k => { despike(out[k] && out[k].geo, -out[k + 'L'] / 2, -1); despike(out[k + 'f'] && out[k + 'f'].geo, 0, 1); const pv = at(piv[k]), a = new THREE.Group(); a.position.set(pv[0], pv[1], pv[2]); g.add(a); addPart(a, k); const L = out[k + 'L'], el = new THREE.Group(); el.position.y = -L / 2; a.add(el); addPart(el, k + 'f'); a.userData.elbow = el; a.userData.ik = { a: L / 2 }; try { const jb = elbowBall(out[k + 'f'] && out[k + 'f'].geo, -0.06); if (jb) { const jm = new THREE.Mesh(jb, skinM); jm.castShadow = true; el.add(jm); } } catch (e) {} return a; });
+  const arms = [4, 3].map(k => { const pv = at(piv[k]), a = new THREE.Group(); a.position.set(pv[0], pv[1], pv[2]); g.add(a); addPart(a, k); const L = out[k + 'L'], el = new THREE.Group(); el.position.y = -L / 2; a.add(el); addPart(el, k + 'f'); a.userData.elbow = el; a.userData.ik = { a: L / 2 }; return a; });
   const tp = at(piv[7]), tail = new THREE.Group(); tail.position.set(tp[0], tp[1], tp[2]); g.add(tail); addPart(tail, 7);
   const parts = { legs, arms, torso, head, tail, ears, eyes: [], brows: [], mouth: new THREE.Group(), cos: new THREE.Group() };
   head.add(parts.mouth); head.add(parts.cos);
@@ -9017,9 +9016,9 @@ function bdBuildDog(cfg, collarColor) {
   const ptr = mk(coneG(0.3, 0.6, 4), basicM(0xffffff), 0, 0.06, 1.85, g, false); ptr.rotation.x = Math.PI / 2;
   const base = BD_SIZE[name] || 1; g.scale.setScalar(base);
   const sh = piv[3], hv = D.hand(1), armLen = Math.hypot(hv[0] - sh[0], hv[1] - sh[1], hv[2] - sh[2]) * S;
-  const hw = D.B.wideHead || 1, headTop = D.B.poodle ? (H.head + 0.46 - piv[2][1]) * S + 0.15 * S : (H.head - piv[2][1]) * S + 0.48 * 0.5 * S, eyeY = (H.head + 0.06 - piv[2][1]) * S, eyeZ = 0.62;
+  const hw = D.B.wideHead || 1, headTop = D.B.poodle ? (H.head + 0.46 - piv[2][1]) * S + 0.15 * S : (H.head - piv[2][1]) * S + 0.48 * 0.5 * S, eyeY = (H.head + 0.075 - piv[2][1]) * S, eyeZ = 0.62;
   return { group: g, parts, mats: [skinM, skinM], ring, ptr, hipY, armLen, baseScale: base, blinkT: 99999, breed: name, meshDog: true,
-    headY: hp[1] - hipY, hatY: headTop, hatS: D.B.poodle ? 0.44 * S / 0.5 : 0.56 * hw * S * 0.877 / 0.5, hatYHead: D.B.poodle ? (H.head - piv[2][1]) * S + 0.48 * 0.5 * S : undefined, hatSHead: 0.56 * hw * S * 0.877 / 0.5, eyeY, eyeZ, faceS: 1.03 * hw, holdZ: 0.55 };
+    headY: hp[1] - hipY, hatY: headTop, hatS: D.B.poodle ? 0.44 * S / 0.5 : 0.56 * hw * S * 0.877 / 0.5, hatYHead: D.B.poodle ? (H.head - piv[2][1]) * S + 0.48 * 0.5 * S : undefined, hatSHead: 0.56 * hw * S * 0.877 / 0.5, eyeY, eyeZ, faceS: 1.03 * hw, widthS: 1.015 * hw, holdZ: 0.55 };
 }
 
 // ---------- skies: a gradient dome per arena with sun glow, drifting clouds, and stars at night ----------

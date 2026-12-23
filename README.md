@@ -27,11 +27,20 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Bomb:** hold Q to aim the arc, release to throw
 - Gamepads: left stick move, right stick aim, RT shoot, RB bite, LB dash, X reload, hold LT bomb
 
+## Sun, moon and proper weather
+
+- **Time of day:** morning, noon, sunset or night on the six outdoor maps, picked at random each round or set in Match settings. Street lamps, house windows, city lights, the sea and the wildlife follow it. The clinic and kitchen change at their windows.
+- **Weather:** rain, thunderstorm, fog, sandstorm and blizzard, all redrawn. Also in Match settings: random, always clear, or one kind.
+- **Thunderstorms:** just under half of all rain. A bolt occasionally hits the arena: the ground crackles for about a second first, then it does up to 66 damage and a stun, both fading to nothing about 7.5 units away. A shield blocks it.
+- Sandstorm and blizzard gusts push dogs; rain, storms and blizzards are slippery; computer players can't see far in fog, sand or snow.
+- The reduce-flashing setting softens lightning.
+- Everyone in an online match needs this version: refresh the page if a friend can't join.
+
 ## The photographer, far horizons and true-to-size arenas
 
 - **Dog Show photographer:** a terrier with an old press camera rides on the back of the judge's buggy. While his bulb is lit, any dog the buggy passes (beside or behind, not ahead) is dazzled for under a second and stunned for a moment. He then has to fit a new bulb, which takes about two and a half seconds. Cover blocks the flash. The calm screen setting makes it much softer.
 - **Far horizons:** hills, woods, villages, mountains, islands and layered skylines fill the distance on the six outdoor maps. Bad weather hides them.
-- **True to size:** about 60 objects resized to match the dogs, six new tall landmarks, and larger houses, trees, lodges, containers and hotels outside. Every match has at least two landmarks.
+- **True to size:** about 50 objects resized to match the dogs, six new tall landmarks, and larger houses, trees, lodges, containers and hotels outside. Every match has at least two landmarks.
 - **See-through:** anything tall that hides your dog turns to glass until it is out of the way.
 - Everyone in an online match needs this version: refresh the page if a friend can't join.
 

@@ -27,6 +27,14 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Bomb:** hold Q to aim the arc, release to throw
 - Gamepads: left stick move, right stick aim, RT shoot, RB bite, LB dash, X reload, hold LT bomb
 
+## The photographer, far horizons and true-to-size arenas
+
+- **Dog Show photographer:** a terrier with an old press camera rides on the back of the judge's buggy. While his bulb is lit, any dog the buggy passes (beside or behind, not ahead) is dazzled for under a second and stunned for a moment. He then has to fit a new bulb, which takes about two and a half seconds. Cover blocks the flash. The calm screen setting makes it much softer.
+- **Far horizons:** hills, woods, villages, mountains, islands and layered skylines fill the distance on the six outdoor maps. Bad weather hides them.
+- **True to size:** about 60 objects resized to match the dogs, six new tall landmarks, and larger houses, trees, lodges, containers and hotels outside. Every match has at least two landmarks.
+- **See-through:** anything tall that hides your dog turns to glass until it is out of the way.
+- Everyone in an online match needs this version: refresh the page if a friend can't join.
+
 ## New trees, a proper golf buggy and tidier arenas
 - New trees on every map that has them: oak, maple, cherry, birch, willow, poplar, fir, coconut palms, stone pines and bare trees in the junkyard. Leaves move in the wind.
 - Dog Show: the judge drives a new buggy with turning wheels, and holds up a very low score.

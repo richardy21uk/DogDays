@@ -31,7 +31,7 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - New trees on every map that has them: oak, maple, cherry, birch, willow, poplar, fir, coconut palms, stone pines and bare trees in the junkyard. Leaves move in the wind.
 - Dog Show: the judge drives a new buggy with turning wheels, and holds up a very low score.
 - Vet Clinic: a different thing in every bay (pens with sleeping patients, X-rays, surgery doors, fish tank, notice board). Kitchen windows have a view.
-- Rooftop, snowfield, garden corners and junkyard filled out. 18 objects remade, from the igloo to the tiki bar.
+- Rooftop, snowfield, garden corners and junkyard filled out. 16 objects remade, from the igloo to the tiki bar.
 - Park paths, lake edge and planting no longer run into each other, and dogs keep their heads out of the walls.
 
 ## Thin ice, the seafront and better dogs

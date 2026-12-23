@@ -7612,13 +7612,28 @@ function buildDog(B,q){
   // carved smile: philtrum + upturned corners
   const my=M.y-.07;
   tube('mouth',[onM(0,noseY-.06),onM(0,my)],.012);
-  for(const s of[-1,1])tube('mouth',[onM(0,my),onM(s*.07,my-.035),onM(s*.14,my-.02),onM(s*.2,my+.04,.0)],.013);
-  blob('tongue',1,[0,my-.06,M.z+M.rz*.55],[.08,.035,.1],[.5,0,0]);P[P.length-1].userData.face=()=>[[0,-.085,0,4],[0,-.055,.07,10]];
-  // a lower jaw and the inside of the mouth, tucked away in the muzzle until it opens
-  blob('jaw',2,[0,M.y-.07,M.z-.005],[M.rx*.68,.085,M.rz*.84]);P[P.length-1].userData.face=()=>[[0,-.185,-.03,4],[0,0,0,0]];
-  blob('maw',2,[0,M.y-.06,M.z-.01],[M.rx*.62,.09,M.rz*.8]);P[P.length-1].userData.face=()=>[[0,-.115,-.01,4],[0,0,0,0]];
-  const grin=q=>{const w=Math.max(0,(Math.abs(q.x)-.05)/.15);return [[Math.sign(q.x)*.012*w,.05*w,-.012*w,9],[0,.012*(1-Math.min(1,w)),.004,4]];};P.forEach(g=>{if(g.userData.n==='mouth')g.userData.face=grin;});ex([0,my-.06,M.z+M.rz*.7],.11);
-  if(B.jowls)for(const s of[-1,1])blob('jowl',1,[s*.17*hw,M.y-.09,M.z+.02],[.14,.12,.12]);
+  for(const s of[-1,1])tube('mouth',[onM(0,my),onM(s*.07,my-.035),onM(s*.14,my-.02),...(B.jowls?[]:[onM(s*.2,my+.04,.0)])],.013);
+  const DROP=.15,TL=.135,CW=.86;                                   // how far the lip drops, how long the tongue is, where the corners are
+  const lip=new THREE.CatmullRomCurve3([onM(0,my),onM(.07,my-.035),onM(.14,my-.02),onM(.2,my+.04,0)].map(p=>new V(...p))),open=t=>Math.sqrt(Math.max(0,1-Math.pow(t/CW,2.4)));
+  const LX=[];for(let i=0;i<=40;i++){const p=lip.getPoint(i/40);LX.push([p.x,p.y,p.z,open(i/40)]);}
+  // the smile at a given distance from the middle: [height, depth, how far this bit of lip drops]
+  const lipAt=x=>{x=Math.abs(x);for(let i=1;i<LX.length;i++)if(x<=LX[i][0]){const a=LX[i-1],b=LX[i],k=(x-a[0])/Math.max(1e-6,b[0]-a[0]);return [a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k,a[3]+(b[3]-a[3])*k];}const e=LX[LX.length-1];return [e[1],e[2],0];};
+  const grinAt=x=>{const w=Math.max(0,(Math.abs(x)-.05)/.15),y=lipAt(x)[0],X=x+Math.sign(x)*.012*w,Y=y+.05*w;return [X-x,Y-y,onM(X,Y,0)[2]-onM(x,y,0)[2]+.006*w,9];};      // the corners slide up over the cheek, never into it
+  P.forEach(g=>{const n=g.userData.n;if(n==='mouth')g.userData.face=q=>[grinAt(q.x),[0,0,0,0]];
+    else if(n==='muzzle')g.userData.face=q=>{const [ly,,o]=lipAt(q.x),k=Math.max(0,Math.min(1,(ly+.005-q.y)/.03)),f=Math.max(0,Math.min(1,(q.z-M.z+.05)/.1));return [[0,-DROP*Math.max(o,.0)*k*f,-.015*k*f,4],[0,0,0,0]];};});
+  const flap=(n,nu,nv,fn,ring)=>{const pos=[],A=[],Bb=[],id=[];for(let i=0;i<=nv;i++)for(let j=0;j<=nu;j++){const [p,a,b]=fn(j/nu,i/nv);pos.push(...p);A.push(...a,4);Bb.push(...b);}
+    for(let i=0;i<nv;i++)for(let j=0;j<nu;j++){const a=i*(nu+1)+j,b=a+1,c=a+nu+1,d=c+1;id.push(a,c,b,b,c,d);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('fA',new THREE.Float32BufferAttribute(A,4));g.setAttribute('fB',new THREE.Float32BufferAttribute(Bb,4));g.setIndex(id);push(prep(g),n);};
+  // inside of the mouth: shut, it's folded flat behind the smile
+  const cx=lip.getPoint(CW).x;
+  flap('maw',28,5,(u,v)=>{const x=(u*2-1)*cx,[y,z,o]=lipAt(x);return [[x,y,z-.004],[0,-DROP*o*v,.007-.004*Math.sin(Math.PI*v)],grinAt(x)];});
+  // lower lip: lies on the smile until the mouth opens
+  {const N=36,R=6,r=.0115;flap('mouth',R,N,(u,v)=>{const x=(v*2-1)*cx,e=.004,[y,z,o]=lipAt(x),a=u*TAU,h=lipAt(x+e),l=lipAt(x-e),t=new V(2*e,h[0]-l[0],0).normalize();return [[x-t.y*Math.cos(a)*r,y+t.x*Math.cos(a)*r,z-.003+Math.sin(a)*r],[0,-DROP*o,.004],grinAt(x)];});}
+  // tongue: root inside the mouth, over the lower lip and down. Tucked in, it hides behind the smile
+  {const W=.062,th=.02;flap('tongue',18,12,(u,v)=>{const a=-u*TAU,c=Math.cos(a),q=Math.sin(a),w=v<.5?.86+.28*v:Math.sqrt(Math.max(0,1-((v-.5)/.5)**2)),x=W*w*c,y=lipAt(.045)[0]+.004,z=onM(x,y,0)[2],t=th*(.35+.65*Math.sin(Math.PI*Math.min(1,.15+v*.8)))*q*w;
+    return [[x,y,z-.016],[0,-DROP*(.5+.42*v),lipAt(x)[1]-z+.054+t*.55],[0,-TL*v,.018+.016*Math.sin(Math.PI*v*.8)+t,10]];});}
+  ex([0,my-.05,M.z+M.rz*.8],.13);for(const s of[-1,1])ex(onM(s*.1,my-.06),.09);
+  if(B.jowls)for(const s of[-1,1]){blob('jowl',1,[s*.17*hw,M.y-.09,M.z+.02],[.14,.12,.12]);P[P.length-1].userData.face=q=>[[0,-.05*Math.max(0,Math.min(1,(M.y-.04-q.y)/.1)),0,4],[0,0,0,0]];}
   const onHead=(x,y,o=.004)=>{const k=1-(x/(.56*hw))**2-((y-head)/.5)**2;return [x,y,.5*Math.sqrt(Math.max(0,k))+o];};
   if(B.wrinkle){const rows=B.jowls?[.24,.31]:[.2,.27,.34];
     for(const r of rows){const w=.16;tube('wrinkle',[onHead(-w,head+r-.03),onHead(-w/2,head+r),onHead(0,head+r-.015),onHead(w/2,head+r),onHead(w,head+r-.03)],.011);}
@@ -7686,9 +7701,11 @@ function buildDog(B,q){
     g.setAttribute('pt',new THREE.BufferAttribute(new Float32Array(N).fill((n==='ear'||n==='earIn')?(cen.x>0?8:9):bone),1));
     g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(si,4));
     g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(sw,4));
-    P[gi]=g;
+    g.userData.n=n;P[gi]=g;
   }
   const geo=mergeGeometries(P);geo.computeVertexNormals();
+  // the folded-away parts of the mouth are lit by the shape they have when open
+  {let off=0;const nn=geo.attributes.normal;for(const g of P){const n=g.attributes.position.count;if(g.userData.n==='maw'||g.userData.n==='tongue'){const c=new THREE.BufferGeometry(),p=g.attributes.position.array.slice(),a=g.attributes.fA.array,b=g.attributes.fB.array,k=g.userData.n==='maw'?0:1;for(let i=0;i<n;i++)for(let j=0;j<3;j++)p[i*3+j]+=a[i*4+j]+b[i*4+j]*k;c.setAttribute('position',new THREE.BufferAttribute(p,3));c.setIndex(g.index);c.computeVertexNormals();for(let i=0;i<n;i++)nn.setXYZ(off+i,c.attributes.normal.getX(i),c.attributes.normal.getY(i),c.attributes.normal.getZ(i));}off+=n;}}
   {const a=geo.attributes.fA.array,pp=geo.attributes.position,nn=geo.attributes.normal,t=new V();for(let i=0;i<pp.count;i++){const c=a[i*4+3];if(c>=1&&c<=3){t.set(pp.getX(i)/(.56*hw)**2,(pp.getY(i)-head)/.25,pp.getZ(i)/.25).normalize();nn.setXYZ(i,t.x,t.y,t.z);}}}      // folded eyelids have no shape of their own to light, so they borrow the skull's
   {const pp=geo.attributes.position,fm=geo.attributes.furMask,t=new V();
    for(let i=0;i<pp.count;i++){t.fromBufferAttribute(pp,i);for(const e of EX)if(Math.hypot(t.x-e[0],t.y-e[1],t.z-e[2])<e[3]){fm.setX(i,0);break;}}}
@@ -7866,7 +7883,7 @@ function bdBuildDog(cfg, collarColor) {
   const base = BD_SIZE[name] || 1; g.scale.setScalar(base);
   const sh = piv[3], hv = D.hand(1), armLen = Math.hypot(hv[0] - sh[0], hv[1] - sh[1], hv[2] - sh[2]) * S;
   const hw = D.B.wideHead || 1, headTop = D.B.poodle ? (H.head + 0.46 - piv[2][1]) * S + 0.15 * S : (H.head - piv[2][1]) * S + 0.48 * 0.5 * S, eyeY = (H.head + 0.075 - piv[2][1]) * S, eyeZ = 0.62;
-  return { group: g, parts, mats: [skinM, skinM], ring, ptr, hipY, armLen, baseScale: base, blinkT: 99999, breed: name, meshDog: true, faceU,
+  return { group: g, parts, mats: [skinM, skinM], ring, ptr, hipY, armLen, baseScale: base, blinkT: 99999, breed: name, meshDog: true, faceU, blep: { Pug: 0.42, Bulldog: 0.34, Golden: 0.38, Husky: 0.32 }[name] || 0,
     headY: hp[1] - hipY, hatY: headTop, hatS: D.B.poodle ? 0.44 * S / 0.5 : 0.56 * hw * S * 0.877 / 0.5, hatYHead: D.B.poodle ? (H.head - piv[2][1]) * S + 0.48 * 0.5 * S : undefined, hatSHead: 0.56 * hw * S * 0.877 / 0.5, eyeY, eyeZ, faceS: 1.03 * hw, widthS: 1.015 * hw, holdZ: 0.57 };
 }
 
@@ -12582,7 +12599,7 @@ function setFace(m, want, dt, k = 0.24) {
   F.blink -= dt; if (F.blink <= 0) { F.bl = 1; F.blink = Math.random() < 0.18 ? 14 : rand(110, 330); } let b = 0; if (F.bl > 0) { F.bl += dt; const u = (F.bl - 1) / 9; b = u >= 1 ? 0 : Math.sin(Math.PI * Math.min(1, u)) * 1.25; if (u >= 1) F.bl = 0; }
   const L = clamp(Math.max(v.lid, b), 0, 1), R = clamp(Math.max(v.lid, b, v.wink), 0, 1), lo = clamp(v.low, 0, 1);
   U[FD.LL] = L; U[FD.LR] = R; U[FD.LOW] = lo; U[FD.BL] = 4 * L * (1 - L); U[FD.BR] = 4 * R * (1 - R); U[FD.BLOW] = 4 * lo * (1 - lo);
-  U[FD.JAW] = clamp(v.jaw, 0, 1.1); U[FD.LX] = clamp(v.lx, -1, 1); U[FD.LY] = clamp(v.ly, -1, 1); U[FD.BUP] = clamp(v.up, -0.7, 1); U[FD.BTILT] = clamp(v.tilt, -1, 1); U[FD.GRIN] = clamp(v.grin, -1, 1); U[FD.TONG] = clamp(v.tong, 0, 1); U[FD.EAR] = clamp(v.ear, -0.35, 1);
+  U[FD.JAW] = clamp(v.jaw, 0, 1.1); U[FD.LX] = clamp(v.lx, -1, 1); U[FD.LY] = clamp(v.ly, -1, 1); U[FD.BUP] = clamp(v.up, -0.7, 1); U[FD.BTILT] = clamp(v.tilt, -1, 1); U[FD.GRIN] = clamp(v.grin, -1, 1); U[FD.TONG] = clamp(Math.max(v.tong, Math.min(0.34, v.jaw * 0.75), (m.blep || 0) * clamp(1 - v.jaw * 3, 0, 1) * clamp(1.4 - v.tilt * 2, 0, 1)), 0, 1); U[FD.EAR] = clamp(v.ear, -0.35, 1);
 }
 // idle eyes drift from thing to thing
 function wander(F, dt) { F.wt -= dt; if (F.wt <= 0) { F.wt = rand(30, 130); const c = Math.random() < 0.4; F.wx = c ? 0 : rand(-0.9, 0.9); F.wy = c ? 0 : rand(-0.4, 0.5); } return [F.wx, F.wy]; }
@@ -13351,6 +13368,7 @@ stepSnd = vol => { if (audioCtx.state !== 'running' || vol < 0.04 || stepBudget 
   Object.assign(ui, { tap: () => wplay('uiTap', 1, 1, 0), pick: () => wplay('uiPick', 1, 1, 0), start: () => { wplay('uiStart', 1, 1, 0); playBark(0, 'blaster', 0.8); } });
   Object.assign(AMB_SAY, { birds: () => wplay('chirp'), gulls: () => wplay('gull'), crickets: () => wplay('cricket'), city: () => wplay(Math.random() < 0.75 ? 'carhorn' : 'siren'), vet: () => { wplay('monitor'); if (Math.random() < 0.3) playBark(2, 'tennis', 0.1); }, kitchen: () => wplay('potting') });
 }
+
 
 
 wireExtras();

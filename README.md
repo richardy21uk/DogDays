@@ -27,6 +27,12 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Bomb:** hold Q to aim the arc, release to throw
 - Gamepads: left stick move, right stick aim, RT shoot, RB bite, LB dash, X reload, hold LT bomb
 
+## Thin ice, the seafront and better dogs
+- Snow: the ponds crack if you stand on them, then give way. You drop in, leap out, shiver and shake off (10 damage, never a knockout). The hole freezes over again after a few seconds.
+- Beach: a town behind the sand, with beach huts, a promenade, hotels, a big wheel, a helter-skelter, hills and a lighthouse.
+- Dogs: new mouths, fangs, eyes, whisker spots, ears, chest and cheek fur, claws and paw pads.
+- Air guitar is held properly by every breed. Breakdancers throw their hat away and spin on their heads.
+
 ## Chef's kitchen, victory poses and a new soundtrack
 - 52 new props across the nine arenas, 13 rebuilt, sizes checked against the dogs. A match shows every kind before repeating one.
 - The Kitchen has a full restaurant behind the walls, and a chef who tosses snacks in: sausage (faster), steak (hits harder), bone (takes less damage), 8 seconds each.

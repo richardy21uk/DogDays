@@ -1,6 +1,6 @@
 # DogDays
 
-A top-down 3D arena shooter where four cartoon dogs battle with dog-themed weapons. Play against bots, on one keyboard, or online.
+A top-down 3D arena shooter where up to eight cartoon dogs battle with dog-themed weapons. Play against bots, on one keyboard, or online.
 
 **Play:** https://richardy21uk.github.io/DogDays/
 
@@ -26,6 +26,13 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Bite:** right click / E  - **Dash:** Shift  - **Reload:** R
 - **Bomb:** hold Q to aim the arc, release to throw
 - Gamepads: left stick move, right stick aim, RT shoot, RB bite, LB dash, X reload, hold LT bomb
+
+## New trees, a proper golf buggy and tidier arenas
+- New trees on every map that has them: oak, maple, cherry, birch, willow, poplar, fir, coconut palms, stone pines and bare trees in the junkyard. Leaves move in the wind.
+- Dog Show: the judge drives a new buggy with turning wheels, and holds up a very low score.
+- Vet Clinic: a different thing in every bay (pens with sleeping patients, X-rays, surgery doors, fish tank, notice board). Kitchen windows have a view.
+- Rooftop, snowfield, garden corners and junkyard filled out. 18 objects remade, from the igloo to the tiki bar.
+- Park paths, lake edge and planting no longer run into each other, and dogs keep their heads out of the walls.
 
 ## Thin ice, the seafront and better dogs
 - Snow: the ponds crack if you stand on them, then give way. You drop in, leap out, shiver and shake off (10 damage, never a knockout). The hole freezes over again after a few seconds.

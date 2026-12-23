@@ -3741,7 +3741,7 @@ function renderWardrobe() {
   $('lifeStats').textContent = `Lifetime: ${lifetime.kills} kills • ${lifetime.wins} wins • ${lifetime.matches} matches`;
   const box = $('wardrobeRows'); box.textContent = '';
   COS_KEYS.forEach(k => {
-    const lab = document.createElement('div'); lab.className = 'label'; lab.textContent = { hat: 'Hats', glasses: 'Glasses', band: 'Bandanas' }[k];
+    const lab = document.createElement('div'); lab.className = 'label'; lab.textContent = { hat: 'Hats', glasses: 'Glasses', band: 'Bandanas', win: 'Victory pose: tap one to watch it' }[k]; lab.dataset.k = k;
     const row = document.createElement('div'); row.className = 'row';
     COS[k].forEach(item => {
       const b = document.createElement('button'), ok = cosUnlocked(item);
@@ -7130,14 +7130,15 @@ applyCosmetics = function (m, cos) {
 function wardrobeOv() {
   const w = $('wardrobe'), open = !!w && !w.classList.contains('hidden');
   document.body.classList.toggle('wardrobeOpen', open && state === 'menu');
-  if (!open) return null;
-  const p = netRole === 'client' ? null : (players[hostSlot] || players[0]);
+  if (!open) { if (wardrobeOv.hid) { wardrobeOv.hid.forEach(o => { if (o.mesh) o.mesh.visible = true; }); wardrobeOv.hid = null; } return null; }
+  const p = prevDog();
   if (!p || !p.model) return null;
-  const a = Math.atan2(-p.x, -p.z) + Math.sin(performance.now() * 0.0005) * 0.6, d = 5.2;
-  const cx = p.x + Math.sin(a) * d, cz = p.z + Math.cos(a) * d;
-  // aim a little to the side so the dog sits in the open space left of the panel
-  const rx = Math.cos(a), rz = -Math.sin(a);
-  return [[cx, 2.9, cz], [p.x + rx * 1.6, 2.1, p.z + rz * 1.6]];
+  const show = !!posePrev.id, now = performance.now(), pr = w.querySelector('.panel').getBoundingClientRect(), W = innerWidth, small = pr.left < W * 0.22; if (show !== wardrobeOv.s) { wardrobeOv.s = show; wardrobeOv.at = now; } document.body.classList.toggle('posePeek', show && small && now - wardrobeOv.at < 1e9);
+  const free = small ? 1 : pr.left / W, hw = Math.tan(camera.fov * Math.PI / 360) * W / innerHeight, roam = show && posePrev.pod && ['zoomies', 'moonwalk', 'nap'].includes(posePrev.pod.dogs[0].poseId), want = clamp(Math.max(show ? small ? 11 : 8.2 : 5.2, (show ? roam ? 3.3 : 2.5 : 1.45) / (free * hw)), 5, 14); wardrobeOv.d = wardrobeOv.d ? wardrobeOv.d + (want - wardrobeOv.d) * 0.12 : want; wardrobeOv.w = (wardrobeOv.w ?? 1) + ((show ? 0 : 1) - (wardrobeOv.w ?? 1)) * 0.08;
+  const d = wardrobeOv.d, a = Math.atan2(-p.x, -p.z) + Math.sin(now * 0.0005) * 0.6 * wardrobeOv.w, side = d * hw * (1 - free), rx = Math.cos(a), rz = -Math.sin(a), cx = p.x + Math.sin(a) * d + rx * side, cz = p.z + Math.cos(a) * d + rz * side;
+  // nothing in the arena gets to stand between the camera and your dog
+  for (const o of obstacles) if (o.mesh && o.mesh.visible) { const ux = Math.sin(a), uz = Math.cos(a), qx = o.x - p.x, qz = o.z - p.z, f = qx * ux + qz * uz, off = Math.abs(qx * uz - qz * ux); if (f > 0.5 && f < d + 3 && off < 4.5) { o.mesh.visible = false; (wardrobeOv.hid = wardrobeOv.hid || []).push(o); } }
+  const dn = show && small ? d * Math.tan(camera.fov * Math.PI / 360) * 0.46 : 0; return [[cx, Math.max(0.5, (show ? 3.3 : 2.9) - dn), cz], [p.x + rx * side, (show ? 2.35 : 2.1) - dn, p.z + rz * side]];
 }
 
 // =====================================================================
@@ -8803,7 +8804,8 @@ applyA11y();
   #padPanels .pcard b { color: var(--c); font-size: 0.9rem; } #padPanels .phb { height: 7px; background: rgba(255,255,255,0.12); border-radius: 4px; margin: 3px 0; overflow: hidden; } #padPanels .phb i { display: block; height: 100%; background: var(--c); }
   #padPanels .pp { display: block; opacity: 0.75; font-size: 0.66rem; margin-top: 2px; }
   .buyBtn { background: #3e2a12 !important; border-color: #ffcc66 !important; color: #ffcc66 !important; font-weight: 800; }
-  .buyBtn:disabled { opacity: 0.4; } .boneBal { color: #ffcc66; }
+  .buyBtn:disabled { opacity: 0.4; } #wardrobeRows .peek { opacity: 0.6; } #wardrobeRows .peek.watching { opacity: 1; outline: 2px solid var(--gold); }
+  body.posePeek #wardrobe { align-items: flex-end; } body.posePeek #wardrobe .panel { max-height: 46% !important; } .boneBal { color: #ffcc66; }
   #settings .sxSplit { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 16px; }
 `; document.head.appendChild(st); }
 
@@ -12918,16 +12920,16 @@ function poseKit(d, o, dt) {
     side(u) { g.rotation.z = -u; g.position.y = up + 0.55 * u; g.position.x = o.x - 0.7 * u; }, sit() { g.position.y = up - 0.42 * b; P.legs(-1.45, -1.45, 0.15); g.rotation.x = -0.05; },
     // roll over onto the crown of the head: w 0 standing .. 1 upside down, a: how far round
     over(w, a, lx, lz) { const th = Math.PI * w, H = P.crown(), sn = Math.sin(th), hr = d._skull, y0 = 0.55 * b * sn, y1 = hr - (H - hr) * Math.cos(th), y = w < 0.001 ? 0 : Math.max(y0, y1) + 0.12 * sn * Math.exp(-Math.abs(y0 - y1) * 4), k = -sn * H * 0.5; g.rotation.set(th + lx * w, ry + a, lz * w, 'YXZ'); g.position.set(o.x + Math.sin(ry + a) * k, up + y, o.z + Math.cos(ry + a) * k); },
-    crown() { if (d._crown) return d._crown; const k = g.rotation.clone(), y = g.position.y; g.rotation.set(0, 0, 0); g.updateMatrixWorld(true); const q = pt.head.children.find(c => c.isMesh && c.geometry.attributes.position && c.geometry.attributes.position.count > 200), p = q.geometry.attributes.position, v = new THREE.Vector3(); let hi = 0, wd = 0; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(q.matrixWorld); const x = Math.abs(v.x - g.position.x); if (x < 0.14 * b) hi = Math.max(hi, v.y); wd = Math.max(wd, x); } g.rotation.copy(k); d._skull = 0.62 * b; return (d._crown = hi - y - (d.breed === 'Poodle' ? 0.3 : 0.03) * b); },
+    crown() { if (d._crown) return d._crown; const k = g.rotation.clone(), y = g.position.y; g.rotation.set(0, 0, 0); g.updateWorldMatrix(true, true); const gi = g.matrixWorld.clone().invert(), q = pt.head.children.find(c => c.isMesh && c.geometry.attributes.position && c.geometry.attributes.position.count > 200), p = q.geometry.attributes.position, v = new THREE.Vector3(); let hi = 0, wd = 0; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(q.matrixWorld).applyMatrix4(gi).multiplyScalar(b); const x = Math.abs(v.x); if (x < 0.14 * b) hi = Math.max(hi, v.y); wd = Math.max(wd, x); } g.rotation.copy(k); d._skull = 0.62 * b; return (d._crown = hi - (d.breed === 'Poodle' ? 0.3 : 0.03) * b); },
     turnBy(a) { g.rotation.y += a; }, spread(a) { pt.legs[0].rotation.z = -a; pt.legs[1].rotation.z = a; }, axe(x, y, z, th) { const h = pt.holder; h.position.set(x, y, z); h.rotation.set(0, 0, th - Math.PI / 2); },
     // the hat comes off, sails away like a frisbee and stays where it lands
     hat(q, at) { const h = pt.hat; if (!h || !h.children.length) return false; if (q < at) { if (d._hatF) P.hatBack(); return true; } if (!d._hatF) { g.updateMatrixWorld(true); const c = h.clone(); (podium && podium.group.children.includes(g) ? podium.group : scene).add(c); h.updateWorldMatrix(true, false); const M = h.matrixWorld.clone(); if (c.parent !== scene) { c.parent.updateMatrixWorld(true); M.premultiply(c.parent.matrixWorld.clone().invert()); } M.decompose(c.position, c.quaternion, c.scale); c.visible = true; d._hatF = { c, p: c.position.clone(), q: c.quaternion.clone(), at: q, dir: rand(-0.25, 0.25) }; h.visible = false; wplay('whoosh', 0.5); }
-      const F = d._hatF, t = q - at, floor = o.y > 1 ? 0.25 : 0.1, x = 7.5 * t, y0 = F.p.y, y = y0 + 3.4 * t - 4.1 * t * t; let tl = t; if (y < floor) tl = (3.4 + Math.sqrt(3.4 * 3.4 + 16.4 * (y0 - floor))) / 8.2; const rest = clamp((t - tl) * 4, 0, 1), sl = tl + 0.12 * (1 - Math.exp(-(t - tl) * 5)) * (t > tl ? 1 : 0); F.c.position.set(F.p.x + 6.2 * sl, Math.max(floor, y) + (rest > 0 && rest < 1 ? Math.sin(rest * Math.PI) * 0.18 : 0), F.p.z + (2.2 + F.dir * 4) * sl); _hq.setFromEuler(_he.set(0.5 * (1 - rest) * Math.min(1, t * 5), -sl * 13, 0.35 * (1 - rest) * Math.sin(t * 6))); F.c.quaternion.copy(_hq).multiply(F.q); return true; },
+      const F = d._hatF, t = q - at, floor = podium && podium.flat ? o.y + 0.12 : o.y > 1 ? 0.25 : 0.1, x = 7.5 * t, y0 = F.p.y, y = y0 + 3.4 * t - 4.1 * t * t; let tl = t; if (y < floor) tl = (3.4 + Math.sqrt(3.4 * 3.4 + 16.4 * (y0 - floor))) / 8.2; const rest = clamp((t - tl) * 4, 0, 1), sl = tl + 0.12 * (1 - Math.exp(-(t - tl) * 5)) * (t > tl ? 1 : 0); F.c.position.set(F.p.x + 6.2 * sl, Math.max(floor, y) + (rest > 0 && rest < 1 ? Math.sin(rest * Math.PI) * 0.18 : 0), F.p.z + (2.2 + F.dir * 4) * sl); _hq.setFromEuler(_he.set(0.5 * (1 - rest) * Math.min(1, t * 5), -sl * 13, 0.35 * (1 - rest) * Math.sin(t * 6))); F.c.quaternion.copy(_hq).multiply(F.q); return true; },
     hatBack() { const F = d._hatF; if (F) { if (F.c.parent) F.c.parent.remove(F.c); d._hatF = null; } if (pt.hat) pt.hat.visible = true; },
     trophy(x, y, z, rx, ryy, rz) { const h = pt.holder; h.position.set(x, d.hipY + y, z); h.rotation.set(rx, ryy, rz); }, hold() { if (d.win) winPose(d, o.t, 0); }, wave(i, s) { P.hand(i, [-0.8, 0.75, 0.3 + Math.sin(s * 9) * 0.25]); },
     every(n) { m.ev = m.ev || {}; const k = n; m.ev[k] = (m.ev[k] || 0) - dt / 60; if (m.ev[k] <= 0) { m.ev[k] = n; return dt > 0; } return false; },
-    note(big) { pt.head.getWorldPosition(wp); floatUp(noteTex, wp.x + rand(-0.5, 0.5), wp.y + 0.7, wp.z + 0.4, rand(-0.02, 0.02), 0.035, big ? 1.0 : 0.8, 60); }, zed() { pt.head.getWorldPosition(wp); floatUp(zTex, wp.x + 0.3, wp.y + 0.6, wp.z + 0.3, 0.012, 0.022, 0.6, 100); }, rose() { floatUp(roseTex, o.x + rand(-2, 2), up + 4.5, o.z + rand(0.5, 1.5), 0, -0.04, 0.8, 90); },
-    dust() { vSmoke(1, g.position.x, up + 0.15, g.position.z, { c: 0xe8dcc8, s: 0.35, e: 1.0, life: 22 }); }, thump() { vSmoke(7, g.position.x, up + 0.12, g.position.z, { c: 0xe8dcc8, s: 0.4, e: 1.3, life: 26, v1: 0.08 }); if (state !== 'menu') addShake(0.2); wplay('thud', 0.7); }, servo() { wplay('servo', 0.5, rand(0.8, 1.3), 0.3); }, sing() { sfx.howl(DOGS.findIndex(q => q.name === d.breed) | 0); } };
+    note(big) { pt.head.getWorldPosition(wp); floatUp(noteTex, wp.x + rand(-0.5, 0.5), wp.y + 0.7, wp.z + 0.4, rand(-0.02, 0.02), 0.035, big ? 1.0 : 0.8, 60); }, zed() { pt.head.getWorldPosition(wp); floatUp(zTex, wp.x + 0.3, wp.y + 0.6, wp.z + 0.3, 0.012, 0.022, 0.6, 100); }, rose() { wp.set(o.x + rand(-2, 2), up + 4.5, o.z + rand(0.5, 1.5)); g.parent.localToWorld(wp); floatUp(roseTex, wp.x, wp.y, wp.z, 0, -0.04, 0.8, 90); },
+    dust() { wp.set(g.position.x, up + 0.15, g.position.z); g.parent.localToWorld(wp); vSmoke(1, wp.x, wp.y, wp.z, { c: 0xe8dcc8, s: 0.35, e: 1.0, life: 22 }); }, thump() { wp.set(g.position.x, up + 0.12, g.position.z); g.parent.localToWorld(wp); vSmoke(7, wp.x, wp.y, wp.z, { c: 0xe8dcc8, s: 0.4, e: 1.3, life: 26, v1: 0.08 }); if (state !== 'menu') addShake(0.2); wplay('thud', 0.7); }, servo() { wplay('servo', 0.5, rand(0.8, 1.3), 0.3); }, sing() { sfx.howl(DOGS.findIndex(q => q.name === d.breed) | 0); } };
   return P;
 }
 function runPose(d, id, o, dt) { const R = POSES[id]; if (!R) return; const P = poseKit(d, o, dt); if (d.parts.neckCos) { d.parts.neckCos.rotation.set(0, 0, 0); } setFace(d, { ...NEUTRAL, ...R.run(d, o.t * 0.001, P) }, dt, 0.3); }
@@ -12935,13 +12937,20 @@ function runPose(d, id, o, dt) { const R = POSES[id]; if (!R) return; const P = 
   if (R && R.floor) { const t = d.parts.holder.children[d.parts.holder.children.length - 1]; if (t) { podium.group.attach(t); t.position.set(d.home.x + (R.floor === 'mid' ? 0 : w.length > 1 ? 1.45 : 1.75), 1.55 + 0.85, R.floor === 'mid' ? 0.1 : 0.25); t.rotation.set(0, 0, 0.12); d.floorT = t; } } }); }; }
 { const b = updatePodium; updatePodium = function (dt, t) { b(dt, t); if (!podium) return; if (podium.t0 === null) podium.t0 = t; const T = t - podium.t0; podium.dogs.forEach((d, i) => { if (d.floorT) d.floorT.rotation.y = t * 0.001; if (POSES[d.poseId]) runPose(d, d.poseId, { x: d.home.x, y: d.home.y, z: d.home.z, t: T + 1, room: podium.dogs.length > 1 ? 0.5 : 1 }, dt); else setFace(d, { ...NEUTRAL, grin: 1, low: 0.45 + 0.3 * Math.sin(t * 0.004), jaw: 0.4 + 0.15 * Math.sin(t * 0.012), tong: 0.7, up: 0.4 }, dt); }); }; }
 // try one on in the Wardrobe and your dog shows you
-const posePrev = { id: null, t: 0, d: null };
-{ const b = renderWardrobe; renderWardrobe = function (...a) { const r = b.apply(this, a), box = $('wardrobeRows'), labs = [...box.querySelectorAll('.label')].find(l => l.textContent === 'undefined'); if (labs) { labs.textContent = 'Victory pose'; [...labs.nextElementSibling.children].forEach((q, i) => q.addEventListener('click', () => { const id = COS.win[i].id; posePrev.id = id === 'random' ? pick(Object.keys(POSES)) : id; posePrev.t = 0; const m0 = (players[hostSlot] || players[0]).model; if (m0) { m0._pm = {}; if (m0._hatF) { if (m0._hatF.c.parent) m0._hatF.c.parent.remove(m0._hatF.c); m0._hatF = null; } if (m0.parts.hat) m0.parts.hat.visible = true; } })); } return r; }; }
-function posePreview(dt) {
-  const p = players[hostSlot] || players[0], open = state === 'menu' && !$('wardrobe').classList.contains('hidden'); if (!posePrev.id) return; const m = p && p.model, h = m && m.parts.holder.children[0]; if (!open || !m || posePrev.t > (posePrev.id === 'breakdance' ? 12400 : 7600) || !POSES[posePrev.id]) { posePrev.id = null; if (h) h.visible = true; if (m) { if (m._hatF) { if (m._hatF.c.parent) m._hatF.c.parent.remove(m._hatF.c); m._hatF = null; } if (m.parts.hat) m.parts.hat.visible = true; m._pm = {}; m.parts.legs.forEach(l => { l.rotation.z = 0; }); m.group.rotation.set(0, p.angle, 0, 'XYZ'); m.group.scale.setScalar(m.baseScale); m.group.position.set(p.x, 0, p.z); } return; }
-  posePrev.t += dt * 16.667; if (h) h.visible = false; const a = wardrobeOv(), ry = a ? Math.atan2(a[0][0] - p.x, a[0][2] - p.z) : p.angle; runPose(m, posePrev.id, { x: p.x, y: 0, z: p.z, ry, t: posePrev.t, room: 0.5 }, dt);
-}
-{ const b = extrasFrame; extrasFrame = function (dt, t) { b(dt, t); try { floatTick(dt); posePreview(dt); } catch (e) { if (!posePreview.w) { posePreview.w = 1; console.warn('poses', e); } } }; }
+const posePrev = { id: null, pod: null, t0: 0 };
+{ const b = renderWardrobe; renderWardrobe = function (...a) { const r = b.apply(this, a), lab = $('wardrobeRows').querySelector('.label[data-k="win"]'); posePrev.id = null; if (!lab) return r;
+  [...lab.nextElementSibling.querySelectorAll('button:not(.buyBtn)')].forEach((q, i) => { const id = COS.win[i].id, play = () => { posePrev.id = id; posePrev.go = true; if (innerWidth < 760) setTimeout(() => { const l = $('wardrobeRows').querySelector('.label[data-k="win"]'); if (l) l.scrollIntoView({ block: 'start' }); }, 120); }; if (!q.disabled) { q.addEventListener('click', play); return; }
+    // locked ones can still be watched, just not chosen
+    const c = q.cloneNode(true); c.disabled = false; c.classList.add('peek'); c.title = 'Watch it. Unlock it to use it'; c.addEventListener('click', () => { [...c.parentElement.children].forEach(o => o.classList.toggle('watching', o === c)); play(); }); q.replaceWith(c); }); return r; }; }
+const prevDog = () => netRole === 'client' ? players[mySlot] : players[hostSlot] || players[0];
+function prevStop() { const v = posePrev.pod; if (!v) return; scene.remove(v.group); posePrev.pod = null; const p = prevDog(); for (const q of [p, v.who]) if (q && q.model) q.model.group.visible = true; document.body.classList.remove('posePeek'); }
+// the real prize-giving, minus the stage, played where your dog is standing
+function prevStart(p, t) { prevStop(); const keep = podium, conf = confetti; confetti = []; let id = posePrev.id; if (id === 'random') { do id = pick(POSE_IDS); while (id === posePrev.last); } posePrev.last = id; podium = null;
+  try { buildPodium([{ id: p.id, cfg: p.cfg, team: p.team, breedIdx: p.breedIdx, cos: { ...(p.cos || {}), ...(p === players[0] || netRole === 'client' ? myCos : {}), win: id } }]); confetti.forEach(c => scene.remove(c.mesh)); const v = podium, d = v.dogs[0]; [...v.group.children].forEach(c => { if (c !== d.group && c !== d.floorT) v.group.remove(c); }); v.flat = true; v.who = p; posePrev.pod = v; posePrev.t0 = t; } finally { podium = keep; confetti = conf; } }
+function posePreview(dt, t) { const p = prevDog(), open = state === 'menu' && !$('wardrobe').classList.contains('hidden'); if (!posePrev.id || !open || !p || !p.model) { posePrev.id = null; prevStop(); return; }
+  if (posePrev.go || !posePrev.pod || posePrev.pod.who !== p) { posePrev.go = false; prevStart(p, t); } else { const T = t - posePrev.t0, id = posePrev.pod.dogs[0].poseId; if (T > (id === 'breakdance' ? 13600 : posePrev.id === 'random' ? 7500 : 1e9)) prevStart(p, t); }
+  const v = posePrev.pod; if (!v) return; p.model.group.visible = false; const a = wardrobeOv(); v.group.position.set(p.x, -v.dogs[0].home.y, p.z); if (a) v.group.rotation.y = Math.atan2(a[0][0] - p.x, a[0][2] - p.z); v.group.updateMatrixWorld(true); const keep = podium, conf = confetti; podium = v; confetti = []; try { updatePodium(dt, t); } finally { podium = keep; confetti = conf; } }
+{ const b = extrasFrame; extrasFrame = function (dt, t) { b(dt, t); try { floatTick(dt); posePreview(dt, t); } catch (e) { if (!posePreview.w) { posePreview.w = 1; console.warn('poses', e); } } }; }
 Object.assign(window.__dbgX = window.__dbgX || {}, { POSES, POSE_IDS, podFor: (a, ids) => { __pod(a, ids); }, poseFor });
 function __pod(a, ids) { removePodium(); buildPodium(a.map((i, k) => ({ id: i, cfg: DOGS[i], cos: { ...players[0].cos, hat: window.__podHat || 'none', win: ids[k] }, team: 0 }))); }
 
@@ -13530,6 +13539,7 @@ function seaside(bd, D, q) {
   { const g = grp(T, 0, 27, D + 40), red = W(0xe4574c, 0.4), f = mk(capG(0.5, 2.6, 6, 14), red, 0, 0, 0, g, false); f.rotation.z = Math.PI / 2; B(g, wh, 1.1, 0.1, 6, 0.3, 0.45, 0); B(g, wh, 0.7, 0.08, 2.2, -1.7, 0.2, 0); B(g, red, 0.8, 1.0, 0.08, -1.7, 0.6, 0); const pr = B(g, W(0x2a2a2e), 0.05, 1.7, 0.16, 1.95, 0, 0); P(g, W(0x555555), 0.025, [-2, 0, 0], [-4.4, 0, 0]); const bt = matCacheGet('sfban', () => { const t = canvasTex('sfban', 512, 64, c => { c.fillStyle = '#fff'; c.fillRect(0, 0, 512, 64); c.fillStyle = '#e4574c'; c.fillRect(0, 0, 512, 6); c.fillRect(0, 58, 512, 6); c.fillStyle = '#24476b'; c.font = '900 40px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🐾 DOGDAYS OF SUMMER 🐾', 256, 34, 490); }); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }); }); const bs = [0, 1].map(k => { const m = mk(new THREE.PlaneGeometry(15, 1.9, 20, 1), bt, -12, 0, k ? 0.01 : -0.01, g, false); m.rotation.y = k ? 0 : Math.PI; return m; }); backdropAnim.push(t => { const u = (t * 0.000022) % 1; g.position.x = lerp(-150, 150, u); g.position.y = 27 + Math.sin(t * 0.0006) * 1.2; g.rotation.z = Math.sin(t * 0.0009) * 0.04; pr.rotation.x = t * 0.04; bs.forEach(m => { m.rotation.z = (m.rotation.y ? -1 : 1) * Math.sin(t * 0.0016) * 0.025; }); }); }
 }
 { const b = dressBeach; dressBeach = function (bd, D, q, duneM) { b(bd, D, q, duneM); try { seaside(bd, D, q); } catch (e) { console.warn('seafront', e); } }; }
+
 
 
 wireExtras();

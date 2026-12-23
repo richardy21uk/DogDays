@@ -11,6 +11,11 @@ A top-down 3D arena shooter where four cartoon dogs battle with dog-themed weapo
 
 Online play uses direct browser-to-browser connections through PeerJS. Some strict networks may block them.
 
+### Camera views
+Press **V** in a match (or the View button on a controller) to switch, or pick one in Settings. The mouse wheel zooms.
+- **Whole arena**, **Follow my dog**, **Action** (zooms to fit you and whoever is near), **Behind my dog** (third person, the mouse turns you), **Straight down**.
+- Several people on one keyboard always share the whole-arena view. Phones have Follow, Action and Straight down.
+
 ### Parties and leaderboards
 - You stay in the party between matches and through a refresh or a dropped connection. If the host leaves, the next friend takes over.
 - Everyone needs the same version of the game. If a friend can't join, ask them to refresh.

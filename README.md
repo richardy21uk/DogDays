@@ -27,6 +27,13 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Bomb:** hold Q to aim the arc, release to throw
 - Gamepads: left stick move, right stick aim, RT shoot, RB bite, LB dash, X reload, hold LT bomb
 
+## Chef's kitchen, victory poses and a new soundtrack
+- 52 new props across the nine arenas, 13 rebuilt, sizes checked against the dogs. A match shows every kind before repeating one.
+- The Kitchen has a full restaurant behind the walls, and a chef who tosses snacks in: sausage (faster), steak (hits harder), bone (takes less damage), 8 seconds each.
+- Dogs blink, look around, pant, snarl, wince and grin.
+- Ten new victory poses, picked in the Wardrobe.
+- New music for every arena that follows the match, and new versions of the remaining sound effects.
+
 ## New in this update
 - Modes: Rounds, Deathmatch, Dog Catcher, Teams, Fetch, King of the Hill, Hot Potato, Cat Waves (co-op)
 - Breed specials (F): Corgi slide, Shiba blink, Pug snort stun, Golden fetch charge

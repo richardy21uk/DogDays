@@ -127,6 +127,7 @@
   #intro .inCard b { font-size: 1rem; } #intro .inCard span { font-size: 0.72rem; color: #ccd; } #intro .inCard i { font-size: 0.68rem; color: #ffd27a; font-style: normal; }
   @keyframes inSlide { from { transform: translateY(60px) scale(0.8); opacity: 0; } to { transform: none; opacity: 1; } }
   @keyframes inPop { from { transform: scale(2); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (max-width: 1250px) { body #wxTag { top: 88px; } }
   #wxTag { position: fixed; top: 46px; right: 12px; z-index: 11; background: rgba(12,14,26,0.75); color: #fff; padding: 4px 10px; border-radius: 8px; font-size: 0.78rem; pointer-events: none; }
   #profileCard { background: rgba(255,255,255,0.06); border-radius: 10px; padding: 8px 12px; margin: 8px auto; max-width: 520px; text-align: left; font-size: 0.82rem; }
   #profileCard .pcTop { display: flex; gap: 10px; align-items: baseline; } #profileCard .pcTop span { color: #ffd27a; } #profileCard .pcXp { margin-left: auto; color: #aab !important; font-size: 0.74rem; }
@@ -330,7 +331,7 @@
       <div class="msgrid">
         <label for="msPlayers">Dogs in the arena</label><select id="msPlayers"><option value="4">4</option><option value="6">6</option><option value="8">8 (party)</option></select>
         <label for="msTime">Time of day (outdoor maps)</label><select id="msTime"><option value="random">🎲 Random</option><option value="morning">🌅 Morning</option><option value="noon">☀️ Noon</option><option value="sunset">🌇 Sunset</option><option value="night">🌙 Night</option></select>
-        <label for="msWx">Weather (outdoor maps)</label><select id="msWx"><option value="random">🎲 Random</option><option value="clear">🌤️ Always clear</option><option value="rain">🌧️ Rain</option><option value="storm">⛈️ Thunderstorm</option><option value="fog">🌫️ Fog</option><option value="sandstorm">🏜️ Sandstorm (beach, junkyard)</option><option value="blizzard">❄️ Blizzard (snow)</option></select>
+        <label for="msWx">Weather (outdoor maps)</label><select id="msWx"><option value="random">🎲 Random</option><option value="clear">🌤️ Always clear</option><option value="rain">🌧️ Rain</option><option value="storm">⛈️ Thunderstorm</option><option value="fog">🌫️ Fog</option><option value="sandstorm">🏜️ Sandstorm (beach)</option><option value="blizzard">❄️ Blizzard (snow)</option></select>
         <label for="msRounds">Rounds / goals to win</label><select id="msRounds"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
         <label for="msMinutes">Time limit (Deathmatch, Fetch, Hill)</label><select id="msMinutes"><option value="1">1 min</option><option value="2">2 min</option><option value="3">3 min</option><option value="4">4 min</option><option value="5">5 min</option></select>
         <label for="msBombs">Starting bombs</label><select id="msBombs"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select>
@@ -13959,7 +13960,7 @@ function todLamps(key) {
 const LB = { sun: 1, hemi: 1, fill: 0.3 }, skyC = new THREE.Color(), envLRU = [];
 const WXL = {      // cover: how much cloud hides the sky; col: its colour at noon; sun/hemi: what gets through; fog: near, far
   rain: { over: 0.93, col: 0x8a96a2, sun: 0.36, hemi: 1.15, fog: [45, 165] }, storm: { over: 1, col: 0x59626e, sun: 0.2, hemi: 0.95, fog: [38, 140] }, fog: { over: 1, flat: 1, col: 0xbcc5cb, sun: 0.42, hemi: 1.2, fog: [16, 78] },
-  sandstorm: { over: 1, flat: 0.85, col: 0xd9a865, sun: 0.6, hemi: 1.0, fog: [20, 92] }, blizzard: { over: 1, flat: 0.8, col: 0xb7c5d4, sun: 0.55, hemi: 1.05, fog: [26, 108] } };
+  sandstorm: { over: 1, flat: 0.85, col: 0xd9a865, sun: 0.72, hemi: 1.0, fog: [30, 135] }, blizzard: { over: 1, flat: 0.8, col: 0xb7c5d4, sun: 0.55, hemi: 1.05, fog: [32, 130] } };
 const WXB = { morning: 0.86, noon: 1, sunset: 0.62, night: 0.17 };
 function skyLight(key) {
   const K = LOOK[key], S = SKIES[key], T = THEMES[key], out = isOut(key), W = out ? WXL[weather] : null, u = skyDome.material.uniforms, night = tod === 'night'; if (!K) return;
@@ -13986,15 +13987,15 @@ const ambFor = k => tod === 'night' && (k === 'park' || k === 'yard') ? AMB.nigh
 //     graphics card, so there is a lot of it and it costs next to nothing. The host decides what strikes where
 // =====================================================================
 const WX_ALL = ['rain', 'storm', 'fog', 'sandstorm', 'blizzard'], WX_TXT = { rain: '🌧️ Rain: slippery floor', storm: '⛈️ Thunderstorm: slippery floor, watch for lightning', fog: '🌫️ Fog', sandstorm: '🏜️ Sandstorm: watch for gusts', blizzard: '❄️ Blizzard: slippery floor and gusts' };
-const WX_ODDS = { park: [['rain', 0.3], ['fog', 0.07]], yard: [['rain', 0.28], ['fog', 0.07]], night: [['rain', 0.22], ['fog', 0.2], ['sandstorm', 0.05]], beach: [['sandstorm', 0.2], ['rain', 0.13]], snow: [['blizzard', 0.36], ['fog', 0.07]], rooftop: [['rain', 0.26], ['fog', 0.07]] };
+const WX_ODDS = { park: [['rain', 0.3], ['fog', 0.07]], yard: [['rain', 0.28], ['fog', 0.07]], night: [['rain', 0.24], ['fog', 0.2]], beach: [['sandstorm', 0.2], ['rain', 0.13]], snow: [['blizzard', 0.36], ['fog', 0.07]], rooftop: [['rain', 0.26], ['fog', 0.07]] };
 const STORMY = 0.45, isWet = () => weather === 'rain' || weather === 'storm' || weather === 'blizzard', isRain = () => weather === 'rain' || weather === 'storm';
 // what the chosen setting means on this map (it doesn't rain on the snow or snow on the beach); undefined = leave it to chance
-function wxFit(key, w) { if (!isOut(key) || w === 'clear') return null; if (key === 'snow' && (w === 'rain' || w === 'storm')) return 'blizzard'; if (w === 'blizzard' && key !== 'snow') return undefined; if (w === 'sandstorm' && key !== 'beach' && key !== 'night') return undefined; return WX_ALL.includes(w) ? w : undefined; }
+function wxFit(key, w) { if (!isOut(key) || w === 'clear') return null; if (key === 'snow' && (w === 'rain' || w === 'storm')) return 'blizzard'; if (w === 'blizzard' && key !== 'snow') return undefined; if (w === 'sandstorm' && key !== 'beach') return undefined; return WX_ALL.includes(w) ? w : undefined; }
 rollWeather = function (key) { const f = wxFit(key, cfg.wx); if (f !== undefined) return f; for (const [w, p] of WX_ODDS[key] || []) if (dice() < p * (w === 'fog' && tod === 'morning' ? 3 : 1)) return w === 'rain' && dice() < STORMY ? 'storm' : w; return null; };
 function wxLabel() { const out = isOut(themeKey), el = $('wxTag'); el.textContent = [out ? TOD_NAME[tod] : '', weather ? WX_TXT[weather] : ''].filter(Boolean).join('  ·  '); el.classList.toggle('hidden', !el.textContent || state === 'menu'); }
 // ---------- wind: the same gusts for everybody, worked out by the host ----------
 const GUST = { v: 0, net: 0, up: false }, wxT = { value: 0 };
-const WIND = { rain: [0.5, 0.12], storm: [2.2, 0.35], sandstorm: [15, 0.3], blizzard: [7.5, 0.6], fog: [0.35, 0.2] };
+const WIND = { rain: [0.5, 0.12], storm: [2.2, 0.35], sandstorm: [10, 0.3], blizzard: [6, 0.6], fog: [0.35, 0.2] };
 // ---------- one shader for everything that falls or flies: streaks, flakes and grains, wrapped in a box round the camera ----------
 const PU = { t: wxT, mid: { value: new THREE.Vector3() }, vel: { value: new THREE.Vector3() }, len: { value: 1 }, wid: { value: 0.02 }, col: { value: new THREE.Color() }, op: { value: 0.5 }, curl: { value: 0 }, round: { value: 0 }, off: { value: new THREE.Vector3() }, amt: { value: 1 } };
 const partMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: PU, side: THREE.DoubleSide,
@@ -14035,12 +14036,12 @@ wetMat.onBeforeCompile = s => { s.uniforms.wT = WU.t; s.uniforms.wK = WU.k; s.un
 // ---------- putting it together ----------
 const quadG = new THREE.PlaneGeometry(1, 1), LOOKS = {
   rain: { n: 1700, len: 1.15, wid: 0.03, fall: 25, col: 0xc4d4e4, op: 0.42, splash: 260, wet: 1, mist: 0 }, storm: { n: 3000, len: 1.5, wid: 0.032, fall: 30, col: 0xb4c4d6, op: 0.48, splash: 420, wet: 1, mist: 12, mCol: 0x7d8894, mOp: 0.1, mSize: 16, mHigh: 2.5 },
-  fog: { mist: 46, mCol: 0xd3dade, mOp: 0.34, mSize: 15, mHigh: 2.2 }, sandstorm: { n: 3400, len: 1.5, wid: 0.055, fall: 0.8, col: 0xd39a55, op: 0.8, curl: 0.7, mist: 44, mCol: 0xc08d4e, mOp: 0.62, mSize: 15, mHigh: 3.4 },
-  blizzard: { n: 5200, len: 0.5, wid: 0.19, round: 1, fall: 4.2, col: 0xffffff, op: 0.92, curl: 0.9, mist: 24, mCol: 0xf4f9ff, mOp: 0.5, mSize: 15, mHigh: 3 } };
+  fog: { mist: 46, mCol: 0xd3dade, mOp: 0.34, mSize: 15, mHigh: 2.2 }, sandstorm: { n: 1500, len: 0.6, wid: 0.028, fall: 0.8, col: 0xd9a868, op: 0.38, curl: 0.7, mist: 26, mCol: 0xcfa164, mOp: 0.3, mSize: 15, mHigh: 2.6 },
+  blizzard: { n: 3600, len: 0.5, wid: 0.15, round: 1, fall: 4.2, col: 0xffffff, op: 0.8, curl: 0.9, mist: 20, mCol: 0xf4f9ff, mOp: 0.34, mSize: 15, mHigh: 3 } };
 const wxOff = new THREE.Vector3(), mOff = new THREE.Vector3(); let wxRamp = 0;
 function wxClear() { if (!wxFx) return; for (const o of wxFx.o) { scene.remove(o); if (o !== wxFx.wet) o.geometry.dispose(); } wxFx = null; }
 applyWeather = function (w) {
-  if (w && !isOut(themeKey)) w = null; weather = w || null; wxClear(); GUST.v = GUST.net = 0; bolts.warn = null; bolts.t = rand(260, 520); wxRamp = 0; skyLight(themeKey); if (arenaGroup) todPaint(arenaGroup); wxLabel(); if (!w) return;
+  if (w && (!isOut(themeKey) || (w === 'sandstorm' && themeKey !== 'beach'))) w = null; weather = w || null; wxClear(); GUST.v = GUST.net = 0; bolts.warn = null; bolts.t = rand(260, 520); wxRamp = 0; skyLight(themeKey); if (arenaGroup) todPaint(arenaGroup); wxLabel(); if (!w) return;
   const L = LOOKS[w], q = LITE() ? 0.4 : 1, o = [], B = WXB[tod], add = (g, m, ro) => { const x = new THREE.Mesh(g, m); x.frustumCulled = false; x.castShadow = x.receiveShadow = false; x.renderOrder = ro; scene.add(x); o.push(x); return x; }; wxFx = { o, w };
   if (L.n) { PU.len.value = L.len; PU.wid.value = L.wid; PU.op.value = L.op; PU.round.value = L.round ? 1 : 0; PU.curl.value = L.curl || 0; PU.col.value.set(L.col).multiplyScalar(0.28 + 0.72 * B); add(inst(Math.round(L.n * q), quadG), partMat, 950); }
   if (L.splash) { SPL.hs.value = HALF; add(inst(Math.round(L.splash * AS * AS * q), quadG), splashMat, 940); }
@@ -14055,7 +14056,7 @@ updateWeather = function (dt, t) {
   const vx = W[0] * (1 + GUST.v * (blow ? 1.3 : 0.8)), vy = -(L.fall || 0) * (1 - GUST.v * (blow ? 0.4 : 0)); PU.vel.value.set(vx, vy, vx * W[1] * 0.4); wxOff.addScaledVector(PU.vel.value, h); PU.off.value.copy(wxOff); PU.amt.value = 0.45 + 0.55 * wxRamp; SPL.amt.value = wxRamp; PU.mid.value.set(camLook.x, 15, camLook.z);
   mOff.x += vx * 0.42 * h; mOff.z += vx * W[1] * 0.2 * h; MU.off.value.copy(mOff); if (L.mist) MU.op.value = L.mOp * (blow ? 0.7 + GUST.v * 0.75 : 1);
   if (L.wet) WU.k.value = 0.3 + 0.7 * wxRamp; if (blow) { const F = WXL[w].fog; scene.fog.far = F[1] * (1 - 0.3 * GUST.v); scene.fog.near = F[0] * (1 - 0.3 * GUST.v); }
-  if (state === 'playing') for (const p of players) { if (!p.alive) continue; p.wet = isWet(); if (blow && netRole !== 'client') { const f = GUST.v * (w === 'sandstorm' ? 0.0046 : 0.0026) * dt; p.kx += f; p.kz += f * 0.25; } }
+  if (state === 'playing') for (const p of players) { if (!p.alive) continue; p.wet = isWet(); if (blow && netRole !== 'client') { const f = GUST.v * (w === 'sandstorm' ? 0.0026 : 0.0018) * dt; p.kx += f; p.kz += f * 0.25; } }
 };
 // ---------- lightning ----------
 const BOLT = { every: [300, 760], hit: 0.09, warn: 62, r: 7.5, min: 9, max: 66, stun: [18, 78] }, bolts = { t: 400, warn: null, live: [], glow: 0, flash: null };

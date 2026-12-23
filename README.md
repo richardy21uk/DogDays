@@ -30,7 +30,7 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 ## Sun, moon and proper weather
 
 - **Time of day:** morning, noon, sunset or night on the six outdoor maps, picked at random each round or set in Match settings. Street lamps, house windows, city lights, the sea and the wildlife follow it. The clinic and kitchen change at their windows.
-- **Weather:** rain, thunderstorm, fog, sandstorm and blizzard, all redrawn. Also in Match settings: random, always clear, or one kind.
+- **Weather:** rain, thunderstorm, fog, sandstorm (beach only) and blizzard (snow only), all redrawn. Also in Match settings: random, always clear, or one kind.
 - **Thunderstorms:** just under half of all rain. A bolt occasionally hits the arena: the ground crackles for about a second first, then it does up to 66 damage and a stun, both fading to nothing about 7.5 units away. A shield blocks it.
 - Sandstorm and blizzard gusts push dogs; rain, storms and blizzards are slippery; computer players can't see far in fog, sand or snow.
 - The reduce-flashing setting softens lightning.

@@ -14,8 +14,8 @@ const TEAM_COLORS = [0x3498db, 0xe74c3c], TEAM_NAMES = ['Blue', 'Red'];
 
 const WEAPONS = {
   blaster: { name: 'Bark Blaster', icon: '📢', rate: 24, reload: 62, mag: 8, reserve: Infinity, speed: 0.64, dmg: 15, spread: 0.03, count: 1, life: 70, color: 0x4cc3ff },
-  kibble: { name: 'Kibble Cannon', icon: '🥣', rate: 56, reload: 84, mag: 4, reserve: 12, speed: 0.58, dmg: 8.5, spread: 0.32, count: 7, life: 36, color: 0x8d5524 },
-  tennis: { name: 'Tennis Launcher', icon: '🎾', rate: 22, reload: 70, mag: 6, reserve: 18, speed: 0.7, dmg: 23, spread: 0.05, count: 1, life: 115, bounces: 3, color: 0xd4ff3a },
+  kibble: { name: 'Kibble Cannon', icon: '🥣', rate: 56, reload: 84, mag: 4, reserve: 12, speed: 0.58, dmg: 7.8, spread: 0.32, count: 7, life: 36, color: 0x8d5524 },
+  tennis: { name: 'Tennis Launcher', icon: '🎾', rate: 22, reload: 70, mag: 6, reserve: 18, speed: 0.7, dmg: 21, spread: 0.05, count: 1, life: 115, bounces: 3, color: 0xd4ff3a },
   squeaky: { name: 'Squeaky Seeker', icon: '🦆', rate: 48, reload: 80, mag: 3, reserve: 9, speed: 0.42, dmg: 38, spread: 0, count: 1, life: 190, homing: 0.045, color: 0xffd23f },
   bone: { name: 'Bone-merang', icon: '🦴', rate: 38, reload: 56, mag: 2, reserve: 10, speed: 0.66, dmg: 36, spread: 0, count: 1, life: 130, color: 0xf5f0e1 },
 };
@@ -32,7 +32,7 @@ const VERBS = { blaster: 'barked down', kibble: 'kibbled', tennis: 'fetched', sq
 
 const DIFF = {
   sleepy: { turn: 0.028, jitter: 0.6, lead: 0, react: 55, cone: 0.42, dodge: 0.04, slow: 0.65, dumb: true },
-  easy: { turn: 0.045, jitter: 0.35, lead: 0.3, react: 30, cone: 0.3, dodge: 0.25 },
+  easy: { turn: 0.052, jitter: 0.28, lead: 0.4, react: 25, cone: 0.28, dodge: 0.35 },
   normal: { turn: 0.075, jitter: 0.14, lead: 0.7, react: 14, cone: 0.22, dodge: 0.65 },
   hard: { turn: 0.13, jitter: 0.05, lead: 1.0, react: 5, cone: 0.16, dodge: 1.0 },
 };
@@ -56,9 +56,9 @@ const THEME_KEYS = Object.keys(THEMES);
 //     cosmetics, match settings and local settings
 // ---------------------------------------------------------------------
 Object.assign(WEAPONS, {
-  frisbee: { name: 'Frisbee Disc', icon: '🥏', rate: 36, reload: 70, mag: 3, reserve: 9, speed: 0.55, dmg: 32, spread: 0, count: 1, life: 120, bounces: 2, curve: 0.014, pierce: true, color: 0xff5252 },
-  flea: { name: 'Flea Flicker', icon: '🪲', rate: 6, reload: 80, mag: 36, reserve: 72, speed: 0.95, dmg: 5.6, spread: 0.16, count: 1, life: 40, color: 0x8d6e63 },
-  hose: { name: 'Hydrant Hose', icon: '💦', rate: 3, reload: 80, mag: 80, reserve: 160, speed: 0.6, dmg: 2.9, spread: 0.18, count: 1, life: 20, knock: 0.15, slow: true, color: 0x4fc3f7 },
+  frisbee: { name: 'Frisbee Disc', icon: '🥏', rate: 36, reload: 70, mag: 3, reserve: 9, speed: 0.55, dmg: 36, spread: 0, count: 1, life: 120, bounces: 2, curve: 0.014, pierce: true, color: 0xff5252 },
+  flea: { name: 'Flea Flicker', icon: '🪲', rate: 6, reload: 80, mag: 36, reserve: 72, speed: 0.95, dmg: 6.4, spread: 0.16, count: 1, life: 40, color: 0x8d6e63 },
+  hose: { name: 'Hydrant Hose', icon: '💦', rate: 3, reload: 80, mag: 80, reserve: 160, speed: 0.6, dmg: 4.2, spread: 0.13, count: 1, life: 24, knock: 0.15, slow: true, color: 0x4fc3f7 },
   sniper: { name: 'Acorn Sniper', icon: '🌰', rate: 90, reload: 120, mag: 3, reserve: 6, speed: 1.6, dmg: 55, spread: 0, count: 1, life: 40, laser: true, color: 0xff7043 },
 });
 const THROWABLES = {
@@ -67,7 +67,7 @@ const THROWABLES = {
   cluster: { name: 'Ball Cluster', icon: '🎾', radius: 3.2 },
 };
 const POWERUPS = {
-  zoom: { name: 'Zoomies', icon: '⚡', color: 0xffeb3b, time: 480 },
+  zoom: { name: 'Zoomies', icon: '⚡', color: 0xffeb3b, time: 600 },
   shield: { name: 'Squeaky Shield', icon: '🛡️', color: 0x40c4ff, time: 900 },
   double: { name: 'Double Bark', icon: '✌️', color: 0xff6ec7, time: 480 },
   big: { name: 'Big Dog', icon: '🐘', color: 0x7cffb2, time: 450 },
@@ -89,14 +89,14 @@ Object.assign(VERBS, { frisbee: 'sliced', flea: 'infested', hose: 'hosed down', 
 PROJ.length = 0;
 PROJ.push(...Object.keys(WEAPONS), 'bomb', 'stink', 'cluster', 'bomblet', 'hairball');
 const SPECIALS = [
-  { id: 'slide', name: 'Loaf Slide', icon: '🍞', desc: 'belly-slide under fire and bowl dogs over', cd: 600 },
-  { id: 'blink', name: 'Doge Blink', icon: '✨', desc: 'hop through space and leave a fake dog behind to draw fire', cd: 420 },
-  { id: 'snort', name: 'Snort Stun', icon: '💨', desc: 'stun dogs close by and blow shots and bombs back', cd: 450 },
-  { id: 'charge', name: 'Fetch Charge', icon: '💥', desc: 'charge and bowl dogs over. Into a wall, they stay down longer', cd: 600 },
-  { id: 'tunnel', name: 'Wiener Tunnel', icon: '🕳️', desc: 'burrow underground, then press again to pop up under a dog', cd: 780 },
-  { id: 'frenzy', name: 'Howl Frenzy', icon: '🌕', desc: 'run and shoot faster for a few seconds, and heal with every hit', cd: 780 },
-  { id: 'bounce', name: 'Belly Flop', icon: '💢', desc: 'leap where you’re aiming and flatten whoever is there', cd: 540 },
-  { id: 'twirl', name: 'Fancy Twirl', icon: '🎀', desc: 'spin so nothing can hurt you, and bat shots back', cd: 600 },
+  { id: 'slide', name: 'Loaf Slide', icon: '🍞', desc: 'belly-slide under fire and bowl dogs over', cd: 520 },
+  { id: 'blink', name: 'Doge Blink', icon: '✨', desc: 'hop through space and leave a fake dog behind to draw fire. You land loaded and barking fast', cd: 440 },
+  { id: 'snort', name: 'Snort Stun', icon: '💨', desc: 'stun dogs close by and blow shots and bombs back', cd: 340 },
+  { id: 'charge', name: 'Fetch Charge', icon: '💥', desc: 'charge and bowl dogs over. Into a wall, they stay down longer', cd: 440 },
+  { id: 'tunnel', name: 'Wiener Tunnel', icon: '🕳️', desc: 'burrow underground, then press again to pop up under a dog', cd: 960 },
+  { id: 'frenzy', name: 'Howl Frenzy', icon: '🌕', desc: 'run and shoot faster for a few seconds, and heal with every hit', cd: 930 },
+  { id: 'bounce', name: 'Belly Flop', icon: '💢', desc: 'leap where you’re aiming and flatten whoever is there', cd: 500 },
+  { id: 'twirl', name: 'Fancy Twirl', icon: '🎀', desc: 'spin so nothing can hurt you, and bat shots back', cd: 750 },
 ];
 const SPECIAL_CD = 480;
 const MODES = {

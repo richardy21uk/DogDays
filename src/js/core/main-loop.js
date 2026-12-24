@@ -1,5 +1,6 @@
 // 20. MAIN LOOP
 // =====================================================================
+let turnN = 0;
 function update(dt, t) {
   updateEffects(dt);
   updatePodium(dt, t);
@@ -53,7 +54,7 @@ function update(dt, t) {
     if (stateTimer <= 0) { if (roundEnd_matchOver) endMatch(); else startRound(); return; }
   }
   updateZoneVisual(t);
-  if (state !== 'matchEnd') players.forEach(p => updatePlayer(p, dt, pads));
+  if (state !== 'matchEnd') { const n = players.length; turnN = (turnN + 1) % 5040; for (let i = 0; i < n; i++) updatePlayer(players[turnN & 1 ? n - 1 - i : i], dt, pads); }      // take turns going first: the first dog in the list used to win most close calls
   updateBullets(dt);
   updateBombs(dt);
   drawArc(players.filter(p => p.alive && p.charging && localHuman(p)).map(p => ({ p, D: throwDist(p), kind: p.throwType })));

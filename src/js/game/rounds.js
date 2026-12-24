@@ -29,7 +29,9 @@ function chooseTheme() {
 function spawnAll() { players.forEach(p => p.spawn(p.cfg.spawn[0], p.cfg.spawn[1])); }
 function startMatch() {
   ensureAudio(); musicOn = true;
-  WIN_ROUNDS = cfg.rounds; DM_TIME = cfg.minutes * 3600; KOTH_TARGET = 30 + cfg.rounds * 10;
+  WIN_ROUNDS = cfg.rounds; DM_TIME = cfg.minutes * 3600; const pack = players.length;
+  KOTH_TARGET = Math.max(8, Math.round((10 + cfg.rounds * 5) * (pack > 4 ? 0.6 : 1)));      // a hill you can actually hold for long enough: about one match in two ends early
+  if (mode === 'potato' && pack > 4) WIN_ROUNDS = Math.max(1, cfg.rounds - 1);      // eight dogs, one potato: rounds are long, so fewer of them
   players.forEach(p => {
     p.score = 0; p.frags = 0; p.deaths = 0; p.hillT = 0; p.isBot = isBotSlot[p.id] && !p.remotePeer; p.st = newStats();
     if (p.isBot) p.cos = randomCos();

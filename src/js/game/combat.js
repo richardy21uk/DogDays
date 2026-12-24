@@ -64,7 +64,8 @@ function damage(t, amt, attacker, dx, dz, cause) {
     return;
   }
   if (t.shield > 0 && cause !== 'zone') { t.shield--; if (t.shield <= 0) t.pw.shield = 0; shieldFx(t); t.kx += dx / L * 0.1; t.kz += dz / L * 0.1; return; }
-  if (t.pw.big > 0) amt *= 0.6;
+  if (t.pw.big > 0) amt *= 0.8;
+  if (t.chargeT > 0) amt *= 0.4;      // head down: a charging dog shrugs most of it off
   t.hp -= amt; t.flash = 1; t.hurtT = 18; if (attacker && attacker !== t) t.aiGrudge = attacker;
   if (attacker && attacker.st && attacker !== t) { attacker.st.dmg += amt; attacker.st.hits++; }
   const kb = cause === 'bite' ? 0.5 : cause === 'charge' ? 0.9 : Math.min(0.35, amt * 0.014) + ((WEAPONS[cause] && WEAPONS[cause].knock) || 0);

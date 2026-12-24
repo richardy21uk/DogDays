@@ -45,8 +45,9 @@ function caster(lines, speak = true) { if (netRole !== 'client') announce(pick(l
 function weaponPickup(p, type) {
   // called when a dog grabs a weapon pickup
   if (type === p.weapon && type !== 'blaster') {
+    if (p.golden) { const w = WEAPONS[type]; p.mag = Math.round(w.mag * 1.5); p.reserve = w.reserve === Infinity ? Infinity : w.reserve * 2; fx('pickup'); return true; }      // already golden: just fill it up
     p.wStars = (p.wStars || 0) + 1;
-    if (p.wStars >= 2 && !p.golden) {
+    if (p.wStars >= 2) {
       p.golden = true;
       const w = WEAPONS[type]; p.mag = Math.round(w.mag * 1.5); p.reserve = w.reserve === Infinity ? Infinity : w.reserve * 2;
       if (p.st) p.st.golden = (p.st.golden || 0) + 1;

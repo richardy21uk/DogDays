@@ -10,7 +10,7 @@ function updatePlayer(p, dt, pads) {
   p.flash = Math.max(0, p.flash - 0.12 * dt);
   p.recoil = Math.max(0, p.recoil - 0.15 * dt);
   if (p.reloadT > 0) {
-    p.reloadT -= dt;
+    p.reloadT -= dt * (p.pw.zoom > 0 ? 1.4 : 1);      // quick paws too
     if (p.reloadT <= 0) {
       p.reloadT = 0;
       const w = WEAPONS[p.weapon];

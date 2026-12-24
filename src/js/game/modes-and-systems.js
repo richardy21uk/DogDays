@@ -130,7 +130,7 @@ function applyPowerup(p, type) {
   const P = POWERUPS[type];
   if (type === 'shield') { p.shield = 3; p.pw.shield = P.time; }
   else p.pw[type] = P.time;
-  if (type === 'big') p.hp = Math.min(150, p.hp + 50);
+  if (type === 'big') p.hp = Math.min(150, p.hp + 30);
   fx('power');
   sparks(p.x, 1.5, p.z, P.color, 16, 0.2);
 }
@@ -412,7 +412,7 @@ function explodeBomb(b) {
     for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + rand(-0.3, 0.3), mesh = buildProjectile('bomblet'); mesh.position.set(b.x, 0.6, b.z); scene.add(mesh); bombs.push({ id: bulletIdC++, kind: 'bomblet', mesh, owner: b.owner, team: b.team, x: b.x, y: 0.6, z: b.z, vx: Math.cos(a) * rand(0.12, 0.2), vy: rand(0.22, 0.32), vz: Math.sin(a) * rand(0.12, 0.2), fuse: rand(38, 62), spin: rand(-0.4, 0.4) }); }
     return;
   }
-  if (b.kind === 'bomblet') { explosionFx(b.x, b.z, 0.55); blast(b, 3.2, 34, 'cluster'); return; }
+  if (b.kind === 'bomblet') { explosionFx(b.x, b.z, 0.55); blast(b, 3.4, 42, 'cluster'); return; }
   explosionFx(b.x, b.z); blast(b, THROWABLES.bomb.radius, BOMB.dmg, 'bomb');
 }
 // Arc preview: a moving dotted path with a landing marker sized to the blast
@@ -582,7 +582,7 @@ function updateMode(dt) {
     obj.blockT = Math.max(0, obj.blockT - dt); if (obj.blockT <= 0) obj.block = -1;
     if (obj.holder < 0) {
       obj.giveT -= dt;
-      if (obj.giveT <= 0) { const alive = players.filter(p => p.alive); if (alive.length > 1) { givePotato(pick(alive), -1); obj.max = obj.fuse = rand(600, 900); } }
+      if (obj.giveT <= 0) { const alive = players.filter(p => p.alive); if (alive.length > 1) { givePotato(pick(alive), -1); obj.max = obj.fuse = rand(600, 900) * (alive.length > 5 ? 0.5 : alive.length > 3 ? 0.7 : 1); } }      // a bigger crowd gets a shorter fuse
     } else {
       const h = players[obj.holder];
       if (!h || !h.alive) { obj.holder = -1; obj.giveT = 60; }
@@ -603,7 +603,7 @@ function givePotato(p, from) {
 function updateWaves(dt) {
   const w = waveState; if (!w) return;
   if (w.breakT > 0) { w.breakT -= dt; if (w.breakT <= 0) nextWave(); return; }
-  if (w.queue.length) { w.spawnT -= dt; if (w.spawnT <= 0) { w.spawnT = rand(25, 60); spawnCatFromQueue(); } }
+  if (w.queue.length) { w.spawnT -= dt; if (w.spawnT <= 0 && npcs.length < 30) { w.spawnT = rand(25, 60) * clamp(1.1 - w.wave * 0.04, 0.4, 1) * (players.length > 4 ? 4 / players.length : 1); spawnCatFromQueue(); } }
   else if (!npcs.some(n => n.alive && n.type !== 'mailman')) {
     announce(`Wave ${w.wave} cleared!`); w.breakT = 240;
     players.forEach(p => { if (!p.alive) { p.spawn(p.cfg.spawn[0], p.cfg.spawn[1], 120); puff(p.x, p.z, 12); } else p.hp = Math.min(Math.max(p.hp, 100), p.hp + 30); });
@@ -612,9 +612,10 @@ function updateWaves(dt) {
 }
 function nextWave() {
   const w = ++waveState.wave, q = [];
-  for (let i = 0; i < 3 + w * 2; i++) q.push('cat');
-  for (let i = 0; i < Math.max(0, w - 2); i++) q.push('fatcat');
-  if (w % 5 === 0) q.push('boss');
+  const more = players.length > 4 ? players.length / 4 : 1, late = Math.max(0, w - 8);      // more dogs, more cats
+  for (let i = 0; i < Math.round((3 + w * 2 + late) * more); i++) q.push('cat');
+  for (let i = 0; i < Math.round(Math.max(0, w - 2 + late) * more); i++) q.push('fatcat');
+  if (w % 5 === 0) for (let i = 0; i < Math.round(more); i++) q.push('boss');
   waveState.queue = shuffle(q);
   announce(w % 5 === 0 ? `Wave ${w}. BOSS INCOMING!` : `Wave ${w}`);
 }

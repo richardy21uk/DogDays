@@ -4,14 +4,14 @@
 // The host decides what happens; everybody else gets the pictures and sounds through 'sq' events and the flags in s.sv.
 // =====================================================================
 const SPX = {
-  slide: { hurt: 15, stun: 18 },
-  blink: { hop: 7.5, fake: 84 },
-  snort: { wind: 9, hurt: 16, stun: 42, reach: 4.2, blow: 7 },
-  charge: { wind: 9, hurt: 20, stun: 18, slam: 48, slamHurt: 8 },
-  tunnel: { most: 84, least: 20, rumble: 20, hurt: 18, reach: 3.2 },
-  frenzy: { time: 180, heal: 2, most: 10, rate: 0.15 },
-  bounce: { wind: 9, fly: 38, hop: 7.5, hurt: 18, stun: 14, reach: 4.2 },
-  twirl: { time: 54, hurt: 9, reach: 2.8, bat: 3.4 },
+  slide: { hurt: 21, stun: 24 },
+  blink: { hop: 7.5, fake: 100, burst: 72 },
+  snort: { wind: 8, hurt: 22, stun: 45, puff: 24, reach: 4.5, blow: 7 },
+  charge: { wind: 9, hurt: 15, stun: 8, slam: 26, slamHurt: 7 },
+  tunnel: { most: 84, least: 20, rumble: 20, hurt: 13, reach: 3.2 },
+  frenzy: { time: 180, heal: 2, most: 12, rate: 0.3 },
+  bounce: { wind: 9, fly: 38, hop: 7.5, hurt: 14, stun: 14, reach: 4.2 },
+  twirl: { time: 54, hurt: 8, reach: 2.8, bat: 3.4 },
   hitBack: 24,      // every hit you land with a weapon takes this much (in 60ths of a second) off the wait
 };
 Object.assign(VERBS, { slide: 'bowled over', snort: 'snorted at', charge: 'bowled over', bounce: 'belly-flopped', twirl: 'twirled past', tunnel: 'ambushed' });
@@ -30,12 +30,13 @@ function spGo(p, id) {
   const S = SPX[id];
   if (id === 'slide') { const [dx, dz] = moveDir(p); p.dashX = dx; p.dashZ = dz; p.dashT = 30; p.lowT = 34; p.slideT = 30; p.slideHit = new Set(); fx('whoosh'); puff(p.x, p.z, 10); }
   else if (id === 'blink') {
+    if (p.weapon === 'blaster') { p.reloadT = 0; p.mag = WEAPONS.blaster.mag; } p.pw.double = Math.max(p.pw.double, S.burst);      // lands loaded and barking fast
     const [dx, dz] = moveDir(p), w = spWall(p); let d = S.hop; while (d > 1 && isBlocked(p.x + dx * d, p.z + dz * d, p.r)) d -= 0.5; if (d <= 1) d = 0;
     const o = { x: p.x, z: p.z, vx: 0, vz: 0, r: p.r, hp: 100, t: S.fake, by: p }; decoys.push(o); spShow('fake', p, p.x, p.z); specialFx(0, p.x, p.z);
     for (const q of players) if (q.isBot && q.alive && q.aiTarget === p && dice() < 0.75) q.aiFool = o;
     p.x = clamp(p.x + dx * d, -w, w); p.z = clamp(p.z + dz * d, -w, w); p.invuln = Math.max(p.invuln, 12); specialFx(0, p.x, p.z);
   } else if (id === 'snort') {
-    specialFx(1, p.x, p.z); spNear(p, S.reach, (t, dx, dz, d) => { spHurt(t, S.hurt, p, dx, dz, 'snort'); t.stunT = Math.max(t.stunT, S.stun); t.kx += dx / d * 0.4; t.kz += dz / d * 0.4; }); spCats(p, S.reach, 16, 80);
+    p.invuln = Math.max(p.invuln, S.puff); specialFx(1, p.x, p.z); spNear(p, S.reach, (t, dx, dz, d) => { spHurt(t, S.hurt, p, dx, dz, 'snort'); t.stunT = Math.max(t.stunT, S.stun); t.kx += dx / d * 0.4; t.kz += dz / d * 0.4; }); spCats(p, S.reach, 16, 80);
     batBack(p, S.blow); for (const b of bombs) { const dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz) || 1; if (d < S.blow) { b.vx = dx / d * 0.34; b.vz = dz / d * 0.34; b.vy = Math.max(b.vy, 0.2); if (b.owner !== p && canHurt(b.owner, p)) { b.owner = p; b.team = p.team; } } }
   } else if (id === 'charge') { p.chargeT = 24; p.chargeHit = new Set(); specialFx(2, p.x, p.z); sfx.bark(p.id, 'kibble'); }
   else if (id === 'tunnel') { p.tunnelT = S.most; p.tunnelAt = 0; p.rumbled = false; p.charging = false; p.bombCharge = 0; puff(p.x, p.z, 14); fx('whoosh'); }
@@ -106,10 +107,10 @@ const decoys = [];
 /** Would this bot use its special right now? d: distance to its target, off: how far it is from facing it */
 function botWants(p, d, clear, off, danger, goal) {
   switch (spOf(p)) {
-    case 'slide': return danger;
-    case 'blink': return (p.hp < 35 && d < 10) || (d > 14 && clear && !goal) || (danger && dice() < 0.02);
+    case 'slide': return danger || (d < 6.5 && d > 2 && clear && off < 0.4 && p.reloadT > 0);
+    case 'blink': return (p.hp < 35 && d < 10) || (d < 15 && clear && !goal && off < 0.4 && p.mag <= 3) || (danger && dice() < 0.02);
     case 'snort': return d < 3.8 || (danger && d < 9 && dice() < 0.04);
-    case 'charge': return d < 9 && clear && off < 0.3;
+    case 'charge': return d < 9 && clear && off < 0.3 && (p.hp > 45 || p.aiTarget && p.aiTarget.hp < 30) && enemiesOf(p).filter(e => Math.hypot(e.x - p.x, e.z - p.z) < 14 && hasLOS(p.x, p.z, e.x, e.z)).length < 3;      /* not into the middle of a crowd */
     case 'tunnel': return !p.carrying && ((d > 3 && d < 11) || (danger && p.hp < 55));
     case 'frenzy': return clear && d < 17 && p.reloadT <= 0 && p.mag > 2;
     case 'bounce': return d > 2.5 && d < 8.5 && off < 0.35;
@@ -119,6 +120,7 @@ function botWants(p, d, clear, off, danger, goal) {
 { const b = botInput; botInput = function (p, dt) {
   const out = b(p, dt); if (p.aiFool && !(p.aiFool.t > 0)) p.aiFool = null;
   if (p.tunnelT > 0) { let t = null, bd = 1e9; for (const e of [...enemiesOf(p), ...npcEnemies(p)]) { const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < bd) { bd = d; t = e; } } if (t) { const st = steer(p.x, p.z, Math.atan2(t.x + (t.vx || 0) * 14 - p.x, t.z + (t.vz || 0) * 14 - p.z), p.aiStrafe); out.mx = st.mx; out.mz = st.mz; out.special = bd < 2.5; } }
+  if (out.special && spOf(p) === 'slide' && p.aiTarget && p.aiState !== 'COVER' && p.aiState !== 'ZONE') { const dx = p.aiTarget.x - p.x, dz = p.aiTarget.z - p.z, d = Math.hypot(dx, dz) || 1; if (d < 6.5) { out.mx = dx / d; out.mz = dz / d; } }      // slide into them, not past them
   return out; }; }
 
 // ---------- what everybody sees and hears ----------

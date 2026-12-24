@@ -134,15 +134,13 @@ const PERSONA_KEYS = Object.keys(PERSONAS);
       if (dice() < 0.45) out.shoot = false;                                                   // trigger-shy
       return out;
     }
-    if (ps === 'balanced') return out;
-    let tgt = null, bd = Infinity;
-    for (const e of enemiesOf(p)) { const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < bd) { bd = d; tgt = e; } }
-    if (!tgt) return out;
-    const dx = tgt.x - p.x, dz = tgt.z - p.z, d = bd || 1;
-    if (ps === 'rusher') { if (d > 3) { out.mx = out.mx * 0.4 + dx / d * 0.8; out.mz = out.mz * 0.4 + dz / d * 0.8; } if (d < 2.6) out.bite = true; if (d > 8 && dice() < 0.01 * dt) out.dash = true; }
-    else if (ps === 'camper' && p.hp > 40 && d > 6) { out.mx *= 0.3; out.mz *= 0.3; }
-    else if (ps === 'bomber') { p.aiBombCd -= dt * 1.4; if (d < 5) { out.mx -= dx / d * 0.5; out.mz -= dz / d * 0.5; } }
-    else if (ps === 'sniper' && d < 10) { out.mx = out.mx * 0.5 - dx / d * 0.7; out.mz = out.mz * 0.5 - dz / d * 0.7; }
+    // a personality only shows in a fight: running for the circle, a treat, cover or a pickup is the same for everyone
+    if (ps === 'balanced' || p.aiState !== 'ENGAGE' || !p.aiTarget) return out;
+    const dx = p.aiTarget.x - p.x, dz = p.aiTarget.z - p.z, d = Math.hypot(dx, dz) || 1, go = k => { out.mx += dx / d * k; out.mz += dz / d * k; };
+    if (ps === 'rusher') { if (d > 4) go(p.hp > 40 ? 0.35 : 0); if (d > 8 && dice() < 0.01 * dt) out.dash = true; }
+    else if (ps === 'camper') { if (d > 8 && p.hp > 50) { out.mx *= 0.7; out.mz *= 0.7; } }
+    else if (ps === 'bomber') { p.aiBombCd -= dt * 1.4; if (d < 5) go(-0.5); }
+    else if (ps === 'sniper' && d < 13) go(-0.35);
     const l = Math.hypot(out.mx, out.mz); if (l > 1) { out.mx /= l; out.mz /= l; }
     return out;
   };

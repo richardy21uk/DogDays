@@ -672,8 +672,8 @@ const TEAM_COLORS = [0x3498db, 0xe74c3c], TEAM_NAMES = ['Blue', 'Red'];
 
 const WEAPONS = {
   blaster: { name: 'Bark Blaster', icon: '📢', rate: 24, reload: 62, mag: 8, reserve: Infinity, speed: 0.64, dmg: 15, spread: 0.03, count: 1, life: 70, color: 0x4cc3ff },
-  kibble: { name: 'Kibble Cannon', icon: '🥣', rate: 56, reload: 84, mag: 4, reserve: 12, speed: 0.58, dmg: 8.5, spread: 0.32, count: 7, life: 36, color: 0x8d5524 },
-  tennis: { name: 'Tennis Launcher', icon: '🎾', rate: 22, reload: 70, mag: 6, reserve: 18, speed: 0.7, dmg: 23, spread: 0.05, count: 1, life: 115, bounces: 3, color: 0xd4ff3a },
+  kibble: { name: 'Kibble Cannon', icon: '🥣', rate: 56, reload: 84, mag: 4, reserve: 12, speed: 0.58, dmg: 7.8, spread: 0.32, count: 7, life: 36, color: 0x8d5524 },
+  tennis: { name: 'Tennis Launcher', icon: '🎾', rate: 22, reload: 70, mag: 6, reserve: 18, speed: 0.7, dmg: 21, spread: 0.05, count: 1, life: 115, bounces: 3, color: 0xd4ff3a },
   squeaky: { name: 'Squeaky Seeker', icon: '🦆', rate: 48, reload: 80, mag: 3, reserve: 9, speed: 0.42, dmg: 38, spread: 0, count: 1, life: 190, homing: 0.045, color: 0xffd23f },
   bone: { name: 'Bone-merang', icon: '🦴', rate: 38, reload: 56, mag: 2, reserve: 10, speed: 0.66, dmg: 36, spread: 0, count: 1, life: 130, color: 0xf5f0e1 },
 };
@@ -690,7 +690,7 @@ const VERBS = { blaster: 'barked down', kibble: 'kibbled', tennis: 'fetched', sq
 
 const DIFF = {
   sleepy: { turn: 0.028, jitter: 0.6, lead: 0, react: 55, cone: 0.42, dodge: 0.04, slow: 0.65, dumb: true },
-  easy: { turn: 0.045, jitter: 0.35, lead: 0.3, react: 30, cone: 0.3, dodge: 0.25 },
+  easy: { turn: 0.052, jitter: 0.28, lead: 0.4, react: 25, cone: 0.28, dodge: 0.35 },
   normal: { turn: 0.075, jitter: 0.14, lead: 0.7, react: 14, cone: 0.22, dodge: 0.65 },
   hard: { turn: 0.13, jitter: 0.05, lead: 1.0, react: 5, cone: 0.16, dodge: 1.0 },
 };
@@ -714,9 +714,9 @@ const THEME_KEYS = Object.keys(THEMES);
 //     cosmetics, match settings and local settings
 // ---------------------------------------------------------------------
 Object.assign(WEAPONS, {
-  frisbee: { name: 'Frisbee Disc', icon: '🥏', rate: 36, reload: 70, mag: 3, reserve: 9, speed: 0.55, dmg: 32, spread: 0, count: 1, life: 120, bounces: 2, curve: 0.014, pierce: true, color: 0xff5252 },
-  flea: { name: 'Flea Flicker', icon: '🪲', rate: 6, reload: 80, mag: 36, reserve: 72, speed: 0.95, dmg: 5.6, spread: 0.16, count: 1, life: 40, color: 0x8d6e63 },
-  hose: { name: 'Hydrant Hose', icon: '💦', rate: 3, reload: 80, mag: 80, reserve: 160, speed: 0.6, dmg: 2.9, spread: 0.18, count: 1, life: 20, knock: 0.15, slow: true, color: 0x4fc3f7 },
+  frisbee: { name: 'Frisbee Disc', icon: '🥏', rate: 36, reload: 70, mag: 3, reserve: 9, speed: 0.55, dmg: 36, spread: 0, count: 1, life: 120, bounces: 2, curve: 0.014, pierce: true, color: 0xff5252 },
+  flea: { name: 'Flea Flicker', icon: '🪲', rate: 6, reload: 80, mag: 36, reserve: 72, speed: 0.95, dmg: 6.4, spread: 0.16, count: 1, life: 40, color: 0x8d6e63 },
+  hose: { name: 'Hydrant Hose', icon: '💦', rate: 3, reload: 80, mag: 80, reserve: 160, speed: 0.6, dmg: 4.2, spread: 0.13, count: 1, life: 24, knock: 0.15, slow: true, color: 0x4fc3f7 },
   sniper: { name: 'Acorn Sniper', icon: '🌰', rate: 90, reload: 120, mag: 3, reserve: 6, speed: 1.6, dmg: 55, spread: 0, count: 1, life: 40, laser: true, color: 0xff7043 },
 });
 const THROWABLES = {
@@ -725,7 +725,7 @@ const THROWABLES = {
   cluster: { name: 'Ball Cluster', icon: '🎾', radius: 3.2 },
 };
 const POWERUPS = {
-  zoom: { name: 'Zoomies', icon: '⚡', color: 0xffeb3b, time: 480 },
+  zoom: { name: 'Zoomies', icon: '⚡', color: 0xffeb3b, time: 600 },
   shield: { name: 'Squeaky Shield', icon: '🛡️', color: 0x40c4ff, time: 900 },
   double: { name: 'Double Bark', icon: '✌️', color: 0xff6ec7, time: 480 },
   big: { name: 'Big Dog', icon: '🐘', color: 0x7cffb2, time: 450 },
@@ -747,14 +747,14 @@ Object.assign(VERBS, { frisbee: 'sliced', flea: 'infested', hose: 'hosed down', 
 PROJ.length = 0;
 PROJ.push(...Object.keys(WEAPONS), 'bomb', 'stink', 'cluster', 'bomblet', 'hairball');
 const SPECIALS = [
-  { id: 'slide', name: 'Loaf Slide', icon: '🍞', desc: 'belly-slide under fire and bowl dogs over', cd: 600 },
-  { id: 'blink', name: 'Doge Blink', icon: '✨', desc: 'hop through space and leave a fake dog behind to draw fire', cd: 420 },
-  { id: 'snort', name: 'Snort Stun', icon: '💨', desc: 'stun dogs close by and blow shots and bombs back', cd: 450 },
-  { id: 'charge', name: 'Fetch Charge', icon: '💥', desc: 'charge and bowl dogs over. Into a wall, they stay down longer', cd: 600 },
-  { id: 'tunnel', name: 'Wiener Tunnel', icon: '🕳️', desc: 'burrow underground, then press again to pop up under a dog', cd: 780 },
-  { id: 'frenzy', name: 'Howl Frenzy', icon: '🌕', desc: 'run and shoot faster for a few seconds, and heal with every hit', cd: 780 },
-  { id: 'bounce', name: 'Belly Flop', icon: '💢', desc: 'leap where you’re aiming and flatten whoever is there', cd: 540 },
-  { id: 'twirl', name: 'Fancy Twirl', icon: '🎀', desc: 'spin so nothing can hurt you, and bat shots back', cd: 600 },
+  { id: 'slide', name: 'Loaf Slide', icon: '🍞', desc: 'belly-slide under fire and bowl dogs over', cd: 520 },
+  { id: 'blink', name: 'Doge Blink', icon: '✨', desc: 'hop through space and leave a fake dog behind to draw fire. You land loaded and barking fast', cd: 440 },
+  { id: 'snort', name: 'Snort Stun', icon: '💨', desc: 'stun dogs close by and blow shots and bombs back', cd: 340 },
+  { id: 'charge', name: 'Fetch Charge', icon: '💥', desc: 'charge and bowl dogs over. Into a wall, they stay down longer', cd: 440 },
+  { id: 'tunnel', name: 'Wiener Tunnel', icon: '🕳️', desc: 'burrow underground, then press again to pop up under a dog', cd: 960 },
+  { id: 'frenzy', name: 'Howl Frenzy', icon: '🌕', desc: 'run and shoot faster for a few seconds, and heal with every hit', cd: 930 },
+  { id: 'bounce', name: 'Belly Flop', icon: '💢', desc: 'leap where you’re aiming and flatten whoever is there', cd: 500 },
+  { id: 'twirl', name: 'Fancy Twirl', icon: '🎀', desc: 'spin so nothing can hurt you, and bat shots back', cd: 750 },
 ];
 const SPECIAL_CD = 480;
 const MODES = {
@@ -1951,7 +1951,8 @@ function damage(t, amt, attacker, dx, dz, cause) {
     return;
   }
   if (t.shield > 0 && cause !== 'zone') { t.shield--; if (t.shield <= 0) t.pw.shield = 0; shieldFx(t); t.kx += dx / L * 0.1; t.kz += dz / L * 0.1; return; }
-  if (t.pw.big > 0) amt *= 0.6;
+  if (t.pw.big > 0) amt *= 0.8;
+  if (t.chargeT > 0) amt *= 0.4;      // head down: a charging dog shrugs most of it off
   t.hp -= amt; t.flash = 1; t.hurtT = 18; if (attacker && attacker !== t) t.aiGrudge = attacker;
   if (attacker && attacker.st && attacker !== t) { attacker.st.dmg += amt; attacker.st.hits++; }
   const kb = cause === 'bite' ? 0.5 : cause === 'charge' ? 0.9 : Math.min(0.35, amt * 0.014) + ((WEAPONS[cause] && WEAPONS[cause].knock) || 0);
@@ -2075,7 +2076,7 @@ function botInput(p, dt) {
   else if (!clear) { p.aiState = 'FLANK'; ang = toE + 0.65 * p.aiStrafe; }
   else {
     p.aiState = 'ENGAGE';
-    const range = rule === 'bites' ? 1.2 : { kibble: 6, bone: 10, squeaky: 14, hose: 5, flea: 10, sniper: 20, frisbee: 12 }[p.weapon] || 12;
+    const range = rule === 'bites' ? 1.2 : { kibble: 6, bone: 10, squeaky: 14, hose: 7, flea: 10, sniper: 20, frisbee: 12 }[p.weapon] || 12;
     const r2 = range * (1.15 - p.aiBrave * 0.45), fwd = dist > r2 + 2 ? 0.9 : dist < r2 - 2 ? -0.6 : 0.25 * p.aiBrave;
     const sa = toE + Math.PI / 2 * p.aiStrafe, side = (p.aiPause > 0 ? 0.15 : 0.85);
     ang = Math.atan2(Math.sin(toE) * fwd + Math.sin(sa) * side, Math.cos(toE) * fwd + Math.cos(sa) * side);
@@ -2113,7 +2114,7 @@ function botInput(p, dt) {
   const want = Math.atan2((useLead ? lx : ex) - p.x, (useLead ? lz : ez) - p.z) + p.aiJitter * (dist > 6 ? 1 : 0.3);
   const diff = wrapAngle(want - p.angle);
   p.angle += clamp(diff, -D.turn * dt, D.turn * dt);
-  out.shoot = !reloading && !p.carrying && clear && Math.abs(diff) < D.cone && dist < 26 && p.aiSee > D.react && !(p.weapon === 'kibble' && dist > 11) && !(p.weapon === 'hose' && dist > 7) && !(p.weapon === 'flea' && dist > 16);
+  out.shoot = !reloading && !p.carrying && clear && Math.abs(diff) < D.cone && dist < 26 && p.aiSee > D.react && !(p.weapon === 'kibble' && dist > 11) && !(p.weapon === 'hose' && dist > 11) && !(p.weapon === 'flea' && dist > 16);
   out.reload = !reloading && !clear && p.mag < w.mag && p.mag <= Math.ceil(w.mag / 3) && (p.reserve === Infinity || p.reserve > 0);
   return out;
 }
@@ -2177,7 +2178,7 @@ function updatePlayer(p, dt, pads) {
   p.flash = Math.max(0, p.flash - 0.12 * dt);
   p.recoil = Math.max(0, p.recoil - 0.15 * dt);
   if (p.reloadT > 0) {
-    p.reloadT -= dt;
+    p.reloadT -= dt * (p.pw.zoom > 0 ? 1.4 : 1);      // quick paws too
     if (p.reloadT <= 0) {
       p.reloadT = 0;
       const w = WEAPONS[p.weapon];
@@ -2462,7 +2463,9 @@ function chooseTheme() {
 function spawnAll() { players.forEach(p => p.spawn(p.cfg.spawn[0], p.cfg.spawn[1])); }
 function startMatch() {
   ensureAudio(); musicOn = true;
-  WIN_ROUNDS = cfg.rounds; DM_TIME = cfg.minutes * 3600; KOTH_TARGET = 30 + cfg.rounds * 10;
+  WIN_ROUNDS = cfg.rounds; DM_TIME = cfg.minutes * 3600; const pack = players.length;
+  KOTH_TARGET = Math.max(8, Math.round((10 + cfg.rounds * 5) * (pack > 4 ? 0.6 : 1)));      // a hill you can actually hold for long enough: about one match in two ends early
+  if (mode === 'potato' && pack > 4) WIN_ROUNDS = Math.max(1, cfg.rounds - 1);      // eight dogs, one potato: rounds are long, so fewer of them
   players.forEach(p => {
     p.score = 0; p.frags = 0; p.deaths = 0; p.hillT = 0; p.isBot = isBotSlot[p.id] && !p.remotePeer; p.st = newStats();
     if (p.isBot) p.cos = randomCos();
@@ -2751,6 +2754,7 @@ function togglePause() {
 // =====================================================================
 // 20. MAIN LOOP
 // =====================================================================
+let turnN = 0;
 function update(dt, t) {
   updateEffects(dt);
   updatePodium(dt, t);
@@ -2804,7 +2808,7 @@ function update(dt, t) {
     if (stateTimer <= 0) { if (roundEnd_matchOver) endMatch(); else startRound(); return; }
   }
   updateZoneVisual(t);
-  if (state !== 'matchEnd') players.forEach(p => updatePlayer(p, dt, pads));
+  if (state !== 'matchEnd') { const n = players.length; turnN = (turnN + 1) % 5040; for (let i = 0; i < n; i++) updatePlayer(players[turnN & 1 ? n - 1 - i : i], dt, pads); }      // take turns going first: the first dog in the list used to win most close calls
   updateBullets(dt);
   updateBombs(dt);
   drawArc(players.filter(p => p.alive && p.charging && localHuman(p)).map(p => ({ p, D: throwDist(p), kind: p.throwType })));
@@ -2957,7 +2961,7 @@ function applyPowerup(p, type) {
   const P = POWERUPS[type];
   if (type === 'shield') { p.shield = 3; p.pw.shield = P.time; }
   else p.pw[type] = P.time;
-  if (type === 'big') p.hp = Math.min(150, p.hp + 50);
+  if (type === 'big') p.hp = Math.min(150, p.hp + 30);
   fx('power');
   sparks(p.x, 1.5, p.z, P.color, 16, 0.2);
 }
@@ -3239,7 +3243,7 @@ function explodeBomb(b) {
     for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + rand(-0.3, 0.3), mesh = buildProjectile('bomblet'); mesh.position.set(b.x, 0.6, b.z); scene.add(mesh); bombs.push({ id: bulletIdC++, kind: 'bomblet', mesh, owner: b.owner, team: b.team, x: b.x, y: 0.6, z: b.z, vx: Math.cos(a) * rand(0.12, 0.2), vy: rand(0.22, 0.32), vz: Math.sin(a) * rand(0.12, 0.2), fuse: rand(38, 62), spin: rand(-0.4, 0.4) }); }
     return;
   }
-  if (b.kind === 'bomblet') { explosionFx(b.x, b.z, 0.55); blast(b, 3.2, 34, 'cluster'); return; }
+  if (b.kind === 'bomblet') { explosionFx(b.x, b.z, 0.55); blast(b, 3.4, 42, 'cluster'); return; }
   explosionFx(b.x, b.z); blast(b, THROWABLES.bomb.radius, BOMB.dmg, 'bomb');
 }
 // Arc preview: a moving dotted path with a landing marker sized to the blast
@@ -3409,7 +3413,7 @@ function updateMode(dt) {
     obj.blockT = Math.max(0, obj.blockT - dt); if (obj.blockT <= 0) obj.block = -1;
     if (obj.holder < 0) {
       obj.giveT -= dt;
-      if (obj.giveT <= 0) { const alive = players.filter(p => p.alive); if (alive.length > 1) { givePotato(pick(alive), -1); obj.max = obj.fuse = rand(600, 900); } }
+      if (obj.giveT <= 0) { const alive = players.filter(p => p.alive); if (alive.length > 1) { givePotato(pick(alive), -1); obj.max = obj.fuse = rand(600, 900) * (alive.length > 5 ? 0.5 : alive.length > 3 ? 0.7 : 1); } }      // a bigger crowd gets a shorter fuse
     } else {
       const h = players[obj.holder];
       if (!h || !h.alive) { obj.holder = -1; obj.giveT = 60; }
@@ -3430,7 +3434,7 @@ function givePotato(p, from) {
 function updateWaves(dt) {
   const w = waveState; if (!w) return;
   if (w.breakT > 0) { w.breakT -= dt; if (w.breakT <= 0) nextWave(); return; }
-  if (w.queue.length) { w.spawnT -= dt; if (w.spawnT <= 0) { w.spawnT = rand(25, 60); spawnCatFromQueue(); } }
+  if (w.queue.length) { w.spawnT -= dt; if (w.spawnT <= 0 && npcs.length < 30) { w.spawnT = rand(25, 60) * clamp(1.1 - w.wave * 0.04, 0.4, 1) * (players.length > 4 ? 4 / players.length : 1); spawnCatFromQueue(); } }
   else if (!npcs.some(n => n.alive && n.type !== 'mailman')) {
     announce(`Wave ${w.wave} cleared!`); w.breakT = 240;
     players.forEach(p => { if (!p.alive) { p.spawn(p.cfg.spawn[0], p.cfg.spawn[1], 120); puff(p.x, p.z, 12); } else p.hp = Math.min(Math.max(p.hp, 100), p.hp + 30); });
@@ -3439,9 +3443,10 @@ function updateWaves(dt) {
 }
 function nextWave() {
   const w = ++waveState.wave, q = [];
-  for (let i = 0; i < 3 + w * 2; i++) q.push('cat');
-  for (let i = 0; i < Math.max(0, w - 2); i++) q.push('fatcat');
-  if (w % 5 === 0) q.push('boss');
+  const more = players.length > 4 ? players.length / 4 : 1, late = Math.max(0, w - 8);      // more dogs, more cats
+  for (let i = 0; i < Math.round((3 + w * 2 + late) * more); i++) q.push('cat');
+  for (let i = 0; i < Math.round(Math.max(0, w - 2 + late) * more); i++) q.push('fatcat');
+  if (w % 5 === 0) for (let i = 0; i < Math.round(more); i++) q.push('boss');
   waveState.queue = shuffle(q);
   announce(w % 5 === 0 ? `Wave ${w}. BOSS INCOMING!` : `Wave ${w}`);
 }
@@ -3634,7 +3639,7 @@ const PEER_PREFIX = 'barkarena3d-';
 // With these empty the game still works, it just can't relay for those blocked networks.
 const TURN_RELAY = { meteredApp: 'dogdays', apiKey: '8947567bcbadaa29a94166e6d4d319d89763' };
 // ---------- timings, in milliseconds ----------
-const NET = { ver: 15, beat: 1500, lost: 15000, silent: 9000, dial: 9000, hello: 4000, grace: 9000, giveUp: 300000, held: 120000, maxMsg: 15500, backlog: 48000 };
+const NET = { ver: 16, beat: 1500, lost: 15000, silent: 9000, dial: 9000, hello: 4000, grace: 9000, giveUp: 300000, held: 120000, maxMsg: 15500, backlog: 48000 };
 let iceCache = null;
 // Relay details are fetched once and reused for an hour. A failed fetch is never remembered, and the list is kept short: browsers get slow to connect with five or more.
 function getIceServers() {
@@ -4309,15 +4314,13 @@ const PERSONA_KEYS = Object.keys(PERSONAS);
       if (dice() < 0.45) out.shoot = false;                                                   // trigger-shy
       return out;
     }
-    if (ps === 'balanced') return out;
-    let tgt = null, bd = Infinity;
-    for (const e of enemiesOf(p)) { const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < bd) { bd = d; tgt = e; } }
-    if (!tgt) return out;
-    const dx = tgt.x - p.x, dz = tgt.z - p.z, d = bd || 1;
-    if (ps === 'rusher') { if (d > 3) { out.mx = out.mx * 0.4 + dx / d * 0.8; out.mz = out.mz * 0.4 + dz / d * 0.8; } if (d < 2.6) out.bite = true; if (d > 8 && dice() < 0.01 * dt) out.dash = true; }
-    else if (ps === 'camper' && p.hp > 40 && d > 6) { out.mx *= 0.3; out.mz *= 0.3; }
-    else if (ps === 'bomber') { p.aiBombCd -= dt * 1.4; if (d < 5) { out.mx -= dx / d * 0.5; out.mz -= dz / d * 0.5; } }
-    else if (ps === 'sniper' && d < 10) { out.mx = out.mx * 0.5 - dx / d * 0.7; out.mz = out.mz * 0.5 - dz / d * 0.7; }
+    // a personality only shows in a fight: running for the circle, a treat, cover or a pickup is the same for everyone
+    if (ps === 'balanced' || p.aiState !== 'ENGAGE' || !p.aiTarget) return out;
+    const dx = p.aiTarget.x - p.x, dz = p.aiTarget.z - p.z, d = Math.hypot(dx, dz) || 1, go = k => { out.mx += dx / d * k; out.mz += dz / d * k; };
+    if (ps === 'rusher') { if (d > 4) go(p.hp > 40 ? 0.35 : 0); if (d > 8 && dice() < 0.01 * dt) out.dash = true; }
+    else if (ps === 'camper') { if (d > 8 && p.hp > 50) { out.mx *= 0.7; out.mz *= 0.7; } }
+    else if (ps === 'bomber') { p.aiBombCd -= dt * 1.4; if (d < 5) go(-0.5); }
+    else if (ps === 'sniper' && d < 13) go(-0.35);
     const l = Math.hypot(out.mx, out.mz); if (l > 1) { out.mx /= l; out.mz /= l; }
     return out;
   };
@@ -5566,8 +5569,9 @@ function caster(lines, speak = true) { if (netRole !== 'client') announce(pick(l
 function weaponPickup(p, type) {
   // called when a dog grabs a weapon pickup
   if (type === p.weapon && type !== 'blaster') {
+    if (p.golden) { const w = WEAPONS[type]; p.mag = Math.round(w.mag * 1.5); p.reserve = w.reserve === Infinity ? Infinity : w.reserve * 2; fx('pickup'); return true; }      // already golden: just fill it up
     p.wStars = (p.wStars || 0) + 1;
-    if (p.wStars >= 2 && !p.golden) {
+    if (p.wStars >= 2) {
       p.golden = true;
       const w = WEAPONS[type]; p.mag = Math.round(w.mag * 1.5); p.reserve = w.reserve === Infinity ? Infinity : w.reserve * 2;
       if (p.st) p.st.golden = (p.st.golden || 0) + 1;
@@ -10875,7 +10879,7 @@ onFrame(function (dt, t) {
 (function storePanels() {
   const panel = (id, title, body) => { const o = document.createElement('div'); o.id = id; o.className = 'overlay hidden'; o.style.zIndex = 41; o.innerHTML = `<div class="panel sp"><h2>${title}</h2><div class="spBody">${body}</div><div class="row" style="margin-top:12px"><button class="big spClose" style="margin-top:0">Done</button></div></div>`; document.body.appendChild(o); o.querySelector('.spClose').addEventListener('click', () => hide(id)); o.addEventListener('click', e => { if (e.target === o) hide(id); }); return o; };
   const T = panel('trophies', '🏆 Trophies', ''); panel('credits', '🎬 Credits', `
-    <h3>DogDays</h3><p>Version 0.79, online version ${NET.ver}. Created and directed by <b>richardy21uk</b>.</p><p>Code, 3D scenery, weapons, textures, music and sound effects made with <b>Claude</b>, Anthropic's AI model, under their direction.</p>
+    <h3>DogDays</h3><p>Version 0.80, online version ${NET.ver}. Created and directed by <b>richardy21uk</b>.</p><p>Code, 3D scenery, weapons, textures, music and sound effects made with <b>Claude</b>, Anthropic's AI model, under their direction.</p>
     <h3>Built with</h3><p><b>three.js</b> r160 · MIT licence · © 2010–2023 three.js authors<br><b>PeerJS</b> 1.5.4 · MIT licence · © 2015 Michelle Bu and Eric Zhang</p><p>Announcer voice made by <b>richardy21uk</b> with <b>Chatterbox</b> by Resemble AI.</p>
     <h3>Good to know</h3><p>Contains cartoon violence, with optional blood you can swap for fluff in Settings. Flashing effects can be reduced in Settings. Your progress is saved in this browser only, and the game keeps no personal data about you. Online matches connect browsers directly where they can, and through a relay service where they can't, so people you play with may be able to see your internet address.</p><p class="fine">No real dogs were barked at in the making of this game.</p>`);
   const draw = () => { const n = Object.keys(troph.got).length; T.querySelector('h2').textContent = `Trophies: ${n} of ${TROPHY.length}`; T.querySelector('.spBody').innerHTML = '<div class="tGrid">' + TROPHY.map(([id, ic, nm, d, goal]) => { const g = troph.got[id], p = goal ? Math.min(goal, tProg(id)) : 0; return `<div class="tr ${g ? 'got' : ''}"><span>${ic}</span><div><b>${nm}</b><i>${d}</i>${goal && !g ? `<div class="tb"><u style="width:${p / goal * 100}%"></u></div><small>${p}/${goal}</small>` : ''}</div></div>`; }).join('') + '</div>'; };
@@ -14221,14 +14225,14 @@ Object.assign(window.__dbgX = window.__dbgX || {}, { vox, voxFind, voxWarm, cast
 // The host decides what happens; everybody else gets the pictures and sounds through 'sq' events and the flags in s.sv.
 // =====================================================================
 const SPX = {
-  slide: { hurt: 15, stun: 18 },
-  blink: { hop: 7.5, fake: 84 },
-  snort: { wind: 9, hurt: 16, stun: 42, reach: 4.2, blow: 7 },
-  charge: { wind: 9, hurt: 20, stun: 18, slam: 48, slamHurt: 8 },
-  tunnel: { most: 84, least: 20, rumble: 20, hurt: 18, reach: 3.2 },
-  frenzy: { time: 180, heal: 2, most: 10, rate: 0.15 },
-  bounce: { wind: 9, fly: 38, hop: 7.5, hurt: 18, stun: 14, reach: 4.2 },
-  twirl: { time: 54, hurt: 9, reach: 2.8, bat: 3.4 },
+  slide: { hurt: 21, stun: 24 },
+  blink: { hop: 7.5, fake: 100, burst: 72 },
+  snort: { wind: 8, hurt: 22, stun: 45, puff: 24, reach: 4.5, blow: 7 },
+  charge: { wind: 9, hurt: 15, stun: 8, slam: 26, slamHurt: 7 },
+  tunnel: { most: 84, least: 20, rumble: 20, hurt: 13, reach: 3.2 },
+  frenzy: { time: 180, heal: 2, most: 12, rate: 0.3 },
+  bounce: { wind: 9, fly: 38, hop: 7.5, hurt: 14, stun: 14, reach: 4.2 },
+  twirl: { time: 54, hurt: 8, reach: 2.8, bat: 3.4 },
   hitBack: 24,      // every hit you land with a weapon takes this much (in 60ths of a second) off the wait
 };
 Object.assign(VERBS, { slide: 'bowled over', snort: 'snorted at', charge: 'bowled over', bounce: 'belly-flopped', twirl: 'twirled past', tunnel: 'ambushed' });
@@ -14247,12 +14251,13 @@ function spGo(p, id) {
   const S = SPX[id];
   if (id === 'slide') { const [dx, dz] = moveDir(p); p.dashX = dx; p.dashZ = dz; p.dashT = 30; p.lowT = 34; p.slideT = 30; p.slideHit = new Set(); fx('whoosh'); puff(p.x, p.z, 10); }
   else if (id === 'blink') {
+    if (p.weapon === 'blaster') { p.reloadT = 0; p.mag = WEAPONS.blaster.mag; } p.pw.double = Math.max(p.pw.double, S.burst);      // lands loaded and barking fast
     const [dx, dz] = moveDir(p), w = spWall(p); let d = S.hop; while (d > 1 && isBlocked(p.x + dx * d, p.z + dz * d, p.r)) d -= 0.5; if (d <= 1) d = 0;
     const o = { x: p.x, z: p.z, vx: 0, vz: 0, r: p.r, hp: 100, t: S.fake, by: p }; decoys.push(o); spShow('fake', p, p.x, p.z); specialFx(0, p.x, p.z);
     for (const q of players) if (q.isBot && q.alive && q.aiTarget === p && dice() < 0.75) q.aiFool = o;
     p.x = clamp(p.x + dx * d, -w, w); p.z = clamp(p.z + dz * d, -w, w); p.invuln = Math.max(p.invuln, 12); specialFx(0, p.x, p.z);
   } else if (id === 'snort') {
-    specialFx(1, p.x, p.z); spNear(p, S.reach, (t, dx, dz, d) => { spHurt(t, S.hurt, p, dx, dz, 'snort'); t.stunT = Math.max(t.stunT, S.stun); t.kx += dx / d * 0.4; t.kz += dz / d * 0.4; }); spCats(p, S.reach, 16, 80);
+    p.invuln = Math.max(p.invuln, S.puff); specialFx(1, p.x, p.z); spNear(p, S.reach, (t, dx, dz, d) => { spHurt(t, S.hurt, p, dx, dz, 'snort'); t.stunT = Math.max(t.stunT, S.stun); t.kx += dx / d * 0.4; t.kz += dz / d * 0.4; }); spCats(p, S.reach, 16, 80);
     batBack(p, S.blow); for (const b of bombs) { const dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz) || 1; if (d < S.blow) { b.vx = dx / d * 0.34; b.vz = dz / d * 0.34; b.vy = Math.max(b.vy, 0.2); if (b.owner !== p && canHurt(b.owner, p)) { b.owner = p; b.team = p.team; } } }
   } else if (id === 'charge') { p.chargeT = 24; p.chargeHit = new Set(); specialFx(2, p.x, p.z); sfx.bark(p.id, 'kibble'); }
   else if (id === 'tunnel') { p.tunnelT = S.most; p.tunnelAt = 0; p.rumbled = false; p.charging = false; p.bombCharge = 0; puff(p.x, p.z, 14); fx('whoosh'); }
@@ -14323,10 +14328,10 @@ const decoys = [];
 /** Would this bot use its special right now? d: distance to its target, off: how far it is from facing it */
 function botWants(p, d, clear, off, danger, goal) {
   switch (spOf(p)) {
-    case 'slide': return danger;
-    case 'blink': return (p.hp < 35 && d < 10) || (d > 14 && clear && !goal) || (danger && dice() < 0.02);
+    case 'slide': return danger || (d < 6.5 && d > 2 && clear && off < 0.4 && p.reloadT > 0);
+    case 'blink': return (p.hp < 35 && d < 10) || (d < 15 && clear && !goal && off < 0.4 && p.mag <= 3) || (danger && dice() < 0.02);
     case 'snort': return d < 3.8 || (danger && d < 9 && dice() < 0.04);
-    case 'charge': return d < 9 && clear && off < 0.3;
+    case 'charge': return d < 9 && clear && off < 0.3 && (p.hp > 45 || p.aiTarget && p.aiTarget.hp < 30) && enemiesOf(p).filter(e => Math.hypot(e.x - p.x, e.z - p.z) < 14 && hasLOS(p.x, p.z, e.x, e.z)).length < 3;      /* not into the middle of a crowd */
     case 'tunnel': return !p.carrying && ((d > 3 && d < 11) || (danger && p.hp < 55));
     case 'frenzy': return clear && d < 17 && p.reloadT <= 0 && p.mag > 2;
     case 'bounce': return d > 2.5 && d < 8.5 && off < 0.35;
@@ -14336,6 +14341,7 @@ function botWants(p, d, clear, off, danger, goal) {
 { const b = botInput; botInput = function (p, dt) {
   const out = b(p, dt); if (p.aiFool && !(p.aiFool.t > 0)) p.aiFool = null;
   if (p.tunnelT > 0) { let t = null, bd = 1e9; for (const e of [...enemiesOf(p), ...npcEnemies(p)]) { const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < bd) { bd = d; t = e; } } if (t) { const st = steer(p.x, p.z, Math.atan2(t.x + (t.vx || 0) * 14 - p.x, t.z + (t.vz || 0) * 14 - p.z), p.aiStrafe); out.mx = st.mx; out.mz = st.mz; out.special = bd < 2.5; } }
+  if (out.special && spOf(p) === 'slide' && p.aiTarget && p.aiState !== 'COVER' && p.aiState !== 'ZONE') { const dx = p.aiTarget.x - p.x, dz = p.aiTarget.z - p.z, d = Math.hypot(dx, dz) || 1; if (d < 6.5) { out.mx = dx / d; out.mz = dz / d; } }      // slide into them, not past them
   return out; }; }
 
 // ---------- what everybody sees and hears ----------
@@ -14667,7 +14673,7 @@ function ptAsk(on) { ptBox.classList.toggle('hidden', !on); $('ptSay').value = '
 // ---------- the report ----------
 const CAUSE = { cat: 'a cat', zone: 'the ring', strike: 'lightning', mower: 'the lawnmower', wave: 'a wave', fell: 'unknown', ...Object.fromEntries(SPECIALS.map(s => [s.id, s.name])) }, causeName = c => (own(WEAPONS, c) ? WEAPONS[c].name : CAUSE[c] || c), clock = s => (s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`), mean = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 function ptReport() {
-  const all = [['You', PT.log], ...Object.entries(PT.pals)].filter(([, L]) => L.length), out = [`DogDays playtest report, ${new Date().toISOString().slice(0, 10)}`, `Version 0.79, online version ${NET.ver}`, '']; if (!all.length) return 'Nothing recorded yet. Play a match first.';
+  const all = [['You', PT.log], ...Object.entries(PT.pals)].filter(([, L]) => L.length), out = [`DogDays playtest report, ${new Date().toISOString().slice(0, 10)}`, `Version 0.80, online version ${NET.ver}`, '']; if (!all.length) return 'Nothing recorded yet. Play a match first.';
   for (const [who, L] of all) {
     const done = L.filter(r => r.how === 'finished'), D = {}; for (const r of L) for (const [c] of r.deaths) D[c] = (D[c] || 0) + 1; const top = Object.entries(D).sort((a, b) => b[1] - a[1]).slice(0, 5), fun = L.filter(r => r.fun), rounds = L.flatMap(r => r.rounds), last = L[L.length - 1];
     out.push(`=== ${who} (${L.length} ${L.length === 1 ? 'match' : 'matches'}, ${L.length - done.length} left early) ===`, `Playing on: ${last.by}, ${last.size}, graphics ${last.gfx}, camera ${last.view}`, `Match length: ${clock(Math.round(mean(L.map(r => r.secs))))} on average. Rounds: ${rounds.length ? clock(Math.round(mean(rounds))) : 'none'}`, `Time spent alive: ${Math.round(100 * L.reduce((a, r) => a + r.alive, 0) / Math.max(1, L.reduce((a, r) => a + r.secs, 0)))}%`, `Frame rate: ${Math.round(mean(L.map(r => r.fps)))} on average, ${Math.min(...L.map(r => r.low))} at worst`, `Knocked out by: ${top.map(([c, n]) => `${causeName(c)} ${n}`).join(', ') || 'nobody'}`, `Fun: ${fun.length ? mean(fun.map(r => r.fun)).toFixed(1) + ' out of 4' : 'no answers'}`);

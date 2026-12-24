@@ -35,6 +35,19 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Full balance pass (0.80)
+
+Measured with several thousand bot rounds, changed, then measured again.
+
+- **Turn order:** dogs now take turns being updated first, so no seat wins close calls more often.
+- **Bot personalities** only show during a fight. The Sharpshooter used to back away from pickups and the closing ring, and almost never won.
+- **Specials** are far closer together. Charge, Tunnel, Belly Flop and Twirl hit a little less. Snort is ready sooner. Slide hits harder. Doge Blink lands with a full Bark Blaster and fires fast for just over a second. A charging dog shrugs off most damage.
+- **Weapons:** the Hydrant Hose is now worth picking up. Flea Flicker and Frisbee hit a bit harder, Tennis and Kibble a bit softer, and the Ball Cluster has a bigger bang.
+- **Power-ups:** Big Dog protects less. Zoomies lasts longer and speeds up reloading.
+- **Modes:** Hot Potato has shorter fuses with more dogs, King of the Hill has a target you can reach, and Cat Waves grow with the pack and get tougher later on.
+- **Puppy bots** are slightly sharper, so the step up to Good Boy is smaller.
+- **Fixed:** picking up a weapon you already had in gold could throw an error.
+
 ## Big matches (five to eight dogs)
 - **Safer starts:** something solid stands between each starting place and the next.
 - **More cover** in the Kitchen, Vet Clinic and Backyard BBQ: prep islands, baker's racks, folding screens, waiting-room seats and rose trellises. Every map now adds big pieces until long sight lines are broken up.

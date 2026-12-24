@@ -70,7 +70,7 @@ function botInput(p, dt) {
   else if (!clear) { p.aiState = 'FLANK'; ang = toE + 0.65 * p.aiStrafe; }
   else {
     p.aiState = 'ENGAGE';
-    const range = rule === 'bites' ? 1.2 : { kibble: 6, bone: 10, squeaky: 14, hose: 5, flea: 10, sniper: 20, frisbee: 12 }[p.weapon] || 12;
+    const range = rule === 'bites' ? 1.2 : { kibble: 6, bone: 10, squeaky: 14, hose: 7, flea: 10, sniper: 20, frisbee: 12 }[p.weapon] || 12;
     const r2 = range * (1.15 - p.aiBrave * 0.45), fwd = dist > r2 + 2 ? 0.9 : dist < r2 - 2 ? -0.6 : 0.25 * p.aiBrave;
     const sa = toE + Math.PI / 2 * p.aiStrafe, side = (p.aiPause > 0 ? 0.15 : 0.85);
     ang = Math.atan2(Math.sin(toE) * fwd + Math.sin(sa) * side, Math.cos(toE) * fwd + Math.cos(sa) * side);
@@ -108,7 +108,7 @@ function botInput(p, dt) {
   const want = Math.atan2((useLead ? lx : ex) - p.x, (useLead ? lz : ez) - p.z) + p.aiJitter * (dist > 6 ? 1 : 0.3);
   const diff = wrapAngle(want - p.angle);
   p.angle += clamp(diff, -D.turn * dt, D.turn * dt);
-  out.shoot = !reloading && !p.carrying && clear && Math.abs(diff) < D.cone && dist < 26 && p.aiSee > D.react && !(p.weapon === 'kibble' && dist > 11) && !(p.weapon === 'hose' && dist > 7) && !(p.weapon === 'flea' && dist > 16);
+  out.shoot = !reloading && !p.carrying && clear && Math.abs(diff) < D.cone && dist < 26 && p.aiSee > D.react && !(p.weapon === 'kibble' && dist > 11) && !(p.weapon === 'hose' && dist > 11) && !(p.weapon === 'flea' && dist > 16);
   out.reload = !reloading && !clear && p.mag < w.mag && p.mag <= Math.ceil(w.mag / 3) && (p.reserve === Infinity || p.reserve > 0);
   return out;
 }

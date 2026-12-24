@@ -96,6 +96,7 @@
  "arena/time-of-day",
  "arena/weather",
  "ui/screens",
+ "game/specials",
  "ui/map-choice",
  "game/best-in-show",
  "game/sideline",

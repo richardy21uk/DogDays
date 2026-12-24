@@ -16,7 +16,7 @@ function humanInput(p, dt, pads) {
     if (mouseDown) out.shoot = true;
     if (mouseRight) out.bite = true;
     for (let i = 0; i < 7; i++) if (keys['Digit' + (i + 1)]) { out.emote = i; keys['Digit' + (i + 1)] = false; }
-    if (out.bomb) out.bombDist = Math.hypot(mouseWorld.x - p.x, mouseWorld.z - p.z);
+    if (out.bomb || out.special) out.bombDist = Math.hypot(mouseWorld.x - p.x, mouseWorld.z - p.z);
     if (touch.active) {
       if (Math.hypot(touch.mx, touch.mz) > 0.15) { out.mx = touch.mx; out.mz = touch.mz; }
       if (touch.aiming) { p.angle = Math.atan2(touch.ax, touch.az); if (touch.fire) out.shoot = true; }
@@ -38,7 +38,7 @@ function humanInput(p, dt, pads) {
     if (bt(1) || bt(4)) out.dash = true;
     if (bt(5)) out.bite = true;
     if (bt(6)) { out.bomb = true; if (ci !== 0 || Math.hypot(ax(2), ax(3)) > 0.3) out.bombDist = null; }
-    if (bt(3)) out.special = true;
+    if (bt(3)) { out.special = true; out.bombDist = null; }
   }
   return out;
 }

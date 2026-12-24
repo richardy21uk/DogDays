@@ -151,31 +151,6 @@ function specialFx(kind, x, z) {
   } else if (kind === 2) { shockRing(x, z, 0xffd54f, 3, 14); sfx.whoosh(); }
 }
 function moveDir(p) { const dl = Math.hypot(p.vx, p.vz); return dl > 0.03 ? [p.vx / dl, p.vz / dl] : [Math.sin(p.angle), Math.cos(p.angle)]; }
-function useSpecial(p) {
-  if (p.specCd > 0 || !p.alive || p.stunT > 0 || state !== 'playing') return;
-  const sp = SPECIALS[bIdx(p)].id; p.specCd = SPECIALS[bIdx(p)].cd || SPECIAL_CD; if (p.st) p.st.specials++;
-  if (sp === 'slide') { const [dx, dz] = moveDir(p); p.dashX = dx; p.dashZ = dz; p.dashT = 24; p.lowT = 30; fx('whoosh'); puff(p.x, p.z, 10); }
-  else if (sp === 'blink') {
-    const [dx, dz] = moveDir(p); let d = 7.5;
-    while (d > 1 && isBlocked(p.x + dx * d, p.z + dz * d, p.r)) d -= 0.5;
-    specialFx(0, p.x, p.z);
-    const wl = HALF - p.r - WALL_GAP; p.x = clamp(p.x + dx * d, -wl, wl); p.z = clamp(p.z + dz * d, -wl, wl);
-    p.invuln = Math.max(p.invuln, 12); specialFx(0, p.x, p.z);
-  } else if (sp === 'snort') {
-    specialFx(1, p.x, p.z);
-    for (const t of enemiesOf(p)) { const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz); if (d < 4.0) { damage(t, 8, p, dx, dz, 'snort'); t.stunT = Math.max(t.stunT, 42); t.kx += dx / (d || 1) * 0.4; t.kz += dz / (d || 1) * 0.4; } }
-    for (const n of npcEnemies(p)) { const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 4.0) { hitNpc(n, 10, p, n.x - p.x, n.z - p.z); n.stunT = 80; } }
-  } else if (sp === 'charge') { p.chargeT = 24; p.chargeHit = new Set(); specialFx(2, p.x, p.z); sfx.bark(p.id, 'kibble'); }
-}
-function chargeHits(p) {
-  for (const t of enemiesOf(p)) {
-    if (p.chargeHit.has(t)) continue;
-    const dx = t.x - p.x, dz = t.z - p.z;
-    if (Math.hypot(dx, dz) < p.r + t.r + 0.3) { p.chargeHit.add(t); damage(t, 22, p, dx, dz, 'charge'); t.stunT = Math.max(t.stunT, 18); }
-  }
-  for (const n of npcEnemies(p)) { if (p.chargeHit.has(n)) continue; if (Math.hypot(n.x - p.x, n.z - p.z) < p.r + n.r + 0.3) { p.chargeHit.add(n); hitNpc(n, 40, p, n.x - p.x, n.z - p.z); } }
-}
-
 // ---------- gore extras ----------
 const meatGeo = new THREE.DodecahedronGeometry(0.16, 0), boneBitGeo = capG(0.05, 0.22, 3, 6);
 var addPool;      // set up further down

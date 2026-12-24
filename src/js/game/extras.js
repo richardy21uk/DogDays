@@ -72,12 +72,6 @@ ALL_PLAYERS.forEach(p => { if (!p.st) p.st = newStats(); if (!p.cos) p.cos = ran
 }
 
 // ---------- new breed faces ----------
-SPECIALS.push(
-  { id: 'tunnel', name: 'Wiener Tunnel', icon: '🕳️', desc: 'burrow underground, then pop up under dogs', cd: 660 },
-  { id: 'frenzy', name: 'Howl Frenzy', icon: '🌕', desc: 'howl for a short burst of speed and fire rate', cd: 660 },
-  { id: 'bounce', name: 'Belly Flop', icon: '💢', desc: 'body-slam that knocks nearby dogs back', cd: 600 },
-  { id: 'twirl', name: 'Fancy Twirl', icon: '🎀', desc: 'spin, shrugging off hits and slapping nearby dogs', cd: 600 },
-);
 {
   const baseBuildDog = buildDog;
   buildDog = function (cfg, collar) {
@@ -117,77 +111,6 @@ SPECIALS.push(
     }
     return d;
   };
-}
-{
-  const baseUse = useSpecial;
-  useSpecial = function (p) {
-    const sp = SPECIALS[bIdx(p)] && SPECIALS[bIdx(p)].id;
-    if (!['tunnel', 'frenzy', 'bounce', 'twirl', 'slide'].includes(sp)) return baseUse(p);
-    if (p.specCd > 0 || !p.alive || p.stunT > 0 || state !== 'playing') return;
-    p.specCd = SPECIALS[bIdx(p)].cd || SPECIAL_CD; if (p.st) p.st.specials++;
-    if (sp === 'slide') { const [dx, dz] = moveDir(p); p.dashX = dx; p.dashZ = dz; p.dashT = 30; p.lowT = 34; p.slideT = 30; p.slideHit = new Set(); fx('whoosh'); puff(p.x, p.z, 10); return; }
-    if (sp === 'tunnel') { p.tunnelT = 60; p.invuln = Math.max(p.invuln, 62); puff(p.x, p.z, 14); fx('whoosh'); }
-    else if (sp === 'frenzy') { p.pw.zoom = Math.max(p.pw.zoom, 200); p.frenzyT = 200; fx('howl', p.id); shockRing(p.x, p.z, 0x90caf9, 2, 9); }
-    else if (sp === 'bounce') {
-      shockRing(p.x, p.z, 0xffcc80, 2.5, 12); puff(p.x, p.z, 18); fx('boom'); shake = Math.max(shake, 0.5);
-      for (const t of enemiesOf(p)) { const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz); if (d < 4.6) { damage(t, 14, p, dx, dz, 'bounce'); t.kx += dx / (d || 1) * 0.8; t.kz += dz / (d || 1) * 0.8; t.stunT = Math.max(t.stunT, 12); } }
-      for (const nn of npcEnemies(p)) { const d = Math.hypot(nn.x - p.x, nn.z - p.z); if (d < 4.6) hitNpc(nn, 22, p, nn.x - p.x, nn.z - p.z); }
-    } else if (sp === 'twirl') { p.twirlT = 48; p.invuln = Math.max(p.invuln, 30); p.twirlHit = 0; fx('whoosh'); }
-  };
-}
-Object.assign(VERBS, { slide: 'bowled over', snort: 'snorted at', charge: 'bowled over', bounce: 'belly-flopped', twirl: 'twirled past', tunnel: 'ambushed' });
-function updateSpecials2(dt) {
-  for (const p of players) {
-    if (!p.alive) continue;
-    if (p.frenzyT > 0) { p.frenzyT -= dt; if (p.cooldown > 0) p.cooldown -= dt * 0.5; }
-    if (p.slideT > 0) {
-      p.slideT -= dt;
-      for (const t of enemiesOf(p)) {
-        if (p.slideHit.has(t) || !t.alive) continue;
-        const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz);
-        if (d < p.r + t.r + 0.4) { p.slideHit.add(t); damage(t, 16, p, dx, dz, 'slide'); t.stunT = Math.max(t.stunT, 18); t.kx += p.dashX * 0.7 + dx / (d || 1) * 0.3; t.kz += p.dashZ * 0.7 + dz / (d || 1) * 0.3; puff(t.x, t.z, 8); fx('boing'); }
-      }
-      for (const n of npcEnemies(p)) { if (p.slideHit.has(n)) continue; if (Math.hypot(n.x - p.x, n.z - p.z) < p.r + n.r + 0.4) { p.slideHit.add(n); hitNpc(n, 24, p, n.x - p.x, n.z - p.z); } }
-    }
-    if (p.tunnelT > 0) {
-      p.tunnelT -= dt;
-      if (p.tunnelT <= 0) {
-        fx('boom');
-        for (const t of enemiesOf(p)) { const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz); if (d < 3.0) { damage(t, 20, p, dx, dz, 'tunnel'); t.kx += dx / (d || 1) * 0.6; t.kz += dz / (d || 1) * 0.6; } }
-      }
-    }
-    if (p.twirlT > 0) {
-      p.twirlT -= dt; p.twirlHit -= dt;
-      if (p.twirlHit <= 0) {
-        p.twirlHit = 16;
-        for (const t of enemiesOf(p)) { const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz); if (d < 2.6) { damage(t, 6, p, dx, dz, 'twirl'); t.kx += dx / (d || 1) * 0.35; t.kz += dz / (d || 1) * 0.35; } }
-      }
-    }
-  }
-}
-// what the burrow and twirl look like, drawn the same way for the host and for joiners
-function specialVisuals(dt) {
-  for (const p of players) {
-    const f = netRole === 'client' ? (p.alive ? p.netSf | 0 : 0) : (p.alive ? (p.tunnelT > 0 ? 1 : 0) | (p.twirlT > 0 ? 2 : 0) : 0), prev = p._sf | 0;
-    p._sf = f;
-    if (!p.model) continue;
-    const g = p.model.group;
-    if (f & 1) {
-      g.visible = false;
-      p._dig = (p._dig || 0) + dt;
-      if (p._dig > 4) { p._dig = 0; puff(p.x, p.z, 2); addSprite({ x: p.x + rand(-0.4, 0.4), y: 0.25, z: p.z + rand(-0.4, 0.4), vx: rand(-0.02, 0.02), vy: 0.025, vz: rand(-0.02, 0.02), color: pick([0x6d4c41, 0x8d6e63, 0x5d4037]), size: rand(0.5, 0.9), grow: 0.02, life: 30, opacity: 0.8 }); }
-    } else if (prev & 1) {
-      g.visible = true;
-      puff(p.x, p.z, 20); shockRing(p.x, p.z, 0x8d6e63, 1.5, 7);
-      for (let i = 0; i < 14 * FX_SCALE(); i++) { const a = rand(0, 6.28), sp = rand(0.06, 0.18); addSprite({ x: p.x, y: 0.5, z: p.z, vx: Math.cos(a) * sp, vy: rand(0.12, 0.25), vz: Math.sin(a) * sp, grav: 0.012, color: pick([0x6d4c41, 0x8d6e63]), size: rand(0.35, 0.6), life: 40 }); }
-    }
-    if (f & 2) {
-      p._spin = (p._spin || 0) + 0.55 * dt;
-      g.rotation.y = p.angle + p._spin;
-      p._spk = (p._spk || 0) + dt;
-      if (p._spk > 10) { p._spk = 0; sparkle(p.x, p.z); }
-    } else p._spin = 0;
-  }
 }
 function sparkle(x, z) {
   for (let i = 0; i < 6 * FX_SCALE(); i++) { const a = rand(0, 6.28); addSprite({ x: x + Math.cos(a) * 1.2, y: rand(0.8, 2), z: z + Math.sin(a) * 1.2, vx: Math.cos(a) * 0.05, vy: 0.03, vz: Math.sin(a) * 0.05, color: pick([0xff80ab, 0xffffff, 0xf8bbd0]), size: 0.5, grow: -0.004, life: 30, add: true }); }
@@ -625,7 +548,7 @@ function footsteps(dt) {
     killcam = null; $('killcamTag').classList.add('hidden');
     if (texPending || (builtTexMul !== null && builtTexMul !== texMul())) refreshTextures();
     startingMatch = true; try { baseStart(); } finally { startingMatch = false; }
-    players.forEach(p => { p.persona = pick(PERSONA_KEYS); p.tunnelT = 0; p.twirlT = 0; if (p.model) p.model.group.visible = true; });
+    players.forEach(p => { p.persona = pick(PERSONA_KEYS); if (p.model) p.model.group.visible = true; });
     if (practice) { DM_TIME = 1e9; }
     lastCardSig = '';
     perf.n = 0; perf.ms = 0;

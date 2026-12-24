@@ -29,7 +29,7 @@ function updatePlayer(p, dt, pads) {
   if (inp.throwDist !== undefined) throwBomb(p, inp.throwDist);
   if (inp.bomb && p.bombs > 0) { p.charging = true; p.bombCharge = Math.min(1, p.bombCharge + dt / 45); p.bombDist = inp.bombDist != null ? inp.bombDist : null; }
   else if (p.charging) { throwBomb(p, throwDist(p)); p.charging = false; p.bombCharge = 0; p.bombDist = null; }
-  if (inp.special) useSpecial(p);
+  specialGate(p, inp); if (inp.special) useSpecial(p);
 
   const len = Math.hypot(inp.mx, inp.mz);
   const mx = len > 0 ? inp.mx / Math.max(1, len) : 0, mz = len > 0 ? inp.mz / Math.max(1, len) : 0;

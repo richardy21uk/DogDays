@@ -37,7 +37,7 @@ function botInput(p, dt) {
   p.aiPause = Math.max(0, (p.aiPause || 0) - dt);
   p.aiSpecCd = (p.aiSpecCd || 0) - dt;
   if (mode === 'potato') return botPotato(p, dt, D, out);
-  const foes = [...enemiesOf(p), ...npcEnemies(p)];
+  const foes = [...enemiesOf(p).filter(e => !(e.tunnelT > 0)), ...npcEnemies(p)];      // nobody can see a dog that's underground
   const goal = botGoal(p);
   if (!foes.length) {
     if (goal) { const st = steer(p.x, p.z, Math.atan2(goal[0] - p.x, goal[1] - p.z), p.aiStrafe); out.mx = st.mx; out.mz = st.mz; }
@@ -46,7 +46,7 @@ function botInput(p, dt) {
   let target = null, best = Infinity;
   if (p.aiBrave === undefined) p.aiBrave = 0.35 + dice() * 0.65;          // each bot gets its own nerve
   for (const e of foes) { const d = Math.hypot(e.x - p.x, e.z - p.z), s = d - (hasLOS(p.x, p.z, e.x, e.z) ? 8 : 0) - (e.type === 'boss' ? 4 : 0) - (e.hp !== undefined && e.hp < 40 ? 7 * p.aiBrave : 0) - (e === p.aiGrudge ? 6 : 0) - (e === p.aiTarget ? 3 : 0) + (players.length > 4 ? 3.5 * players.reduce((n, q) => n + (q !== p && q.alive && q.isBot && q.aiTarget === e ? 1 : 0), 0) : 0); if (s < best) { best = s; target = e; } }
-  p.aiTarget = target;
+  p.aiTarget = target; if (p.aiFool && p.aiFool.t > 0) target = p.aiFool;
   if (obj && obj.kind === 'fetch' && obj.carrier >= 0 && players[obj.carrier].team !== p.team && players[obj.carrier].alive) target = players[obj.carrier];
   const ex = target.x, ez = target.z, dist = Math.hypot(ex - p.x, ez - p.z);
   const clear = hasLOS(p.x, p.z, ex, ez);
@@ -91,8 +91,7 @@ function botInput(p, dt) {
     if (danger && p.dashCd <= 0 && dice() < D.dodge * 0.08 * dt) out.dash = true;
   }
   if (p.specCd <= 0 && p.aiSpecCd <= 0) {
-    const sp = SPECIALS[bIdx(p)].id;
-    const use = (sp === 'slide' && danger) || (sp === 'blink' && ((p.hp < 35 && dist < 10) || (dist > 14 && clear && !goal))) || (sp === 'snort' && dist < 4.2) || (sp === 'charge' && dist < 9 && clear && Math.abs(wrapAngle(toE - p.angle)) < 0.3);
+    const use = botWants(p, dist, clear, Math.abs(wrapAngle(toE - p.angle)), danger, goal);
     if (use) { out.special = true; p.aiSpecCd = rand(60, 180); }
   }
   if (p.bombs > 0 && p.aiBombCd <= 0 && dist > 6 && dist < 18 && p.aiState !== 'ZONE' && (!clear || dice() < 0.012 * dt)) {

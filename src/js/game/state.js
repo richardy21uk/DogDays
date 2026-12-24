@@ -46,7 +46,7 @@ class Player {
       flash: 0, recoil: 0, invuln, walk: 0, yelpCd: 0, respawnT: 0, speedAmt: 0, hurtT: 0,
       bombs: cfg.startBombs, throwType: 'bomb', bombCharge: 0, bombDist: null, charging: false, throwAnim: 0, aiBombCd: rand(150, 320),
       pw: { zoom: 0, double: 0, big: 0, shield: 0 }, shield: 0, specCd: SPECIAL_CD * 0.4, stunT: 0, coneT: 0, shakeT: 0, dryT: 0, soak: 0, flatT: 0, dunkT: 0, coldT: 0, iceS: 0, slowT: 0, lowT: 0, chargeT: 0, chargeHit: new Set(), sizeMul: 1, r: 1.1,
-      streak: 0, catStreak: 0, multi: 0, lastKillAt: -999, maimed: 0, hasPotato: false, carrying: false, onIce: false, mowT: 0, bubbleT: 0, emoteCd: 0,
+      streak: 0, catStreak: 0, multi: 0, lastKillAt: -999, maimed: 0, hasPotato: false, carrying: false, onIce: false, mowT: 0, bubbleT: 0, emoteCd: 0, windT: 0, leapT: 0, slamT: 0, slideT: 0, tunnelT: 0, twirlT: 0, frenzyT: 0, spNet: 0, specHitAt: -99,
       aiState: 'ENGAGE', aiStrafe: dice() < 0.5 ? 1 : -1, aiDecision: rand(0, 30), aiJitter: 0, aiSee: 0, aiCover: null, aiCoverObs: null, aiCoverT: 0, aiSpecCd: rand(120, 300),
     });
     this.setWeapon('blaster');

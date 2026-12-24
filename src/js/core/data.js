@@ -89,10 +89,14 @@ Object.assign(VERBS, { frisbee: 'sliced', flea: 'infested', hose: 'hosed down', 
 PROJ.length = 0;
 PROJ.push(...Object.keys(WEAPONS), 'bomb', 'stink', 'cluster', 'bomblet', 'hairball');
 const SPECIALS = [
-  { id: 'slide', name: 'Loaf Slide', icon: '🍞', desc: 'belly-slide under fire and bowl dogs over', cd: 840 },
-  { id: 'blink', name: 'Doge Blink', icon: '✨', desc: 'teleport a short hop', cd: 390 },
-  { id: 'snort', name: 'Snort Stun', icon: '💨', desc: 'briefly stun dogs right next to you', cd: 600 },
-  { id: 'charge', name: 'Fetch Charge', icon: '💥', desc: 'charge and bowl dogs over', cd: 540 },
+  { id: 'slide', name: 'Loaf Slide', icon: '🍞', desc: 'belly-slide under fire and bowl dogs over', cd: 600 },
+  { id: 'blink', name: 'Doge Blink', icon: '✨', desc: 'hop through space and leave a fake dog behind to draw fire', cd: 420 },
+  { id: 'snort', name: 'Snort Stun', icon: '💨', desc: 'stun dogs close by and blow shots and bombs back', cd: 450 },
+  { id: 'charge', name: 'Fetch Charge', icon: '💥', desc: 'charge and bowl dogs over. Into a wall, they stay down longer', cd: 540 },
+  { id: 'tunnel', name: 'Wiener Tunnel', icon: '🕳️', desc: 'burrow underground, then press again to pop up under a dog', cd: 780 },
+  { id: 'frenzy', name: 'Howl Frenzy', icon: '🌕', desc: 'run and shoot faster for a few seconds, and heal with every hit', cd: 780 },
+  { id: 'bounce', name: 'Belly Flop', icon: '💢', desc: 'leap where you’re aiming and flatten whoever is there', cd: 540 },
+  { id: 'twirl', name: 'Fancy Twirl', icon: '🎀', desc: 'spin so nothing can hurt you, and bat shots back', cd: 600 },
 ];
 const SPECIAL_CD = 480;
 const MODES = {

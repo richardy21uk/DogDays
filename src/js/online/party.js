@@ -314,12 +314,12 @@ function clientUpdate(dt, t) {
     const ax = i => gp.axes[i] || 0, bt = i => gp.buttons[i] && gp.buttons[i].pressed;
     if (Math.abs(ax(0)) > 0.2 || Math.abs(ax(1)) > 0.2) { mx = ax(0); mz = ax(1); }
     if (Math.hypot(ax(2), ax(3)) > 0.3) { a = Math.atan2(ax(2), ax(3)); gd = -1; }
-    sh = sh || bt(7) || bt(0); re = re || bt(2); da = da || bt(1) || bt(4); bi = bi || bt(5); if (bt(6)) { gb = true; gd = -1; } sp = sp || bt(3);
+    sh = sh || bt(7) || bt(0); re = re || bt(2); da = da || bt(1) || bt(4); bi = bi || bt(5); if (bt(6)) { gb = true; gd = -1; } if (bt(3)) { sp = true; gd = -1; }
   }
   if (touch.active) {
     if (Math.hypot(touch.mx, touch.mz) > 0.15) { mx = touch.mx; mz = touch.mz; }
     if (touch.aiming) { a = Math.atan2(touch.ax, touch.az); sh = sh || touch.fire; }
-    bi = bi || touch.bite; da = da || touch.dash; sp = sp || touch.special; re = re || touch.reload;
+    bi = bi || touch.bite; da = da || touch.dash; if (touch.special) { sp = true; gd = -1; } re = re || touch.reload;
     if (touch.bomb) { gb = true; gd = 4 + touch.aimMag * 16; }
   }
   if (me && chaseOn()) { [mx, mz] = steerCam(mx, mz); a = aimAng(me); gd = Math.hypot(mouseWorld.x - me.x, mouseWorld.z - me.z); }
@@ -344,7 +344,7 @@ function clientUpdate(dt, t) {
       p.x += p.pvx * dt; p.z += p.pvz * dt;
       resolvePlayer(p, nx2, nz2);
       const ex = (p.tx ?? p.x) - p.x, ez = (p.tz ?? p.z) - p.z, err = Math.hypot(ex, ez);
-      if (err > 3.5 || p.dashT > 0 || p.chargeT > 0) { p.x += ex * Math.min(1, 0.5 * dt); p.z += ez * Math.min(1, 0.5 * dt); }
+      if (err > 3.5 || p.dashT > 0 || p.chargeT > 0 || (p.spNet & 4)) { p.x += ex * Math.min(1, 0.5 * dt); p.z += ez * Math.min(1, 0.5 * dt); }
       else { p.x += ex * Math.min(1, 0.06 * dt); p.z += ez * Math.min(1, 0.06 * dt); }
       p.angle = a;
     } else {

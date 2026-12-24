@@ -27,6 +27,13 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Bomb:** hold Q to aim the arc, release to throw
 - Gamepads: left stick move, right stick aim, RT shoot, RB bite, LB dash, X reload, hold LT bomb
 
+## Tidy screens and a real announcer
+
+- **Announcer**: 180 recorded lines in `voice/`, one small file each, loaded as a match needs them. File names are the line in lower case with dashes. Volume, on/off and a test button are in Settings, Sound.
+- **During a match**: every dog's health and round wins in one strip at the top; your own health, weapon, ammo, dash, throw and special move (with its key) bottom left.
+- **How to play**: a new page with the basics, controls, modes, special moves and keys for sharing a computer.
+- **Settings and Match settings**: sorted into tabs and groups, one option per line. The wardrobe is tiles in tabs, each showing how to earn it.
+
 ## Balance
 
 - Dog-on-dog damage is a third lower. In computer-only test rounds the typical round went from 13-15 seconds to 22-24.
@@ -86,7 +93,7 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - Breed specials (F): Corgi slide, Shiba blink, Pug snort stun, Golden fetch charge
 - Power-ups, arena hazards, killstreaks (Squirrel Strike, the Mailman), new weapons and throwables
 - Chat (Enter), emotes (1-4), spectator mode, wardrobe cosmetics, stats and awards
-- Settings: graphics quality, key rebinding, colour-blind mode, gore toggle, announcer
+- Settings: graphics quality, key rebinding, colour-blind mode, gore toggle, announcer volume
 - Touch controls on phones; smoother movement for joiners; reconnecting friends get their own dog back
 
 ## Update: 8 dogs, new arenas and more

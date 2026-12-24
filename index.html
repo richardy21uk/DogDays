@@ -245,7 +245,7 @@
   }
   #gfxLost { position: fixed; inset: 0; z-index: 500; display: flex; align-items: center; justify-content: center; background: rgba(15,12,40,0.8); } #gfxLost.hidden { display: none; }
   #menu #startBtn { white-space: nowrap; }
-  body.atEnd #topbar, body.atEnd #subs { display: none; }
+  body.atEnd #topbar { display: none; }
   .overlay .panel .label { text-transform: none; letter-spacing: 0; font-weight: 800; font-style: italic; color: var(--gold); }
   @media (min-width: 1000px) and (max-width: 1180px) { #menu .panel.mx { grid-template-columns: 300px minmax(0, 1fr) 260px; padding: 16px; gap: 0 14px; } #menu .mxBox { padding: 14px; } #menu .breedBtn { font-size: 0.8rem; } #menu #startBtn { padding: 15px 34px; } }
   /* fingers need room */
@@ -313,7 +313,7 @@
     <div class="label">Mode</div>
     <div class="row" id="modeRow">
       <button data-mode="lds" class="sel">Last Dog Standing</button>
-      <button data-mode="teams">2v2 Teams</button>
+      <button data-mode="teams">Teams</button>
       <button data-mode="dm">Deathmatch</button>
       <button data-mode="fetch">Fetch</button>
       <button data-mode="koth">King of the Hill</button>
@@ -413,7 +413,6 @@
     <div class="label">Camera</div><div class="row" id="setCamera"><button data-v="arena">🗺️ Whole arena</button><button data-v="follow">🐕 Follow my dog</button><button data-v="action">🎬 Action</button><button data-v="chase">🎮 Behind my dog</button><button data-v="top">🦅 Straight down</button></div>
     <div class="label">Colour-blind friendly colours</div><div class="row" id="setCb"><button data-v="off">Off</button><button data-v="on">On</button></div>
     <div class="label">Announcer voice</div><div class="row" id="setAnn"><button data-v="on">🔊 On</button><button data-v="off">🔇 Off</button></div>
-    <div class="label">Commentator voice</div><div class="row"><select id="setVoice" style="max-width:100%"></select><button id="testVoice">🔊 Test</button></div><div class="tag">Voices marked ★ sound most natural. Microsoft Edge has the best ones; Chrome’s Google voices are next best.</div>
     <div class="label">Gore</div><div class="row goreRow"><button data-gore="full">🩸 Max gore</button><button data-gore="cartoon">☁️ Cartoon fluff</button></div>
     <div class="label">P1 keys (click one, then press a key)</div><div id="keyList"></div>
     <div class="row" style="margin-top:12px"><button id="resetKeys">↺ Reset keys</button><button class="big" id="closeSettings" style="margin-top:0">Done</button></div>
@@ -766,9 +765,9 @@ const SPECIALS = [
 const SPECIAL_CD = 480;
 const MODES = {
   lds: { name: 'Last Dog Standing', icon: '🏆', rounds: true, zone: true },
-  teams: { name: '2v2 Teams', icon: '🤝', rounds: true, teams: true, zone: true },
+  teams: { name: 'Teams', icon: '🤝', rounds: true, teams: true, zone: true },
   dm: { name: 'Deathmatch', icon: '💀', respawn: true, timed: true, zone: true },
-  fetch: { name: 'Fetch (2v2)', icon: '🎾', respawn: true, teams: true, timed: true },
+  fetch: { name: 'Fetch', icon: '🎾', respawn: true, teams: true, timed: true },
   koth: { name: 'King of the Hill', icon: '👑', respawn: true, timed: true },
   potato: { name: 'Hot Potato', icon: '🥔', rounds: true },
   waves: { name: 'Cat Waves (co-op)', icon: '🐱', coop: true },
@@ -796,7 +795,7 @@ const cosUnlocked = item => !item.need || (lifetime.bought || []).includes(item.
 const cosIdx = c => COS_KEYS.map(k => Math.max(0, COS[k].findIndex(i => i.id === (c && c[k]))));
 const cosFromIdx = a => { const c = {}; COS_KEYS.forEach((k, i) => { c[k] = (COS[k][a && a[i] | 0] || COS[k][0]).id; }); return c; };
 const randomCos = () => { const c = {}; COS_KEYS.forEach(k => { c[k] = pick(COS[k]).id; }); return c; };
-const needText = n => n ? `${n[1]} ${n[0]}` : '';
+const needText = n => n ? `${n[1]} ${({ kills: 'knockouts', dailies: 'daily sets', xp: 'XP' })[n[0]] || n[0]}` : '';
 
 const cfg = loadInto({ players: 4, rounds: 3, minutes: 2, pickups: true, startBombs: 2, ff: false, hazards: true, powerups: true, time: 'random', wx: 'random' }, 'cfg');
 cfg.players = clamp(cfg.players | 0, 2, 8); cfg.rounds = clamp(cfg.rounds | 0, 1, 10); cfg.minutes = clamp(cfg.minutes, 1, 10); cfg.startBombs = clamp(cfg.startBombs | 0, 0, 9);
@@ -2077,6 +2076,7 @@ function kill(t, attacker, cause, dx = 0, dz = 0) {
 }
 var killMsg;      // set up further down
 const localHuman = p => p && !p.isBot && !p.remotePeer;
+function catcherCall() { killFeed('🚐 <b>The Dog Catcher is coming!</b>'); casterSpeak('The Dog Catcher is coming!'); }
 function killFeed(html) {
   const el = document.createElement('div');
   el.className = 'kf'; el.innerHTML = html;
@@ -2566,7 +2566,7 @@ function startRound() {
   if (cfg.pickups) { spawnPickup(); spawnPickup(); }
   state = 'countdown'; stateTimer = 180;
   const md = MODES[mode];
-  showCenter('3', md.rounds ? `Round ${roundNum} • ${theme.name}` : md.coop ? `Hold off the cats! • ${theme.name}` : `${md.name} • ${theme.name}`, 0);
+  showCenter('3', md.rounds && roundNum > 1 ? `Round ${roundNum}` : MODE_TIPS[mode] || md.name, 0);
   fx('beep');
 }
 function checkRoundEnd() {
@@ -2608,7 +2608,7 @@ function endMatch() {
   } else if (mode === 'dm') {
     const top = Math.max(...players.map(p => p.frags));
     winners = players.filter(p => p.frags === top);
-    title = winners.length > 1 ? `🤝 Tie at ${top} frags!` : `🏆 ${winners[0].name} wins!`;
+    title = winners.length > 1 ? `🤝 Tie at ${top} knockouts!` : `🏆 ${winners[0].name} wins!`;
     sub = byScore(p => p.frags).map(p => `${p.name} ${p.frags}`).join(' • ');
   } else if (mode === 'koth') {
     const top = Math.max(...players.map(p => p.score));
@@ -2634,7 +2634,7 @@ function endMatch() {
   players.forEach(p => { if (p.alive) { p.alive = false; puff(p.x, p.z, 10); } p.removeModel(); });
   obstacles.forEach(o => { o.targetY = -3; o.active = false; });
   buildPodium(winners);
-  fx('fanfare');
+  fx('fanfare'); voxEnd(title);
   $('endTitle').textContent = title;
   $('endSub').textContent = sub;
   showAwards(awards);
@@ -2737,11 +2737,11 @@ function ctrlLabel(p, i) {
 function renderHUD() {
   const cd = state === 'matchEnd' ? 'none' : 'flex';
   if ($('cards').style.display !== cd) $('cards').style.display = cd;
-  const sig = [state === 'menu', mode, netRole, mySlot, settings.cb, ...players.map(p => [isBotSlot[p.id], p.isBot, p.netName, p.remotePeer].join(','))].join('|');
+  const sig = [state === 'menu', meShown(), localDog() && localDog().id, mode, netRole, mySlot, settings.cb, ...players.map(p => [isBotSlot[p.id], p.isBot, p.netName, p.remotePeer].join(','))].join('|');
   if (sig !== lastCardSig) {
     lastCardSig = sig;
     $('cards').innerHTML = players.map((p, i) => `<div class="card" id="cd${i}" style="--c:${ringHex(p)}">
-        <div class="cname">P${i + 1} ${p.name}</div>
+        <div class="cname">${p === localDog() ? '<em>You</em>' : ''}${esc(p.netName || p.name)}</div>
         <div class="score" id="cs${i}"></div>
         <div class="bar"><div class="hp" id="ch${i}"></div></div>
         <div class="rbar" id="cr${i}"><div id="crw${i}"></div></div>
@@ -2757,11 +2757,11 @@ function renderHUD() {
     const reloading = p.alive && p.reloadT > 0;
     let wpn = 'Ready to bark';
     if (state !== 'menu') {
-      if (!p.alive) wpn = MODES[mode].respawn && state === 'playing' ? `💀 ${Math.max(1, Math.ceil(p.respawnT / 60))}s` : '💀 KO';
-      else if (reloading) wpn = '🔄';
-      else { const w = WEAPONS[p.weapon]; wpn = `${weaponPic(p.weapon) ? '' : w.icon + ' '}${p.mag}/${w.mag}${p.reserve === Infinity ? '' : ' +' + p.reserve}`; }
+      if (!p.alive) wpn = MODES[mode].respawn && state === 'playing' ? `Back in ${Math.max(1, Math.ceil(p.respawnT / 60))}s` : 'Out';
+      else if (reloading && ownDog(p) && !meShown()) wpn = 'Reloading';
+      else if (!ownDog(p) || meShown()) wpn = ' '; else { const w = WEAPONS[p.weapon]; wpn = `${weaponPic(p.weapon) ? '' : w.icon + ' '}${p.mag}/${w.mag}${p.reserve === Infinity ? '' : ' +' + p.reserve}`; }
     }
-    const score = mode === 'dm' ? `Frags: ${p.frags}` : isTeam() ? `Team ${TEAM_NAMES[p.team]}${mode === 'fetch' && p.score ? ' · 🎾' + p.score : ''}` : mode === 'koth' ? `👑 ${p.score}s` : mode === 'waves' ? `🐱 ${p.score}` : (p.score ? '🏆'.repeat(Math.min(p.score, 6)) : '—');
+    const score = mode === 'dm' ? `${p.frags} KO` : isTeam() ? (mode === 'fetch' && p.score ? `🎾${p.score}` : '') : mode === 'koth' ? `${p.score}s` : mode === 'waves' ? `🐱 ${p.score}` : '●'.repeat(Math.min(p.score, WIN_ROUNDS)) + '○'.repeat(Math.max(0, WIN_ROUNDS - p.score));
     let st = '';
     if (state !== 'menu' && p.alive) {
       const sp = SPECIALS[bIdx(p)];
@@ -2770,23 +2770,24 @@ function renderHUD() {
       if (p.shield > 0) st += ` 🛡️${p.shield}`;
       if (p.hasPotato) st += ' 🥔'; if (p.carrying) st += ' 🎾'; if (p.stunT > 0) st += ' 💫';
     }
-    setT('cs' + i, score); setT('cw' + i, wpn); { const e = $('cw' + i), pic = state !== 'menu' && p.alive && !reloading ? weaponPic(p.weapon) : null, bg = pic ? `url(${pic})` : ''; if (e && e._pic !== bg) { e._pic = bg; e.style.backgroundImage = bg; e.classList.toggle('hasPic', !!pic); } } setT('ct' + i, st);
+    setT('cs' + i, score); setT('cw' + i, wpn); { const e = $('cw' + i), pic = state !== 'menu' && p.alive && wpn !== 'Reloading' ? weaponPic(p.weapon) : null, bg = pic ? `url(${pic})` : ''; if (e && e._pic !== bg) { e._pic = bg; e.style.backgroundImage = bg; e.classList.toggle('hasPic', !!pic); } } setT('ct' + i, st);
     setS('ch' + i, 'width', hp + '%');
     setS('cr' + i, 'visibility', reloading ? 'visible' : 'hidden');
     setS('crw' + i, 'width', (reloading ? Math.round((1 - p.reloadT / p.reloadDur) * 100) : 0) + '%');
-    const card = $('cd' + i); if (card) card.classList.toggle('dead', state !== 'menu' && !p.alive);
+    const card = $('cd' + i); if (card) { card.classList.toggle('dead', state !== 'menu' && !p.alive); card.classList.toggle('solo', ownDog(p) && !meShown()); }
   });
   let info = '', sub = '';
   const left = Math.max(0, DM_TIME - roundTime) / 60, clock = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
   const tn = theme ? theme.name : '';
+  const seg = (...a) => a.filter(Boolean).map((x, k) => `<span class="${k ? 'seg' : 'seg hi'}">${x}</span>`).join(''), sides = `<span style="color:${teamHex(0)}">Blue ${teamScore[0]}</span> – <span style="color:${teamHex(1)}">${teamScore[1]} Red</span>`;
   if (state === 'menu') info = '';
-  else if (mode === 'dm') info = practice ? `🎓 Practice • ${tn}` : `💀 Deathmatch • ${clock} • ${tn}`;
-  else if (mode === 'teams') info = `Round ${roundNum} • <span style="color:${teamHex(0)}">Blue ${teamScore[0]}</span> – <span style="color:${teamHex(1)}">${teamScore[1]} Red</span> • first to ${WIN_ROUNDS} • ${tn}`;
-  else if (mode === 'fetch') info = `🎾 Fetch • <span style="color:${teamHex(0)}">Blue ${teamScore[0]}</span> – <span style="color:${teamHex(1)}">${teamScore[1]} Red</span> • first to ${WIN_ROUNDS} • ${clock}`;
-  else if (mode === 'koth') { const lead = players.slice().sort((a, b) => b.score - a.score)[0]; info = `👑 King of the Hill • ${lead.name} ${lead.score}/${KOTH_TARGET}s • ${clock}`; }
-  else if (mode === 'potato') info = `🥔 Hot Potato • Round ${roundNum} • first to ${WIN_ROUNDS} • ${tn}`;
-  else if (mode === 'waves') info = `🐱 Wave ${waveInfo.wave} • ${waveInfo.left} cats left • ${tn}`;
-  else info = `Round ${roundNum} • first to ${WIN_ROUNDS} wins • ${tn}`;
+  else if (practice) info = seg('Practice', tn);
+  else if (mode === 'dm') info = seg(clock, 'Most knockouts wins', tn);
+  else if (mode === 'teams') info = seg(sides, `Round ${roundNum}`, `First to ${WIN_ROUNDS}`, tn);
+  else if (mode === 'fetch') info = seg(sides, clock, `First to ${WIN_ROUNDS}`, tn);
+  else if (mode === 'koth') { const lead = players.slice().sort((a, b) => b.score - a.score)[0]; info = seg(clock, lead.score ? `${lead.name} leads: ${lead.score} of ${KOTH_TARGET}s` : `First to ${KOTH_TARGET}s on the hill`, tn); }
+  else if (mode === 'waves') info = seg(`Wave ${waveInfo.wave}`, `${waveInfo.left} cat${waveInfo.left === 1 ? '' : 's'} left`, tn);
+  else info = seg(`Round ${roundNum}`, `First to ${WIN_ROUNDS} wins`, tn);
   if (state === 'playing' && MODES[mode].zone && !practice) { const z = zoneAt(roundTime); sub = z.last ? '🚐 The Dog Catcher has you surrounded!' : z.shrinking ? '🚐 The ring is shrinking! Stay inside it!' : `🚐 Ring shrinks in ${z.next}s`; }
   if (state === 'playing' && mode === 'potato' && potatoInfo.holder >= 0 && players[potatoInfo.holder]) sub = `🥔 ${dogLabel(players[potatoInfo.holder])} has the potato: ${Math.max(0, Math.ceil(potatoInfo.fuse / 60))}s!`;
   if ($('roundInfo').innerHTML !== info) $('roundInfo').innerHTML = info;
@@ -2875,7 +2876,7 @@ function update(dt, t) {
         const dx = zoneDrift[0] - zoneCX, dz = zoneDrift[1] - zoneCZ, L = Math.hypot(dx, dz) || 1, st = Math.min(L, 0.018 * dt);
         zoneCX += dx / L * st; zoneCZ += dz / L * st;
       }
-      if (prev === ZONE_MAX && zoneR < ZONE_MAX) { fx('zone'); killFeed('🚐 <b>The Dog Catcher is coming!</b>'); if (netRole === 'host') netEvents.push(['f']); }
+      if (prev === ZONE_MAX && zoneR < ZONE_MAX) { fx('zone'); catcherCall(); if (netRole === 'host') netEvents.push(['f']); }
     } else zoneR = ZONE_MAX;
     if (md.timed && roundTime >= DM_TIME) { endMatch(); return; }
     updateMode(dt); if (state !== 'playing') return;
@@ -2934,9 +2935,6 @@ function announce(text, speak = true) {
   const el = $('announce'); el.textContent = text; el.classList.remove('hidden');
   el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); annT = 120;
   wplay('uiAnn', 0.7, 1, 0);
-  if (speak && settings.announcer && window.speechSynthesis) {
-    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/[^\w\s!'.,-]/g, '')); u.pitch = 1.35; u.rate = 1.1; u.volume = Math.min(1, sfxVol / 100); speechSynthesis.speak(u); } catch (e) {}
-  }
 }
 
 // ---------- chat, emotes, speech bubbles ----------
@@ -3005,10 +3003,10 @@ function computeAwards() {
   const P = players;
   const best = (f, min = 1) => { let b = null, bv = -Infinity; for (const p of P) { const v = f(p); if (v > bv) { bv = v; b = p; } } return bv >= min ? [b, bv] : null; };
   const list = [], add = (icon, title, r, fmt) => { if (r) list.push([icon, title, r[0].id, fmt(r[1])]); };
-  add('🏅', 'Top Dog', best(p => p.st.kills), v => `${v} kills`);
+  add('🏅', 'Top Dog', best(p => p.st.kills), v => `${v} knockout${v === 1 ? "" : "s"}`);
   add('🐱', 'Cat Wrangler', best(p => p.st.catKills), v => `${v} cats`);
-  add('💣', 'Bomb Squad', best(p => p.st.bombKills), v => `${v} boom kills`);
-  add('🦷', 'Jaws', best(p => p.st.biteKills), v => `${v} bite kills`);
+  add('💣', 'Bomb Squad', best(p => p.st.bombKills), v => `${v} with bombs`);
+  add('🦷', 'Jaws', best(p => p.st.biteKills), v => `${v} with bites`);
   add('🎯', 'Sharpshooter', best(p => p.st.shots >= 10 ? p.st.hits / p.st.shots : 0, 0.05), v => `${Math.round(Math.min(1, v) * 100)}% hits`);
   add('🔫', 'Trigger Happy', best(p => p.st.shots, 30), v => `${v} shots`);
   add('💥', 'Heavy Hitter', best(p => Math.round(p.st.dmg), 80), v => `${v} damage`);
@@ -4040,7 +4038,7 @@ function clientEvent(e) {
       break;
     }
     case 'h': addShake(n(1) === mySlot || n(2) === mySlot ? 0.25 : 0.05); if (players[n(1)]) players[n(1)].hurtT = 18; hurtFrom(P(1), P(2)); break;
-    case 'f': killFeed('🚐 <b>The Dog Catcher is coming!</b>'); break;
+    case 'f': catcherCall(); break;
     case 'c': showCenter(String(e[1]).slice(0, 40), String(e[2]).slice(0, 90), Math.max(0, n(3))); break;
     case 'hc': hideCenter(); break;
     case 'e': clientEnd(e[1], e[2], e[3], e[4], e[5]); break;
@@ -4069,7 +4067,7 @@ function clientEnd(ids, title, sub, awards, stats) {
   const winners = (Array.isArray(ids) ? ids : []).map(i => players[i]).filter(Boolean).slice(0, 2);
   removePodium();
   if (winners.length) buildPodium(winners);
-  $('endTitle').textContent = String(title).slice(0, 60);
+  $('endTitle').textContent = String(title).slice(0, 60); voxEnd($('endTitle').textContent);
   $('endSub').textContent = String(sub).slice(0, 160);
   showAwards(awards);
   if (mySlot >= 0 && Array.isArray(stats) && Array.isArray(stats[mySlot])) recordLifetime(+stats[mySlot][0] || 0, +stats[mySlot][1] || 0, winners.includes(players[mySlot]));
@@ -5088,7 +5086,7 @@ const CHALLENGES = [
   { id: 'koth', t: 'Win a King of the Hill match', goal: 1, f: r => (r.won && r.mode === 'koth' ? 1 : 0) },
   { id: 'matches', t: 'Play 3 matches', goal: 3, f: () => 1 },
   { id: 'acc', t: 'Finish a match with 40% accuracy (20+ shots)', goal: 1, f: r => (r.st && r.st.shots >= 20 && r.st.hits / r.st.shots >= 0.4 ? 1 : 0), host: true },
-  { id: 'team', t: 'Win a team match (2v2 or Fetch)', goal: 1, f: r => (r.won && (r.mode === 'teams' || r.mode === 'fetch') ? 1 : 0) },
+  { id: 'team', t: 'Win a team match (Teams or Fetch)', goal: 1, f: r => (r.won && (r.mode === 'teams' || r.mode === 'fetch') ? 1 : 0) },
 ];
 function todayKey() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
 function dailyState() {
@@ -5731,7 +5729,7 @@ const CALLS = [
     if (netRole === 'host') netEvents.push(['an', t, speak ? 1 : 0]);
     const el = $('announce'); el.textContent = t; el.classList.remove('hidden');
     el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); annT = 130;
-    if (speak) { try { sfx.bark(4, 'blaster'); } catch (e) {} } else wplay('uiAnn', 0.7, 1, 0);
+    wplay('uiAnn', speak ? 0.45 : 0.7, 1, 0);
     if (speak) casterSpeak(t);
   };
   // client: show the line exactly as the host's caster said it
@@ -6481,46 +6479,51 @@ BD.crowdStand = function (p, x, z, ry, len, rows) {
 //      the arena, beach surroundings rebuilt, a proper breaking wave
 // =====================================================================
 
-// ---------- commentator voice: pick the most human-sounding voice the browser has ----------
-let casterVoice = null;
-function rankVoice(v) {
-  let s = 0;
-  if (/^en/i.test(v.lang)) s += 10; else return -1;
-  if (/en-GB/i.test(v.lang)) s += 4;
-  if (/natural|neural/i.test(v.name)) s += 40;
-  if (/online/i.test(v.name)) s += 12;
-  if (/google/i.test(v.name)) s += 10;
-  if (/ryan|thomas|guy|davis|tony|brian|daniel|arthur/i.test(v.name)) s += 5;
-  if (/espeak|compact|eloquence|fred|albert|zarvox|bad news|bells|boing|bubbles|cellos|whisper|trinoids|wobble|organ/i.test(v.name)) s -= 50;
-  return s;
+// ---------- the announcer: 180 recorded lines, one small file each, fetched just before they're needed ----------
+const VOX_DOGS = ['loaf', 'smirk', 'snort', 'nugget', 'frank', 'yowl', 'chonk', 'pouf'];
+const VOX_EACH = '@-double-doggo @-two-for-one-treat @-is-on-the-scent-double @-triple-treat @-hattrick-hound @-is-unleashed @-is-top-dog whos-a-good-boy-@-is @-best-in-show @-called-in-the-squirrel-strike-nuts-incoming @-unleashed-the-mailman-everybody-bark @-wins-the-match @-is-king-of-the-hill'.split(' ');
+const VOX_ANY = ('welcome-to-dogdays-let-the-fur-fly paws-at-the-ready-here-come-the-pups ladies-gentlemen-and-good-boys-it-is-match-time welcome-to-dogdays-and-that-is-a-triple-treat-for-the-corgi round-2 round-3 round-4 round-5 round-6 round-7 round-8 round-9 bark ' +
+  'first-bite-of-the-match and-we-have-first-bite-folks ooh-somebody-fetch-a-bandage its-a-draw tie-at-the-top double-ko-nobody-scores the-dog-catcher-is-coming mr-whiskers-is-down training-complete daily-challenges-complete level-up').split(' ');
+const VOX_MODE = {
+  teams: ['team-blue-takes-the-round', 'team-red-takes-the-round', 'team-blue-wins', 'team-red-wins'], fetch: ['goooal-team-blue-scores', 'goooal-team-red-scores', 'what-a-fetch-team-blue-scores', 'what-a-fetch-team-red-scores', 'team-blue-wins', 'team-red-wins'],
+  koth: ['the-hill-has-moved-sniff-it-out', 'new-hill-go-go-go'], waves: ['the-cats-won', 'next-wave', 'boss-wave', 'wave-cleared'],
+};
+for (let n = 1; n <= 10; n++) VOX_MODE.waves.push(...(n % 5 ? [`wave-${n}-here-kitty-kitty`, `wave-${n}-cats-on-the-prowl`] : [`wave-${n}-a-big-fat-cat-approaches-hiss`]), `wave-${n}-cleared-belly-rubs-all-round`, `wave-${n}-sent-packing`);
+const VOX_ALL = new Set([...VOX_ANY, ...Object.values(VOX_MODE).flat(), ...VOX_DOGS.flatMap(d => VOX_EACH.map(l => l.replace('@', d)))]);
+// what's written on the banner -> the clip that says it. Lines that vary too much to record fall back to a general version
+const VOX_NEAR = [[/^wave-\d+-(here|cats)-/, 'next-wave'], [/^wave-\d+-a-big/, 'boss-wave'], [/^wave-\d+-(cleared|sent)/, 'wave-cleared'], [/^level-up/, 'level-up'], [/^everyone-went-down/, 'double-ko-nobody-scores'], [/^(tie-at|shared-crown)/, 'tie-at-the-top'], [/^the-cats-won/, 'the-cats-won'], [/^team-(blue|red)-takes-round/, m => `team-${m[1]}-takes-the-round`], [/^([a-z]+)-wins$/, m => `${m[1]}-wins-the-match`]];
+function voxFind(text) {
+  const k = String(text).toLowerCase().replace(/[^a-z0-9 ]/g, '').trim().replace(/\s+/g, '-'); if (VOX_ALL.has(k)) return k;
+  for (const [re, to] of VOX_NEAR) { const m = re.exec(k); if (m) { const f = typeof to === 'function' ? to(m) : to; return VOX_ALL.has(f) ? f : null; } }
+  return null;
 }
-function pickCasterVoice() {
-  if (!window.speechSynthesis) return null;
-  const vs = speechSynthesis.getVoices();
-  if (settings.voice) { const v = vs.find(x => x.name === settings.voice); if (v) return (casterVoice = v); }
-  casterVoice = vs.filter(v => rankVoice(v) >= 0).sort((a, b) => rankVoice(b) - rankVoice(a))[0] || null;
-  return casterVoice;
+settings.annVol = clamp(Number.isFinite(+settings.annVol) && settings.annVol !== null && settings.annVol !== undefined ? +settings.annVol : 80, 0, 100);
+const voxGain = audioCtx.createGain(); voxGain.connect(master); const voxLevel = () => { voxGain.gain.value = settings.annVol / 100 * 0.95; }; voxLevel();
+const vox = { files: new Map(), now: null, until: 0, rank: 0, seq: 0, log: [] };
+// keep the small compressed files, and only unpack one to play it
+function voxFile(k) { let f = vox.files.get(k); if (!f) { f = fetch(`./voice/${k}.mp3`).then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); }).catch(() => { vox.files.delete(k); return null; }); vox.files.set(k, f); } return f; }
+// the lines this match could need, a couple at a time so they never hold anything else up
+let voxQ = [], voxBusy = 0;
+function voxWarm() { if (!settings.announcer) return; const want = [...VOX_ANY, ...(VOX_MODE[mode] || []), ...players.slice(0, cfg.players).flatMap(p => VOX_EACH.map(l => l.replace('@', p.name.toLowerCase())))]; voxQ = want.filter(k => VOX_ALL.has(k) && !vox.files.has(k)); voxStep(); voxStep(); }
+function voxStep() { if (voxBusy >= 2 || !voxQ.length) return; voxBusy++; voxFile(voxQ.shift()).finally(() => { voxBusy--; setTimeout(voxStep, 30); }); }
+// how much a line matters: a bigger moment cuts in, a smaller one lets the current line finish
+const voxRank = k => /wins|won$|draw|tie-at|king-of/.test(k) ? 5 : /top-dog|good-boy|best-in-show|takes-the-round|nobody-scores/.test(k) ? 4 : /strike|mailman|boss|big-fat|goooal|fetch-team|cleared|packing/.test(k) ? 3 : /^bark$/.test(k) ? 1 : 2;
+async function casterSpeak(text) {
+  const k = voxFind(text); if (!k || !settings.announcer || !settings.annVol || audioCtx.state !== 'running') return;
+  const rank = voxRank(k), t0 = performance.now(), busy = () => vox.now && audioCtx.currentTime < vox.until - 0.25; if (busy() && rank < vox.rank) return;
+  const me = ++vox.seq, raw = await voxFile(k); if (!raw || me !== vox.seq || performance.now() - t0 > 1200) return;      // too late to be worth saying
+  let buf; try { buf = await audioCtx.decodeAudioData(raw.slice(0)); } catch (e) { return; }
+  if (me !== vox.seq || (busy() && rank < vox.rank)) return;
+  const now = audioCtx.currentTime; if (vox.now) { const o = vox.now; o.g.gain.setTargetAtTime(0, now, 0.03); try { o.s.stop(now + 0.2); } catch (e) {} }
+  const s = audioCtx.createBufferSource(), g = audioCtx.createGain(); s.buffer = buf; s.connect(g); g.connect(voxGain); const n = { s, g }; s.onended = () => { g.disconnect(); if (vox.now === n) vox.now = null; }; s.start(now + 0.02);
+  vox.now = n; vox.rank = rank; vox.until = now + buf.duration; duckUntil = Math.max(duckUntil, vox.until + 0.1); vox.log.push(k); if (vox.log.length > 60) vox.log.shift();      // the music dips underneath
 }
-if (window.speechSynthesis) { pickCasterVoice(); speechSynthesis.onvoiceschanged = () => { pickCasterVoice(); fillVoiceList(); }; }
-function casterSpeak(text) {
-  if (!settings.announcer || !window.speechSynthesis) return;
-  try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(String(text).replace(/[^\w\s!'.,?:-]/g, '').replace(/!+/g, '!'));
-    const v = casterVoice || pickCasterVoice(); if (v) { u.voice = v; u.lang = v.lang; }
-    const natural = v && /natural|neural|online|google/i.test(v.name);
-    u.pitch = natural ? 1.05 : 1.0; u.rate = natural ? 1.08 : 1.02; u.volume = Math.min(1, sfxVol / 100);
-    speechSynthesis.speak(u);
-  } catch (e) {}
-}
-function fillVoiceList() {
-  const sel = $('setVoice'); if (!sel || !window.speechSynthesis) return;
-  const vs = speechSynthesis.getVoices().filter(v => rankVoice(v) >= 0).sort((a, b) => rankVoice(b) - rankVoice(a));
-  sel.textContent = '';
-  const auto = document.createElement('option'); auto.value = ''; auto.textContent = `Best available${casterVoice ? ` (${casterVoice.name})` : ''}`; sel.appendChild(auto);
-  for (const v of vs) { const o = document.createElement('option'); o.value = v.name; o.textContent = `${v.name} (${v.lang})${/natural|neural/i.test(v.name) ? ' ★' : ''}`; sel.appendChild(o); }
-  sel.value = settings.voice || '';
-}
+function voxEnd(title) { casterSpeak(String(title).replace(/^[^\w]+/, '')); }
+{ let last = '', at = 0; const say = t => { const n = performance.now(); if (t === last && n - at < 15000) return; last = t; at = n; casterSpeak(t); };
+  const b = showCenter; showCenter = function (big, sub, frames) { b(big, sub, frames);
+    if (big === '3' && /^Round \d+$/.test(sub)) say(sub + '!'); else if (big === 'BARK!') casterSpeak(big); else if ((big === '🏆' || big === '🐾') && /^(Team|Double|Everyone)/.test(sub)) casterSpeak(sub.replace(/ round \d+!$/, ' round!').replace(/^(Team \w+) takes round.*/, '$1 takes the round!')); }; }
+{ const b = startMatch; startMatch = function (...a) { const r = b.apply(this, a); setTimeout(voxWarm, 400); return r; }; }
+{ const b = clientEvent; clientEvent = function (e) { if (Array.isArray(e) && e[0] === 'in') setTimeout(voxWarm, 400); return b(e); }; }
 
 // ---------- realistic blood ----------
 const dropGeo = new THREE.SphereGeometry(0.09, 10, 8);
@@ -6747,9 +6750,7 @@ function waveGeo(W) {
   extrasFrame = function (dt, t) { baseExtras(dt, t); keepGoreInside(); };
 }
 function wireVoice() {
-  fillVoiceList();
-  $('setVoice').addEventListener('change', e => { settings.voice = e.target.value || null; saveSettings(); casterVoice = null; pickCasterVoice(); fillVoiceList(); casterSpeak(pick(['Paws at the ready!', 'Who is a good boy?', 'What a fetch!'])); });
-  $('testVoice').addEventListener('click', () => { ensureAudio(); casterSpeak('Welcome to DogDays! And that is a TRIPLE TREAT for the Corgi!'); });
+  $('testVoice').addEventListener('click', () => { ensureAudio(); vox.now = null; casterSpeak(pick(['Welcome to DogDays! And that is a TRIPLE TREAT for the Corgi!', 'Welcome to DogDays! Let the fur fly!', 'Ladies, gentlemen and good boys, it is MATCH TIME!'])); });
 }
 
 
@@ -8531,7 +8532,7 @@ function priceOf(k, item) { const i = COS[k].indexOf(item); const base = { wins:
 }; }
 
 // ================= ACCESSIBILITY =================
-settings.textSize = settings.textSize || '100'; settings.shakeAmt = settings.shakeAmt ?? '100'; settings.reduceFlash = settings.reduceFlash || 'off'; settings.subs = settings.subs || 'on'; settings.replays = settings.replays || 'on'; settings.rumble = settings.rumble || 'on';
+settings.textSize = settings.textSize || '100'; settings.shakeAmt = settings.shakeAmt ?? '100'; settings.reduceFlash = settings.reduceFlash || 'off'; settings.replays = settings.replays || 'on'; settings.rumble = settings.rumble || 'on';
 function applyA11y() {
   document.documentElement.style.setProperty('--uiz', String(+((+settings.textSize || 100) / 100 * clamp(Math.min(innerWidth / 1700, innerHeight / 950), 1, 2.4)).toFixed(3)));   // big screens get bigger panels too
   { const z = parseFloat(document.documentElement.style.getPropertyValue('--uiz')) || 1; document.documentElement.style.setProperty('--uizm', String(innerWidth >= 1000 && innerHeight > 560 ? Math.max(1, Math.min(z, innerWidth / 1060, innerHeight / 640)).toFixed(3) : Math.min(z, 1.25))); }
@@ -8541,29 +8542,23 @@ addEventListener('resize', applyA11y);
 { const bSh = addShake; addShake = function (a) { return bSh(a * (+settings.shakeAmt / 100)); }; }
 { const bHF = hurtFlash; hurtFlash = function (n) { return bHF(settings.reduceFlash === 'on' ? n * 0.2 : n); }; }
 { const bHM = hitMarker; hitMarker = function (x, z, k) { return bHM(x, z, settings.reduceFlash === 'on' ? false : k); }; }
-const subBox = document.createElement('div'); subBox.id = 'subs'; document.body.appendChild(subBox);
-function subtitle(text) { if (settings.subs !== 'on' || !text) return; subBox.textContent = '🎙️ ' + text; subBox.classList.add('on'); clearTimeout(subBox._t); subBox._t = setTimeout(() => subBox.classList.remove('on'), 3200); }
-{ const bCS = casterSpeak; casterSpeak = function (text) { subtitle(text); return bCS(text); }; }
-{ const bAn = announce; announce = function (text, speak = true) { if (speak) subtitle(text); return bAn(text, speak); }; }
 (function a11ySettings() {
   const grid = document.querySelector('#settings .sxGrid'); if (!grid) return;
   const box = document.createElement('div'); box.className = 'sxItem wide';
   const row = (id, label, opts) => `<div class="label">${label}</div><div class="row" id="${id}">${opts.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('')}</div>`;
   box.innerHTML = `<div class="sxSplit">
     <div>${row('setText', 'Text size', [['100', 'Normal'], ['125', 'Large'], ['150', 'Huge']])}${row('setShake', 'Screen shake', [['100', 'Full'], ['50', 'Half'], ['0', 'Off']])}</div>
-    <div>${row('setFlash', 'Reduce flashing', [['off', 'Off'], ['on', 'On']])}${row('setSubs', 'Announcer subtitles', [['on', 'On'], ['off', 'Off']])}</div>
+    <div>${row('setFlash', 'Reduce flashing', [['off', 'Off'], ['on', 'On']])}</div>
     <div>${row('setReplay', 'Replay clips', [['on', '🎬 On'], ['off', 'Off']])}${row('setRumble', 'Controller rumble', [['on', 'On'], ['off', 'Off']])}</div></div>`;
   grid.insertBefore(box, grid.firstChild);
   const bind = (id, key) => { const r = $(id); const mark = () => r.querySelectorAll('button').forEach(b => b.classList.toggle('sel', String(settings[key]) === b.dataset.v)); mark(); r.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; settings[key] = b.dataset.v; saveSettings(); applyA11y(); mark(); }); };
-  bind('setText', 'textSize'); bind('setShake', 'shakeAmt'); bind('setFlash', 'reduceFlash'); bind('setSubs', 'subs'); bind('setReplay', 'replays'); bind('setRumble', 'rumble');
+  bind('setText', 'textSize'); bind('setShake', 'shakeAmt'); bind('setFlash', 'reduceFlash'); bind('setReplay', 'replays'); bind('setRumble', 'rumble');
   const lab = document.createElement('div'); lab.className = 'label'; lab.style.gridColumn = '1/-1'; lab.textContent = '';
 })();
 applyA11y();
 { const st = document.createElement('style'); st.textContent = `
-  #hud, #menu .panel, .overlay > .panel, #padPanels, #subs { zoom: var(--uiz, 1); }
+  #hud, #menu .panel, .overlay > .panel, #padPanels { zoom: var(--uiz, 1); }
   body.calm #hurt, body.calm #vig { opacity: 0.25 !important; } body.calm #hitMark.kill { filter: none; }
-  #subs { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); background: rgba(0,0,0,0.72); color: #fff; padding: 6px 14px; border-radius: 10px; font-size: 1rem; z-index: 25; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 80vw; text-align: center; }
-  #subs.on { opacity: 1; }
   #emoWheel { position: fixed; left: 50%; top: 50%; width: 0; height: 0; z-index: 30; pointer-events: none; }
   #emoWheel.hidden { display: none; }
   #emoWheel .wc { position: absolute; transform: translate(-40px, -14px); width: 80px; text-align: center; font-weight: 800; color: #ffcc66; text-shadow: 0 2px 4px #000; }
@@ -9081,8 +9076,8 @@ function afterRender(now) {
 // ================= DOGDAYS: MAIN MENU =================
 const LOGO = document.getElementById('bootLogo') ? document.getElementById('bootLogo').src : '';
 document.querySelectorAll('img.logo').forEach(i => { i.src = LOGO; });
-const MODE_TIPS = { lds: 'Every dog for itself. Last one standing takes the round.', teams: 'Two against two. Look after your teammate.', dm: 'Most knockouts when the clock runs out wins.', fetch: 'Grab the ball and carry it home to score.',
-  koth: 'Hold the hill to rack up the seconds.', potato: 'Pass it on before it goes bang.', waves: 'Team up and survive wave after wave of cats.' };
+const MODE_TIPS = { lds: 'Every dog for itself. Last one standing takes the round.', teams: 'Blue against Red. The last team standing takes the round.', dm: 'You come back every time. Most knockouts when time runs out wins.', fetch: 'Two teams, one ball. Carry it to your goal to score.',
+  koth: 'Stand on the hill to score. The hill moves around.', potato: 'Bump into another dog to pass the potato on before it goes bang.', waves: 'Team up and survive wave after wave of cats.' };
 (function dogdaysMenu() {
   const panel = document.querySelector('#menu .panel'), el = id => document.getElementById(id), kids = [...panel.children];
   const mkd = (cls, ...c) => { const d = document.createElement('div'); d.className = cls; d.append(...c.filter(Boolean)); return d; };
@@ -9156,7 +9151,6 @@ const trackGain = audioCtx.createGain(); musicBus.disconnect(); musicBus.connect
 // "Dog Days": the new theme tune, a sunny neon synth number with the dogs on backing vocals
 // the music reacts: muffled while paused or knocked out, more urgent when it's down to the last few
 let duckUntil = 0;
-{ const b = casterSpeak; casterSpeak = function (x) { if (settings.announcer) duckUntil = audioCtx.currentTime + 0.5 + String(x).length * 0.055; return b(x); }; }
 let musicMood = () => {};
 { const b = extrasFrame; extrasFrame = function (dt, t) { b(dt, t); try { playerCues(dt); ambience(dt); musicMood(); } catch (e) { if (!window.__warned) { window.__warned = 1; console.warn(e); } } }; }
 
@@ -9197,7 +9191,7 @@ function padNavPress(what) {
   const top = ['settings', 'wardrobe', 'editor', 'pause'].map(id => open.find(o => o.id === id)).find(Boolean) || open[open.length - 1];
   if (what === 'start') { if (state === 'menu') { if (top && top.id === 'menu') $('startBtn').click(); } else if (state === 'matchEnd') { const a = $('againBtn'); if (a.offsetWidth) a.click(); } else togglePause(); return; }
   if (!top) return;
-  if (what === 'b') { if (top.id === 'menu' || top.id === 'end') return; if (top.id === 'pause' || top.id === 'settings' || top.id === 'wardrobe') { const c = [...top.querySelectorAll('button')].find(x => /^\W*(done|close|back|resume)/i.test(x.textContent)); c ? c.click() : togglePause(); } return; }
+  if (what === 'b') { if (top.id === 'menu' || top.id === 'end') return; if (top.id !== 'endScreen' && top.id !== 'joinPanel') { const c = [...top.querySelectorAll('button')].find(x => /^\W*(done|close|back|resume)/i.test(x.textContent)); c ? c.click() : togglePause(); } return; }
   const items = [...top.querySelectorAll('button, select, input:not([type=text]), summary')].filter(e => !e.disabled && e.offsetWidth && e.offsetHeight && !e.closest('.hidden') && (e.tagName === 'SUMMARY' || !e.closest('details:not([open])'))); if (!items.length) return;
   const mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   let cur = items.includes(padNav.el) ? padNav.el : null;
@@ -11025,9 +11019,9 @@ let tPrev = 'menu'; const fpsBox = document.createElement('div'); fpsBox.id = 'f
   const panel = (id, title, body) => { const o = document.createElement('div'); o.id = id; o.className = 'overlay hidden'; o.style.zIndex = 41; o.innerHTML = `<div class="panel sp"><h2>${title}</h2><div class="spBody">${body}</div><div class="row" style="margin-top:12px"><button class="big spClose" style="margin-top:0">Done</button></div></div>`; document.body.appendChild(o); o.querySelector('.spClose').addEventListener('click', () => hide(id)); o.addEventListener('click', e => { if (e.target === o) hide(id); }); return o; };
   const T = panel('trophies', '🏆 Trophies', ''); panel('credits', '🎬 Credits', `
     <h3>DogDays</h3><p>Created and directed by <b>richardy21uk</b>.</p><p>Code, 3D scenery, weapons, textures, music and sound effects made with <b>Claude</b>, Anthropic's AI model, under their direction.</p>
-    <h3>Built with</h3><p><b>three.js</b> r160 · MIT licence · © 2010–2023 three.js authors<br><b>PeerJS</b> 1.5.4 · MIT licence · © 2015 Michelle Bu and Eric Zhang</p><p>The announcer uses the voices already on your computer.</p>
+    <h3>Built with</h3><p><b>three.js</b> r160 · MIT licence · © 2010–2023 three.js authors<br><b>PeerJS</b> 1.5.4 · MIT licence · © 2015 Michelle Bu and Eric Zhang</p><p>Announcer voice made by <b>richardy21uk</b> with <b>Chatterbox</b> by Resemble AI.</p>
     <h3>Good to know</h3><p>Contains cartoon violence, with optional blood you can swap for fluff in Settings. Flashing effects can be reduced in Settings. Your progress is saved in this browser only, and the game keeps no personal data about you. Online matches connect browsers directly where they can, and through a relay service where they can't, so people you play with may be able to see your internet address.</p><p class="fine">No real dogs were barked at in the making of this game.</p>`);
-  const draw = () => { const n = Object.keys(troph.got).length; T.querySelector('h2').textContent = `🏆 Trophies  ${n}/${TROPHY.length}`; T.querySelector('.spBody').innerHTML = '<div class="tGrid">' + TROPHY.map(([id, ic, nm, d, goal]) => { const g = troph.got[id], p = goal ? Math.min(goal, tProg(id)) : 0; return `<div class="tr ${g ? 'got' : ''}"><span>${ic}</span><div><b>${nm}</b><i>${d}</i>${goal && !g ? `<div class="tb"><u style="width:${p / goal * 100}%"></u></div><small>${p}/${goal}</small>` : ''}</div></div>`; }).join('') + '</div>'; };
+  const draw = () => { const n = Object.keys(troph.got).length; T.querySelector('h2').textContent = `Trophies: ${n} of ${TROPHY.length}`; T.querySelector('.spBody').innerHTML = '<div class="tGrid">' + TROPHY.map(([id, ic, nm, d, goal]) => { const g = troph.got[id], p = goal ? Math.min(goal, tProg(id)) : 0; return `<div class="tr ${g ? 'got' : ''}"><span>${ic}</span><div><b>${nm}</b><i>${d}</i>${goal && !g ? `<div class="tb"><u style="width:${p / goal * 100}%"></u></div><small>${p}/${goal}</small>` : ''}</div></div>`; }).join('') + '</div>'; };
   const tools = document.querySelector('.mxTools'); if (tools) for (const [id, t, f] of [['trophyBtn', 'Trophies', () => { draw(); show('trophies'); }], ['creditsBtn', 'Credits', () => show('credits')]]) { const b = document.createElement('button'); b.id = id; b.textContent = t; b.addEventListener('click', e => { e.currentTarget.blur(); f(); }); tools.appendChild(b); }
   addEventListener('keydown', e => { if (e.key !== 'Escape') return; for (const id of ['trophies', 'credits']) if (!$(id).classList.contains('hidden')) { hide(id); e.stopImmediatePropagation(); } }, true);
   // display, sound and save options, in an order that makes sense
@@ -11036,7 +11030,7 @@ let tPrev = 'menu'; const fpsBox = document.createElement('div'); fpsBox.id = 'f
   const snd = item('<div class="label">Volume</div><div class="slider">🎵 Music <input type="range" id="musicVol2" min="0" max="100" aria-label="Music volume"></div><div class="slider">🔊 Effects <input type="range" id="sfxVol2" min="0" max="100" aria-label="Effects volume"></div>');
   const sav = item('<div class="label">Your progress</div><div class="row"><button id="saveOut">⬇ Back up</button><button id="saveIn">⬆ Restore</button><button id="saveWipe">Reset progress</button></div><div class="tag" id="saveMsg">Level, bones, wardrobe and trophies live in this browser. Back them up to move to another one.</div>');
   const all = [...grid.children], a11y = all.find(x => x.querySelector('.sxSplit')), keysB = all.find(x => x.querySelector('#keyList'));
-  const order = [disp, all.find(x => x.querySelector('#setQuality')), all.find(x => x.querySelector('#setHdr')), snd, all.find(x => x.querySelector('#setAnn')), all.find(x => x.querySelector('#setVoice')), all.find(x => x.querySelector('#setCamera')), all.find(x => x.querySelector('#setXhair')), all.find(x => x.querySelector('#setCb')), all.find(x => x.querySelector('.goreRow')), sav, a11y, keysB].filter(Boolean); for (const x of [...order, ...all.filter(x => !order.includes(x))]) grid.appendChild(x);
+  const order = [disp, all.find(x => x.querySelector('#setQuality')), all.find(x => x.querySelector('#setHdr')), snd, all.find(x => x.querySelector('#setAnn')), all.find(x => x.querySelector('#setCamera')), all.find(x => x.querySelector('#setXhair')), all.find(x => x.querySelector('#setCb')), all.find(x => x.querySelector('.goreRow')), sav, a11y, keysB].filter(Boolean); for (const x of [...order, ...all.filter(x => !order.includes(x))]) grid.appendChild(x);
   const root = document.documentElement, fs = $('fsBtn'), fsMark = () => { const on = !!document.fullscreenElement; fs.textContent = on ? '⛶ Leave full screen' : '⛶ Full screen'; fs.classList.toggle('sel', on); }; if (!root.requestFullscreen) fs.disabled = true; fs.addEventListener('click', () => { (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen({ navigationUI: 'hide' })).catch(() => {}); }); document.addEventListener('fullscreenchange', fsMark);
   if (settings.fps !== 'on') settings.fps = 'off'; const fr = $('setFps'), fm = () => fr.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === settings.fps)); fm(); fr.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; settings.fps = b.dataset.v; saveSettings(); fm(); });
   for (const k of ['musicVol', 'sfxVol']) { const a = $(k), b = $(k + '2'); const sync = () => { b.value = a.value; }; sync(); a.addEventListener('input', sync); b.addEventListener('input', () => { a.value = b.value; a.dispatchEvent(new Event('input', { bubbles: true })); a.dispatchEvent(new Event('change', { bubbles: true })); }); for (const s of ['settingsBtn', 'pauseSettingsBtn']) $(s).addEventListener('click', sync); }
@@ -14133,6 +14127,173 @@ Object.assign(WREC, {
 if (themeKey && arenaGroup) { TODX.tables(themeKey); todLamps(themeKey); todFind(arenaGroup); setTime(tod); }
 
 
+
+
+// =====================================================================
+// 57. TIDY SCREENS: one look for every panel, settings in tabs, a "How to play" page, and your own dog's readout during a match
+// =====================================================================
+const mkEl = (tag, cls, html) => { const d = document.createElement(tag); if (cls) d.className = cls; if (html !== undefined) d.innerHTML = html; return d; };
+// a row of tabs above a set of pages
+function tabbed(host, pages, start = 0) {
+  const bar = mkEl('div', 'tabBar'), wrap = mkEl('div', 'tabPages'); bar.setAttribute('role', 'tablist');
+  const go = k => { [...bar.children].forEach((b, i) => { b.classList.toggle('sel', i === k); b.setAttribute('aria-selected', i === k); }); [...wrap.children].forEach((p, i) => p.classList.toggle('hidden', i !== k)); wrap.scrollTop = 0; };
+  pages.forEach(([t, node], i) => { const b = mkEl('button', '', t); b.setAttribute('role', 'tab'); b.addEventListener('click', () => go(i)); bar.appendChild(b); node.classList.add('tabPage'); wrap.appendChild(node); }); host.append(bar, wrap); go(start); return { bar, wrap, go };
+}
+const sheet = (id, title, z = 41) => { const o = mkEl('div', 'overlay hidden'); o.id = id; o.style.zIndex = z; o.innerHTML = `<div class="panel sheet"><h2>${title}</h2><div class="shBody"></div><div class="shFoot"><button class="big spClose">Done</button></div></div>`; document.body.appendChild(o); const shut = () => hide(id); o.querySelector('.spClose').addEventListener('click', shut); o.addEventListener('click', e => { if (e.target === o) shut(); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !o.classList.contains('hidden')) { shut(); e.stopImmediatePropagation(); } }, true); return o.querySelector('.shBody'); };
+const nice = c => ({ ShiftLeft: 'Shift', ShiftRight: 'Right Shift', ControlLeft: 'Ctrl', Space: 'Space', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Period: '.', Comma: ',' })[c] || keyName(c);
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1), kbd = (...k) => k.map(x => `<kbd>${esc(x)}</kbd>`).join('');
+
+// ---------- settings: one line per option, sorted into tabs ----------
+(function tidySettings() {
+  const grid = document.querySelector('#settings .sxGrid'), panel = document.querySelector('#settings .panel'); if (!grid) return;
+  const rel = (id, map) => { const r = $(id); if (r) r.querySelectorAll('button').forEach(b => { if (map[b.dataset.v]) b.textContent = map[b.dataset.v]; }); return r; };
+  const line = (label, ctl, note) => { const d = mkEl('div', 'sLine'), l = mkEl('div', 'sName', `<b>${label}</b>${note ? `<i>${note}</i>` : ''}`), c = mkEl('div', 'sCtl'); c.append(...[].concat(ctl).filter(Boolean)); d.append(l, c); return d; };
+  const page = (...l) => { const p = mkEl('div'); p.append(...l.filter(Boolean)); return p; }, onoff = { on: 'On', off: 'Off' };
+  const vol = id => { const i = $(id); i.closest('.slider').remove(); i.className = 'sRange'; return i; };
+  const annR = mkEl('input', 'sRange'); annR.type = 'range'; annR.min = 0; annR.max = 100; annR.id = 'annVol'; annR.value = settings.annVol; annR.setAttribute('aria-label', 'Announcer volume'); annR.addEventListener('input', () => { settings.annVol = +annR.value; voxLevel(); saveSettings(); });
+  const gore = grid.querySelector('.goreRow'); gore.querySelector('[data-gore=full]').textContent = 'Blood'; gore.querySelector('[data-gore=cartoon]').textContent = 'Cartoon fluff';
+  const turn = $('setTurn'), cam = rel('setCamera', { arena: 'Whole arena', follow: 'Follow my dog', action: 'Action', chase: 'Behind my dog', top: 'Straight down' }), test = $('testVoice') || mkEl('button'); test.id = 'testVoice'; test.textContent = 'Play a line';
+  const hdr = line('HDR and wide colour', rel('setHdr', { auto: 'Auto', on: 'On', off: 'Off' }), ' '); { const m = $('hdrMsg'); m.removeAttribute('style'); hdr.querySelector('i').replaceWith(m); }
+  const old = $('camTurnBox'), turnL = line('Turning speed', turn, 'For the “Behind my dog” view.'); if (old) old.remove(); turnL.id = 'camTurnBox';
+  const keys = $('keyList'), reset = $('resetKeys'); reset.textContent = 'Reset keys';
+  const relay = $('relayApp').closest('.sxItem'), save = $('saveOut').closest('.sxItem'); relay.querySelector('.label').remove(); save.querySelector('.label').remove(); $('relaySave').textContent = 'Save'; $('relayTest').textContent = 'Test'; $('saveOut').textContent = 'Back up'; $('saveIn').textContent = 'Restore'; $('relayMsg').removeAttribute('style'); $('relayKey').type = 'password'; $('relayKey').autocomplete = 'off';
+  const block = (t, body) => { const d = mkEl('div', 'sBlock', `<b>${t}</b>`); d.append(...body.childNodes); return d; };
+  const pages = [
+    ['Picture', page(line('Full screen', $('fsBtn')), line('Graphics', rel('setQuality', { auto: 'Auto', high: 'High', low: 'Low' }), 'Low runs faster on older computers.'), hdr, line('Text size', $('setText')), line('Colour-blind friendly colours', rel('setCb', onoff)), line('Frame rate counter', $('setFps')))],
+    ['Sound', page(line('Music', vol('musicVol2')), line('Effects', vol('sfxVol2')), line('Announcer volume', annR), line('Announcer', [rel('setAnn', onoff), test]))],
+    ['Game', page(line('Camera', cam, 'Press V in a match to change it. Mouse wheel zooms.'), turnL, line('Crosshair', rel('setXhair', onoff)), line('Aim marker on the floor', rel('setFloorMark', onoff)), line('Knockouts', gore), line('Screen shake', $('setShake')), line('Reduce flashing', $('setFlash')), line('Replay clips', rel('setReplay', onoff)))],
+    ['Controls', page(mkEl('div', 'sHint', 'Click a key, then press the new one. Mouse: left click shoots, right click bites.'), keys, line('Controller rumble', $('setRumble')), line('Back to the original keys', reset))],
+    ['More', page(block('Your progress', save), block('Online relay', relay))],
+  ];
+  const close = $('closeSettings'), foot = mkEl('div', 'shFoot'); foot.appendChild(close); panel.className = 'panel sheet'; panel.textContent = ''; panel.appendChild(mkEl('h2', '', 'Settings')); const body = mkEl('div', 'shBody'); panel.append(body, foot); tabbed(body, pages);
+})();
+
+// ---------- how to play ----------
+{ const body = sheet('howto', 'How to play'), draw = () => {
+    const K = KEYMAP[0], P = PAD_STYLES[padStyle(navigator.getGamepads ? [...navigator.getGamepads()].find(g => g && g.connected) : null)], T = touchMode;
+    const basics = mkEl('div', '', `<ol class="hwList"><li><b>Knock out the other dogs.</b> Shoot, bite, throw things and use your dog’s special move.</li><li><b>Grab what’s on the floor.</b> Walk over a weapon or power-up to pick it up. Your blaster never runs out.</li><li><b>Stay inside the white ring.</b> It shrinks after a while, and being outside hurts.</li><li><b>Watch out for the arena.</b> Every map has its own surprises, and lightning strikes where the ground glows.</li></ol><p class="sHint">New here? <b>Practice</b> on the main menu walks you through each move.</p>`);
+    const rows = T ? [['Move', 'Left stick'], ['Aim and shoot', 'Right stick'], ['Bite', '🦷'], ['Dash', '💨'], ['Throw', '💣 Hold, then let go'], ['Special move', '⭐'], ['Reload', '🔄'], ['Emotes', '😀']]
+      : [['Move', kbd(nice(K.up), nice(K.left), nice(K.down), nice(K.right)), P.move], ['Aim', 'Mouse', P.aim], ['Shoot', 'Left click', P.shoot], ['Bite', 'Right click or ' + kbd(nice(K.bite)), P.bite], ['Dash', kbd(nice(K.dash)), P.dash], ['Throw', 'Hold ' + kbd(nice(K.bomb)) + 'to aim, let go to throw', P.bomb], ['Special move', kbd(nice(K.special || 'KeyF')), P.special], ['Reload', kbd(nice(K.reload)), P.reload], ['Change camera', kbd('V'), 'View'], ['Emotes and calls', kbd('1') + ' to ' + kbd('7'), P.emote], ['Chat', kbd('Enter'), ''], ['Pause', kbd('Esc'), 'Menu']];
+    const ctl = mkEl('div', '', `<table class="hwKeys"><tr><th></th><th>${T ? 'Touch' : 'Keyboard and mouse'}</th>${T ? '' : '<th>Controller</th>'}</tr>${rows.map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td>${T ? '' : `<td>${c ? kbd(c) : ''}</td>`}</tr>`).join('')}</table>`);
+    const modes = mkEl('div', 'hwCards', Object.entries(MODES).filter(([k]) => MODE_TIPS[k]).map(([k, m]) => `<div><span>${m.icon}</span><div><b>${m.name}</b><i>${MODE_TIPS[k]}</i></div></div>`).join(''));
+    const dogs = mkEl('div', 'hwCards', DOGS.map((d, i) => `<div><span>${SPECIALS[i].icon}</span><div><b><em style="background:${d.hex}"></em>${d.nick} the ${d.name}: ${SPECIALS[i].name}</b><i>${cap(SPECIALS[i].desc)}. Ready again after ${Math.round(SPECIALS[i].cd / 60)}s.</i></div></div>`).join(''));
+    const more = mkEl('div', '', `<p class="sHint">Up to four people can share this computer. Set it up in <b>Match settings</b>. Controllers work best.</p><table class="hwKeys sm"><tr><th></th><th>Player 2</th><th>Player 3</th><th>Player 4</th></tr>${[['Move', 'Arrow keys', 'I J K L', 'T F G H'], ['Turn', 'Num 4 / 6', 'U / O', '5 / 6'], ['Shoot', 'Num 0', 'Space', 'V'], ['Bite', 'Num 5', 'M', 'X'], ['Dash', 'Num .', 'N', 'C'], ['Reload', 'Num +', 'P', 'B'], ['Throw', 'Num 8', ',', 'Z'], ['Special', 'Num 9', '.', '7']].map(r => `<tr><td>${r[0]}</td>${r.slice(1).map(x => `<td>${kbd(x)}</td>`).join('')}</tr>`).join('')}</table>`);
+    body.textContent = ''; tabbed(body, [['Basics', basics], ['Controls', ctl], ['Modes', modes], ['Special moves', dogs], ...(T ? [] : [['Sharing a computer', more]])]); };
+  window.addEventListener('dd-howto', () => { draw(); show('howto'); }); }
+const howBtn = id => { const b = mkEl('button', '', 'How to play'); b.id = id; b.addEventListener('click', e => { e.currentTarget.blur(); window.dispatchEvent(new Event('dd-howto')); }); return b; };
+
+// ---------- the main menu ----------
+(function tidyMenu() {
+  const play = document.querySelector('#menu .mxPlay'), side = document.querySelector('#menu .mxSide'); if (!play) return;
+  const fold = [...play.querySelectorAll('details')][0], g = fold.querySelector('.msgrid'), body = sheet('matchSet', 'Match settings');
+  const sect = (t, list) => { const d = mkEl('div', 'sGroup', `<h3>${t}</h3>`); for (const [id, name, note] of list) { const c = $(id), l = mkEl('label', 'sLine'); l.htmlFor = id; l.append(mkEl('span', 'sName', `<b>${name}</b>${note ? `<i>${note}</i>` : ''}`), mkEl('span', 'sCtl')); l.lastChild.appendChild(c); if (c.type === 'checkbox') c.classList.add('sw'); d.appendChild(l); } return d; };
+  $('msPlayers').querySelectorAll('option').forEach(o => { o.textContent = o.value; });
+  const cols = mkEl('div', 'sCols');
+  cols.append(sect('Match', [['msPlayers', 'Dogs in the arena'], ['msRounds', 'Wins needed', 'Rounds, or goals in Fetch.'], ['msMinutes', 'Time limit', 'Deathmatch, Fetch and King of the Hill.'], ['msFF', 'Friendly fire', 'Hurt your own team.']]), sect('Arena', [['msTime', 'Time of day', 'Outdoor maps.'], ['msWx', 'Weather', 'Outdoor maps.'], ['msHazards', 'Arena hazards', 'Lawnmowers, waves, the vet and so on.']]), sect('Items', [['msPickups', 'Weapons to pick up'], ['msPowerups', 'Power-ups'], ['msBombs', 'Bombs at the start']]));
+  const loc = mkEl('div', 'sGroup', '<h3>Who’s playing on this computer</h3><p class="sHint">Click a dog to switch it between a person and a bot.</p>'); loc.appendChild($('localRow')); cols.appendChild(loc); body.appendChild(cols); g.remove();
+  const btn = mkEl('button', 'msBtn'); btn.id = 'msBtn'; btn.addEventListener('click', e => { e.currentTarget.blur(); fold.dispatchEvent(new Event('toggle')); show('matchSet'); }); fold.replaceWith(btn);
+  const sum = () => { const o = id => { const e = $(id), x = e.options[e.selectedIndex]; return x ? x.textContent.replace(/^[^\w]+/, '').replace(/ \(.*/, '') : ''; }, wx = o('msWx'), tm = o('msTime'); btn.innerHTML = `<b>Match settings</b><small>${[o('msPlayers') + ' dogs', MODES[mode].rounds || mode === 'fetch' ? 'first to ' + o('msRounds') : '', MODES[mode].timed ? o('msMinutes') : '', tm === 'Random' ? '' : tm, wx === 'Random' ? '' : wx].filter(Boolean).join(' · ')}</small>`; };
+  body.addEventListener('change', sum); $('modeRow').addEventListener('click', sum); { const b = renderMatchSettings; renderMatchSettings = function () { b(); sum(); }; } setTimeout(sum, 0);
+  // headings and helper lines
+  for (const h of play.querySelectorAll('.label')) if (h.textContent === 'Bots') h.textContent = 'Bot skill';
+  const mk = (row, id) => { const t = mkEl('div', 'modeTip dogTip'); t.id = id; $(row).after(t); return t; }, tips = [mk('breedRow', 'dogTip'), mk('joinBreeds', 'joinTip')];
+  { const b = renderBreedPickers, say = () => { const s = SPECIALS[myBreed]; if (s) for (const t of tips) t.innerHTML = `<b>${s.icon} ${s.name}</b> ${esc(cap(s.desc))}.`; }; renderBreedPickers = function () { b(); say(); }; say(); }
+  // right-hand side: play with friends first, then everything else
+  const tools = side.querySelector('.mxTools'), online = [...side.querySelectorAll('.label')].find(l => l.textContent === 'Play online'), daily = $('dailyBox'), ctl = [...side.querySelectorAll('details')].find(d => d !== daily); if (ctl) ctl.remove();
+  tools.prepend(howBtn('howBtn')); for (const id of ['practiceBtn', 'wardrobeBtn', 'trophyBtn', 'boardBtn', 'editorBtn', 'settingsBtn', 'creditsBtn']) if ($(id)) tools.appendChild($(id));
+  online.textContent = 'Play with friends'; $('hostBtn').textContent = 'Host a game'; $('codeBox').placeholder = 'Join code or link'; const more = mkEl('div', 'label', 'More'); side.append(more, tools, daily);
+  // joining: the key list was a wall of text
+  const jc = document.querySelector('#joinPanel .controls'); if (jc) jc.remove(); const jw = [...document.querySelectorAll('#joinPanel button')].find(b => /Wardrobe/.test(b.textContent)); if (jw) { jw.textContent = 'Wardrobe'; jw.after(howBtn('howBtn2')); }
+  // the party box
+  $('copyBtn').textContent = 'Copy'; $('watchCopy').textContent = 'Copy'; const L = $('lobby'), lab = L.querySelector('.label'); lab.textContent = 'Send this link to your friends'; const wr = $('watchBox').closest('.row'); wr.before(mkEl('div', 'label', 'Link for watching only')); const fine = L.querySelector('.tag.small'); if (fine) fine.textContent = 'No account needed. Your party stays together between matches.';
+})();
+
+// ---------- pause ----------
+{ const p = document.querySelector('#pause .panel'); p.querySelector('h2').textContent = 'Paused'; const g = $('goreRow'), l = g.previousElementSibling; l.style.display = g.style.display = 'none';
+  const sl = [...p.querySelectorAll('.slider')]; sl.forEach((s, i) => { const r = s.querySelector('input'); s.textContent = ''; s.className = 'sLine'; s.append(mkEl('div', 'sName', `<b>${['Music', 'Effects'][i]}</b>`), mkEl('div', 'sCtl')); r.className = 'sRange'; s.lastChild.appendChild(r); });
+  const row = $('resumeBtn').parentElement; row.className = 'pBtns'; row.removeAttribute('style'); $('resumeBtn').textContent = 'Resume'; $('pauseSettingsBtn').textContent = 'Settings'; $('quitBtn').textContent = 'Leave match'; $('pauseSettingsBtn').after(howBtn('howBtn3')); p.insertBefore(row, sl[0] || null); }
+$('againBtn').textContent = 'Play again'; $('menuBtn').textContent = 'Main menu';
+for (const [q, t] of [['#wardrobe h2', 'Wardrobe'], ['#board h2', 'Leaderboard'], ['#credits h2', 'Credits'], ['#editor h2', 'Arena editor']]) { const h = document.querySelector(q); if (h) h.textContent = t; }
+
+// ---------- wardrobe: tiles in tabs, with how to earn each one written on it ----------
+{ let tab = 'hat'; const names = { hat: 'Hats', glasses: 'Glasses', band: 'Bandanas', win: 'Victory poses' }, bar = mkEl('div', 'tabBar'); $('wardrobeRows').before(bar);
+  for (const k in names) { const b = mkEl('button', '', names[k]); b.dataset.k = k; b.addEventListener('click', () => { tab = k; pick1(); }); bar.appendChild(b); }
+  const pick1 = () => { bar.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.k === tab)); document.querySelectorAll('#wardrobeRows .wSect').forEach(s => s.classList.toggle('hidden', s.dataset.k !== tab)); };
+  const small = document.querySelector('#wardrobe .tag.small'); if (small) small.textContent = 'Earn locked items by playing, or buy them with bones. Every match earns bones.';
+  const b0 = renderWardrobe; renderWardrobe = function (...a) { const r = b0.apply(this, a), box = $('wardrobeRows');
+    $('lifeStats').innerHTML = `<b class="boneBal">🦴 ${lifetime.bones} bones to spend</b>`;
+    for (const lab of [...box.querySelectorAll('.label')]) { const k = lab.dataset.k, row = lab.nextElementSibling, sec = mkEl('div', 'wSect'); sec.dataset.k = k; lab.before(sec); lab.textContent = k === 'win' ? 'Tap a pose to watch it' : ''; row.className = 'wGrid'; sec.append(lab, row); const open = [], shut = [];
+      for (const b of [...row.children]) { if (b.classList.contains('buyBtn')) continue; const buy = b.nextElementSibling && b.nextElementSibling.classList.contains('buyBtn') ? b.nextElementSibling : null, t = mkEl('div', 'wTile'), m = /^🔒 (.*) \((.*)\)$/.exec(b.textContent), on = b.classList.contains('sel'); if (m) b.innerHTML = `<b>${esc(m[1])}</b><i>${esc(cap(m[2]))}</i>`; else b.innerHTML = `<b>${esc(b.textContent)}</b><i>${on ? 'Wearing' : 'Yours'}</i>`; if (k === 'win' && on) b.querySelector('i').textContent = 'Chosen'; t.classList.toggle('on', on); t.classList.toggle('locked', !!m); t.appendChild(b); if (buy) { buy.textContent = `Buy 🦴 ${buy.textContent.replace(/\D/g, '')}`; t.appendChild(buy); } (m ? shut : open).push(t); }
+      row.append(...open, ...shut); }
+    pick1(); return r; }; }
+
+// ---------- your own dog, bottom left: health, weapon, and what's ready ----------
+const meBox = mkEl('div', 'hidden'); meBox.id = 'me'; $('hud').appendChild(meBox);
+const ownDog = p => p === localDog() || (netRole !== 'client' && localHuman(p));
+function meShown() { const m = localDog(); return !!(m && !touchMode && !practiceHide() && (state === 'playing' || state === 'countdown' || state === 'roundEnd') && (netRole === 'client' || players.filter(localHuman).length === 1)); }
+const practiceHide = () => false;
+function drawMe() {
+  const m = localDog(), on = meShown() && m.alive && !killcam; meBox.classList.toggle('hidden', !on); document.body.classList.toggle('many', cfg.players > 6 && state !== 'menu'); if (touchMode && m) touchReady(m); if (!on) return;
+  const w = WEAPONS[m.weapon], hp = Math.max(0, Math.min(100, Math.ceil(m.hp || 0))), gp = padFor(m), P = gp ? PAD_STYLES[padStyle(gp)] : null, K = KEYMAP[0], sp = SPECIALS[bIdx(m)], th = THROWABLES[m.throwType] || THROWABLES.bomb, rel = m.reloadT > 0, pic = weaponPic(m.weapon);
+  const chip = (key, icon, name, cd, full, n) => `<div class="mk${cd > 0 || n === 0 ? ' wait' : ''}"><u style="width:${cd > 0 ? Math.round((1 - Math.min(1, cd / full)) * 20) * 5 : 100}%"></u><kbd>${esc(key)}</kbd><span>${icon}</span><b>${name}${n !== undefined ? ` ×${n}` : ''}</b>${cd > 60 ? `<i>${Math.ceil(cd / 60)}s</i>` : ''}</div>`;
+  const pw = Object.keys(POWERUPS).filter(k => m.pw && m.pw[k] > 0).map(k => `<span>${POWERUPS[k].icon} ${POWERUPS[k].name} ${Math.ceil(m.pw[k] / 60)}s</span>`); if (m.shield > 0) pw.push(`<span>🛡️ Shield ${Math.ceil(m.shield)}</span>`);
+  const h = `<div class="mPw">${pw.join('')}</div><div class="mTop"><div class="mHp${hp < 30 ? ' low' : ''}"><i style="width:${hp}%"></i><b>${hp}</b></div></div><div class="mW">${pic ? `<img src="${pic}" alt="">` : `<span>${w.icon}</span>`}<b>${esc(w.name)}</b><em${!rel && m.mag / w.mag <= 0.34 ? ' class="low"' : ''}>${rel ? 'Reloading' : `${m.mag} <small>/ ${w.mag}${m.reserve === Infinity ? '' : ` +${m.reserve}`}</small>`}</em><u style="width:${rel ? Math.round((1 - m.reloadT / m.reloadDur) * 100) : 0}%"></u></div>
+    <div class="mKeys">${chip(P ? P.dash : nice(K.dash), '💨', 'Dash', netRole === 'client' ? 0 : m.dashCd, 75)}${chip(P ? P.bomb : nice(K.bomb), th.icon, 'Throw', 0, 1, m.bombs)}${chip(P ? P.special : nice(K.special || 'KeyF'), sp.icon, sp.name, m.specCd, sp.cd)}</div>`;
+  if (meBox._h !== h) { meBox._h = h; meBox.innerHTML = h; }
+}
+function touchReady(m) { const set = (a, c, n) => { const b = document.querySelector(`#tbtns [data-act=${a}]`); if (!b) return; b.classList.toggle('cool', c); if (n !== undefined && b.dataset.n !== String(n)) b.dataset.n = n; }; set('dash', netRole !== 'client' && m.dashCd > 0); set('bomb', m.bombs <= 0, m.bombs); set('special', m.specCd > 0, m.specCd > 0 ? Math.ceil(m.specCd / 60) : ''); }
+{ const b = extrasFrame; extrasFrame = function (dt, t) { b(dt, t); try { drawMe(); } catch (e) { if (!drawMe.w) { drawMe.w = 1; console.warn('hud', e); } } }; }
+// the weather label says its piece, then gets out of the way
+{ const b = wxLabel; let was = ''; wxLabel = function () { b(); const el = $('wxTag'), k = el.textContent + state; if (k === was) return; was = k; el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); }; }
+Object.assign(window.__dbgX = window.__dbgX || {}, { vox, voxFind, voxWarm, casterSpeak: t => casterSpeak(t), VOX_ALL });
+
+{ const st = document.createElement('style'); st.textContent = `
+  .hidden { display: none; } kbd { display: inline-block; min-width: 1.7em; padding: 2px 7px; margin: 0 3px 0 0; border-radius: 6px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); border-bottom-width: 2px; font: 700 .85em Inter, 'Segoe UI', system-ui, sans-serif; text-align: center; color: #fff; }
+  /* every panel: title on top, content that scrolls, buttons that stay put */
+  .panel.sheet { width: min(760px, 94vw); max-width: none; max-height: calc(90vh / var(--uiz, 1)); display: flex; flex-direction: column; padding: 22px 26px 18px; text-align: left; background: rgba(24,20,56,.95); } .panel.sheet h2 { margin: 0 0 14px; font-size: 1.6rem; }
+  .shBody { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: thin; scrollbar-color: rgba(150,160,240,.35) transparent; } .shFoot { display: flex; justify-content: flex-end; padding-top: 14px; border-top: 1px solid var(--line); margin-top: 12px; } .shFoot .big { margin: 0 !important; padding: 10px 34px; font-size: 1.05rem; }
+  .panel.sp { width: min(760px, 94vw) !important; max-width: none; background: rgba(24,20,56,.95); } .panel.sp h2 { font-size: 1.6rem; }
+  .tabBar { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; margin-bottom: 12px; border-radius: 13px; background: rgba(10,8,32,.5); flex: none; } .tabBar button { flex: 1 1 auto; border: 0; background: none; padding: 9px 12px; font-size: .9rem; color: #c9cbea; border-radius: 9px; } .tabBar button:hover { transform: none; background: rgba(255,255,255,.07); } .tabBar button.sel, #settings .tabBar button.sel { background: var(--cyan); color: var(--ink); }
+  .tabPages { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(150,160,240,.35) transparent; } #settings .tabPages, #howto .tabPages { min-height: min(410px, 52vh); }
+  .sLine { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 10px 4px; border-bottom: 1px solid rgba(140,150,230,.13); min-height: 54px; } .sLine:last-child { border-bottom: 0; } .sName b { display: block; font-weight: 700; font-size: .95rem; color: #f3f3ff; } .sName i, .sName .tag { display: block; margin: 2px 0 0; font-style: normal; font-size: .78rem; line-height: 1.35; color: #a9abd0; }
+  .sCtl { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; flex: 0 1 auto; } .sCtl .row { justify-content: flex-end !important; gap: 4px !important; margin: 0; } .sCtl button, #settings .sCtl button { padding: 7px 13px; font-size: .85rem; } .sRange { width: min(260px, 42vw); } .sCtl select { padding: 8px 10px; min-width: 130px; font: 600 .88rem Inter, 'Segoe UI', sans-serif; }
+  .sName { min-width: 130px; flex: 1 1 0; } #setCamera { max-width: 400px; } .sHint { font-size: .86rem; line-height: 1.45; color: #b9bbdc; margin: 4px 4px 10px; } .sBlock { padding: 12px 4px; border-bottom: 1px solid rgba(140,150,230,.13); } .sBlock:last-child { border: 0; } .sBlock > b { display: block; margin-bottom: 8px; } .sBlock .row { justify-content: flex-start; } .sBlock .tag { font-size: .8rem; margin: 8px 0 0; }
+  #settings #keyList { max-height: none; overflow: visible; display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; } #settings .keyrow { display: flex; align-items: center; justify-content: space-between; padding: 6px 4px; margin: 0; font-size: .9rem; } #settings .keyrow button { min-width: 96px; padding: 6px 10px; }
+  input.sw { appearance: none; -webkit-appearance: none; width: 46px !important; height: 26px !important; border-radius: 99px; background: rgba(255,255,255,.14); border: 1px solid rgba(150,160,240,.3); position: relative; cursor: pointer; margin: 0; transition: .15s; } input.sw::after { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: .15s; } input.sw:checked { background: var(--cyan); border-color: var(--cyan); } input.sw:checked::after { left: 23px; background: var(--ink); }
+  .sCols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 34px; } #matchSet .panel.sheet { width: min(860px, 94vw); } .sGroup h3 { margin: 8px 4px 2px; font-size: .95rem; font-style: italic; font-weight: 800; color: var(--gold); } .sGroup label.sLine { cursor: pointer; } #localRow { justify-content: flex-start; } #localRow button { padding: 8px 12px; }
+  .hwList { margin: 4px 0 14px; padding-left: 26px; line-height: 1.5; } .hwList li { margin: 0 0 12px; padding-left: 6px; color: #cfd1ee; } .hwList b { color: #fff; } .hwList li::marker { color: var(--gold); font-weight: 900; }
+  .hwKeys { width: 100%; border-collapse: collapse; font-size: .92rem; } .hwKeys th { text-align: left; font-size: .8rem; color: var(--gold); padding: 4px 6px 8px; } .hwKeys td { padding: 7px 6px; border-top: 1px solid rgba(140,150,230,.13); color: #cfd1ee; } .hwKeys td:first-child { font-weight: 700; color: #fff; }
+  .hwCards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: start; } .hwCards.hidden { display: none; } .hwCards > div { display: flex; gap: 12px; padding: 11px 13px; border-radius: 13px; background: rgba(255,255,255,.05); } .hwCards span { font-size: 1.5rem; line-height: 1.2; } .hwCards b { display: block; font-size: .93rem; } .hwCards i { display: block; margin-top: 2px; font-style: normal; font-size: .83rem; line-height: 1.4; color: #b9bbdc; } .hwCards em { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  /* one thing on screen at a time */
+  body:has(#matchSet:not(.hidden)) #menu, body:has(#howto:not(.hidden)) #menu, body:has(#trophies:not(.hidden)) #menu, body:has(#board:not(.hidden)) #menu, body:has(#credits:not(.hidden)) #menu, body:has(#howto:not(.hidden)) #pause, body:has(#settings:not(.hidden)) #pause, body:has(#howto:not(.hidden)) #joinPanel, body:has(#wardrobe:not(.hidden)) #joinPanel { visibility: hidden; }
+  #trophies .panel.sp { display: flex; flex-direction: column; overflow: hidden; } #trophies .spBody { flex: 1; min-height: 0; overflow-y: auto; } #trophies .tr b { color: #fff; } #trophies .tr span { opacity: .6; }
+  #editor .panel { background: rgba(24,20,56,.95); text-align: left; } #edSide .row { justify-content: flex-start; } #edSide #edThemes button, #edSide #edPalette button { text-transform: capitalize; } #edSide .big { width: 100%; font-size: 1rem !important; padding: 11px !important; margin: 10px 0 8px !important; } #edSide .tag { font-size: .8rem; margin: 6px 0; }
+  /* menu */
+  #menu #modeRow { display: grid; grid-template-columns: 1fr 1fr; } #menu #modeRow button { padding: 8px 4px; } #menu #modeRow button:first-child { grid-column: 1 / -1; } #menu .modeTip { min-height: 2.7em; } #menu .dogTip { min-height: 2.7em; margin-top: 8px; } .dogTip b { color: #fff; } #joinPanel .dogTip { font-size: .85rem; color: #b9bbdc; margin: 8px 0; }
+  #menu .msBtn { width: 100%; margin-top: 14px; padding: 9px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; } .msBtn b { font-size: .88rem; white-space: nowrap; } .msBtn small { font-weight: 600; font-size: .72rem; color: #b9bbdc; text-align: right; }
+  #menu .mxTools { margin-top: 0; } #menu .mxTools button { padding: 9px 6px; } #menu #hostBtn { padding: 11px; background: var(--cyan); color: var(--ink); border-color: var(--cyan); } #menu #hostBtn:disabled { opacity: .5; } #menu #lobby { margin-top: 10px; } #menu #lobby .label { margin: 10px 0 4px; } #menu #lobby .row { flex-wrap: nowrap; margin-top: 0; } #menu #lobby .row input { flex: 1; min-width: 0; font-size: .8rem; padding: 8px 10px; } #menu #lobby .tag { text-align: left; font-size: .8rem; margin: 10px 0; }
+  #joinPanel .panel { max-width: 640px; } #joinPanel .breedRow { display: grid; grid-template-columns: repeat(4, 1fr); max-width: 460px; margin: 0 auto; } #joinPanel .coatRow { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: center; margin-top: 4px; }
+  #pause .panel { width: min(360px, 92vw); padding: 24px 26px; } .pBtns { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 14px; } .pBtns button { width: 100%; padding: 12px; font-size: 1rem; margin: 0 !important; } #pause .sLine { min-height: 44px; padding: 6px 2px; } #pause .sRange { width: 170px; } #pause .sName { min-width: 0; }
+  /* wardrobe */
+  #wardrobe .panel { display: flex; flex-direction: column; overflow: hidden; background: rgba(24,20,56,.95); width: min(560px, 94vw); } #wardrobeRows { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; } #wardrobe .label { margin: 0 0 6px; } #wardrobe .label:empty { display: none; } #wardrobe .tag { margin: 0 0 12px; } #wardrobe .tag.small { margin: 10px 0 0; font-size: .8rem; } #wardrobe .big { align-self: center; margin-top: 10px; flex: none; } #lifeStats .boneBal { font-size: 1rem; }
+  .wGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; } .wTile { display: flex; flex-direction: column; border-radius: 13px; background: rgba(255,255,255,.06); border: 1px solid var(--line); overflow: hidden; } .wTile button { border: 0; border-radius: 0; background: none; } .wTile button:hover { transform: none; } .wTile > button:first-child { flex: 1; padding: 11px 8px; display: block; text-align: center; } .wTile b { display: block; font-size: .9rem; } .wTile i { display: block; margin-top: 3px; font-style: normal; font-weight: 600; font-size: .74rem; color: #a9abd0; } .wTile.on { background: var(--cyan); border-color: var(--cyan); } .wTile.on button.sel { background: none; } .wTile.on b, .wTile.on i { color: var(--ink); } .wTile button:disabled { opacity: 1 !important; } .wTile.locked b { color: #c3c5e2; } .wTile.locked > button:first-child i::before { content: '🔒 '; font-size: .9em; } .wTile .buyBtn { margin: 0; padding: 7px; font-size: .78rem; border-top: 1px solid var(--line); color: var(--gold); } .wTile .buyBtn:disabled { opacity: .45; } #wardrobeRows .wTile .peek { opacity: 1; }
+  /* in a match */
+  body.inMatch #cards { left: 50%; right: auto; top: calc(8px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); justify-content: center; gap: 6px; width: max-content; max-width: calc(100% - 16px); } body.inMatch #cards .card { flex: 0 1 158px; width: 158px; max-width: none; padding: 5px 9px 7px; border-width: 0 0 3px; border-radius: 10px; background: rgba(14,12,34,.74); grid-template-areas: "n s" "b b" "w w"; row-gap: 3px; }
+  body.inMatch #cards .cname { font-size: .82rem; color: #fff; } #cards .cname em { font-style: normal; font-size: .62rem; font-weight: 800; background: var(--c); color: #14112e; border-radius: 5px; padding: 1px 5px; margin-right: 5px; vertical-align: 1px; } body.inMatch #cards .score { display: block; grid-area: s; margin: 0; font-size: .72rem; letter-spacing: 1px; color: var(--gold); white-space: nowrap; } body.inMatch #cards .bar { height: 6px; margin: 0; } body.inMatch #cards .wpn { display: none; } body.inMatch #cards .card.dead .wpn, body.inMatch #cards .card.solo .wpn { display: block; } body.inMatch #cards .wpn { font-size: .7rem; text-align: center; }
+  body.inMatch #cards .card.dead { opacity: .55; } body.inMatch #cards .card.dead .bar { display: none; } body.inMatch #cards.many .card { width: 118px; flex-basis: 118px; padding: 4px 7px 6px; } body.inMatch #cards.many .cname { font-size: .74rem; } body.inMatch #cards.many .score { font-size: .6rem; letter-spacing: 0; }
+  body.inMatch #topbar { top: calc(68px + env(safe-area-inset-top, 0px)); text-shadow: none; } #roundInfo { display: inline-flex; align-items: center; background: rgba(14,12,34,.74); border-radius: 99px; padding: 5px 16px; font-size: .88rem; font-weight: 600; white-space: nowrap; } #roundInfo:empty { display: none; } #roundInfo .seg { color: #d3d5f0; } #roundInfo .seg.hi { font-weight: 900; color: #fff; } #roundInfo .seg + .seg::before { content: ''; display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,.4); margin: 0 10px; vertical-align: middle; } #subInfo { margin-top: 5px; font-size: .84rem; font-weight: 700; text-shadow: 0 1px 4px #000; }
+  #announce { top: 138px; } #centerSub { width: max-content; max-width: min(640px, 88vw); margin: 0 auto; font-size: 1.15rem; } #killfeed { top: 52px; } body #wxTag { top: 12px !important; right: 14px; z-index: 11; border-radius: 99px; padding: 5px 13px; background: rgba(14,12,34,.74); } #wxTag.fresh { animation: wxFade 15s linear forwards; } @keyframes wxFade { 0%, 92% { opacity: 1; } 100% { opacity: 0; } } @media (max-width: 1250px) { body #wxTag { top: 96px !important; } #killfeed { top: 134px; } } body.many #wxTag { top: 66px !important; } body.many #killfeed { top: 106px; } #replayToast { bottom: 104px !important; } #killcamTag { top: 186px !important; } .kf { background: rgba(14,12,34,.78); border-radius: 9px; }
+  #fpsBox { bottom: auto; top: 8px; } #chatLog { bottom: 176px; }
+  #me { position: absolute; left: 16px; bottom: 16px; min-width: 330px; width: max-content; } body:has(#intro:not(.hidden)) #me { display: none; } #me.hidden { display: none; } #me .mPw { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; } #me .mPw span { background: var(--gold); color: var(--ink); font-size: .74rem; font-weight: 800; border-radius: 99px; padding: 3px 10px; }
+  #me .mTop, #me .mW { background: rgba(14,12,34,.74); } #me .mTop { border-radius: 13px 13px 0 0; padding: 9px 11px 5px; } #me .mHp { position: relative; height: 22px; border-radius: 7px; background: rgba(255,255,255,.12); overflow: hidden; } #me .mHp i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #35c26b, #7be36b); transition: width .15s; } #me .mHp.low i { background: linear-gradient(90deg, #e63b4a, #ff7a5c); } #me .mHp b { position: absolute; left: 9px; top: 0; line-height: 22px; font-size: .92rem; font-weight: 900; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+  #me .mW { position: relative; display: flex; align-items: center; gap: 9px; padding: 4px 12px 9px; border-radius: 0 0 13px 13px; font-size: .88rem; overflow: hidden; } #me .mW img { height: 24px; } #me .mW b { flex: 1; font-weight: 700; } #me .mW em { font-style: normal; font-weight: 900; font-size: 1.15rem; font-variant-numeric: tabular-nums; } #me .mW em small { font-size: .78rem; font-weight: 600; opacity: .7; } #me .mW em.low { color: #ff8a7c; } #me .mW u { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--gold); }
+  #me .mKeys { display: flex; gap: 6px; margin-top: 6px; } #me .mk { position: relative; flex: 1 1 auto; display: flex; align-items: center; gap: 4px; padding: 6px 8px; border-radius: 10px; background: rgba(14,12,34,.74); overflow: hidden; font-size: .74rem; white-space: nowrap; } #me .mk > * { position: relative; flex: none; } #me .mk u { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--cyan); } #me .mk kbd { font-size: .7rem; padding: 1px 5px; margin: 0; } #me .mk.wait { opacity: .62; } #me .mk.wait u { background: var(--gold); } #me .mk i { font-style: normal; font-weight: 800; color: var(--gold); margin-left: auto; }
+  #tbtns button { position: relative; } #tbtns button.cool { opacity: .45; } #tbtns button[data-n]:not([data-n=""])::after { content: attr(data-n); position: absolute; right: -2px; top: -4px; min-width: 20px; padding: 2px 4px; border-radius: 99px; background: var(--gold); color: var(--ink); font: 800 12px Inter, sans-serif; }
+  #intro .inTitle { font: italic 900 30px Inter, 'Segoe UI', sans-serif; letter-spacing: 0; } #intro .inCard { border-width: 0 0 3px; background: rgba(14,12,34,.8); padding: 8px 14px; } #intro .inCard b { color: #fff !important; } #intro .inCard i { color: var(--gold); }
+  @media (max-width: 760px) { .panel.sheet { padding: 16px 14px 12px; width: 96vw; max-height: calc(96vh / var(--uiz, 1)); max-height: calc(96dvh / var(--uiz, 1)); } .panel.sheet h2 { margin-bottom: 10px; font-size: 1.35rem; } .tabBar button { padding: 9px 8px; font-size: .82rem; } .sCols, .hwCards { grid-template-columns: 1fr; } .sLine { gap: 10px; flex-wrap: wrap; } .sName { min-width: 110px; } #settings #keyList { grid-template-columns: 1fr; } .hwKeys { font-size: .82rem; } .shFoot .big { width: 100%; }
+    body.inMatch #cards { width: auto; left: 4px; right: 4px; transform: none; max-width: none; flex-wrap: wrap; gap: 4px; } body.inMatch #cards .card, body.inMatch #cards.many .card { flex: 1 1 22%; width: auto; padding: 4px 6px 5px; } body.inMatch #cards .cname { font-size: .7rem; } body.inMatch #cards .score { font-size: .58rem; letter-spacing: 0; } body.inMatch #cards .cname:has(em) { font-size: 0; } body #wxTag, body.many #wxTag { top: 128px !important; } body.many #topbar { top: 104px; } body.many #wxTag { top: 164px !important; } #roundInfo { font-size: .76rem; padding: 4px 12px; } #roundInfo .seg + .seg::before { margin: 0 6px; } }
+  @media (max-height: 560px) { #joinPanel .logo { display: none; } #joinPanel .panel { max-height: 96vh; overflow-y: auto; } .pBtns { display: grid; grid-template-columns: 1fr 1fr; margin: 2px 0 6px; } .pBtns button { padding: 10px; } #pause .panel { width: min(460px, 92vw); padding: 14px 20px; max-height: 96vh; overflow-y: auto; } .panel.sheet { max-height: calc(97vh / var(--uiz, 1)); padding: 12px 18px 10px; } .panel.sheet h2 { font-size: 1.2rem; margin-bottom: 8px; } .sLine { min-height: 44px; padding: 6px 4px; } .shFoot { padding-top: 8px; margin-top: 6px; } #settings .tabPages, #howto .tabPages { min-height: 0; } #me { transform: scale(.85); transform-origin: bottom left; } }
+`; document.head.appendChild(st); }
 
 
 wireExtras();

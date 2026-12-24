@@ -27,6 +27,12 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Bomb:** hold Q to aim the arc, release to throw
 - Gamepads: left stick move, right stick aim, RT shoot, RB bite, LB dash, X reload, hold LT bomb
 
+## The Dog Show's grand hall
+
+- The hall has panelled walls, tall windows, a balcony of spectators, a vaulted roof with a skylight, chandeliers, breed-group banners and corner trophies.
+- Over the stage is a lit Best in Show sign, opposite it a clock that keeps real time, and on each side a big screen showing the leading dogs and the sponsors.
+- The photographer's flash reaches 7.8 (was 6.2), and he takes aim almost to the edge of his ring.
+
 ## Tidy screens and a real announcer
 
 - **Announcer**: 180 recorded lines in `voice/`, one small file each, loaded as a match needs them. File names are the line in lower case with dashes. Volume, on/off and a test button are in Settings, Sound.

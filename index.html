@@ -2761,7 +2761,7 @@ function renderHUD() {
       else if (reloading && ownDog(p) && !meShown()) wpn = 'Reloading';
       else if (!ownDog(p) || meShown()) wpn = ' '; else { const w = WEAPONS[p.weapon]; wpn = `${weaponPic(p.weapon) ? '' : w.icon + ' '}${p.mag}/${w.mag}${p.reserve === Infinity ? '' : ' +' + p.reserve}`; }
     }
-    const score = mode === 'dm' ? `${p.frags} KO` : isTeam() ? (mode === 'fetch' && p.score ? `🎾${p.score}` : '') : mode === 'koth' ? `${p.score}s` : mode === 'waves' ? `🐱 ${p.score}` : '●'.repeat(Math.min(p.score, WIN_ROUNDS)) + '○'.repeat(Math.max(0, WIN_ROUNDS - p.score));
+    const score = mode === 'dm' ? `${p.frags} KO` : isTeam() ? (mode === 'fetch' && p.score ? `🎾${p.score}` : '') : mode === 'koth' ? `${p.score}s` : mode === 'waves' ? `🐱 ${p.score}` : WIN_ROUNDS > 3 ? `${p.score} / ${WIN_ROUNDS}` : '●'.repeat(Math.min(p.score, WIN_ROUNDS)) + '○'.repeat(Math.max(0, WIN_ROUNDS - p.score));
     let st = '';
     if (state !== 'menu' && p.alive) {
       const sp = SPECIALS[bIdx(p)];
@@ -3739,7 +3739,7 @@ const PEER_PREFIX = 'barkarena3d-';
 // With these empty the game still works, it just can't relay for those blocked networks.
 const TURN_RELAY = { meteredApp: 'dogdays', apiKey: '8947567bcbadaa29a94166e6d4d319d89763' };
 // ---------- timings, in milliseconds ----------
-const NET = { ver: 10, beat: 1500, lost: 15000, silent: 9000, dial: 9000, hello: 4000, grace: 9000, giveUp: 300000, held: 120000, maxMsg: 15500, backlog: 48000 };
+const NET = { ver: 11, beat: 1500, lost: 15000, silent: 9000, dial: 9000, hello: 4000, grace: 9000, giveUp: 300000, held: 120000, maxMsg: 15500, backlog: 48000 };
 let iceCache = null;
 // Relay details are fetched once and reused for an hour. A failed fetch is never remembered, and the list is kept short: browsers get slow to connect with five or more.
 function getIceServers() {
@@ -7965,17 +7965,8 @@ function fillOuter(key) {
   // the beach stops at the waterline: no sand running on under the waves
   if (key === 'beach') { const edge = -HALF - 12 - 16;   /* it slips under the shallows */ arenaGroup.traverse(o => { if (o.geometry && o.geometry.type === 'PlaneGeometry' && o.geometry.parameters.width === 260) { const h = o.geometry.parameters.height; if (h > 100) { o.scale.set(3, 2, 1); o.position.z = edge + h; o.material.color.setRGB(1.06, 0.97, 0.9); if (o.material.map) { o.material.map = o.material.map.clone(); o.material.map.repeat.set(78, 26 * 2 * h / 260); o.material.map.needsUpdate = true; } } } }); }
   // the show hall gets walls, banners and roof beams behind the stands instead of a void
-  if (key === 'show') {
-    const hall = new THREE.Group(); fillGroup.add(hall); const R = HALF + 26, H = 26;
-    const wallM = stdM(0x2a1f45, { roughness: 0.9 });
-    [[0, -R, 0], [0, R, Math.PI], [-R, 0, Math.PI / 2], [R, 0, -Math.PI / 2]].forEach(([x, z, ry], i) => {
-      const w = grp(hall, x, 0, z, ry);
-      mk(boxG(R * 2 + 2, H, 1), wallM, 0, H / 2, -0.5, w, false);
-      for (let k = -2; k <= 2; k++) { const col = [0xef5350, 0x42a5f5, 0xffca28, 0x66bb6a, 0xab47bc][(k + 2 + i) % 5]; mk(boxG(3.2, 7, 0.15), stdM(col, { roughness: 0.7 }), k * (R * 0.36), H - 6, 0.1, w, false); mk(boxG(3.4, 0.3, 0.3), M.metal('bannerbar', '#c9a227'), k * (R * 0.36), H - 2.4, 0.2, w, false); }
-      for (let k = -6; k <= 6; k++) mk(sphG(0.35, 8), basicM(0xfff2c0), k * (R / 6.5), H - 0.6, 0.4, w, false);
-    });
-    const fl = mk(new THREE.PlaneGeometry(R * 2, R * 2), stdM(0x1b1530, { roughness: 0.95 }), 0, -0.05, 0, hall, false); fl.rotation.x = -Math.PI / 2;
-  }
+  if (key === 'show') grandHall(fillGroup);
+
 }
 {
   const baseBuildF = buildArena;
@@ -13762,7 +13753,7 @@ const FAR = (() => {
 // 66. THE DOG SHOW PHOTOGRAPHER: rides on the back of the judge's buggy with an old press camera. While the bulb is lit, any dog
 //     the buggy passes gets the flash: dazzled for a moment and frozen for a blink. Then he has to fit a new bulb
 // =====================================================================
-const FLASH = { r: 6.2, aim: 13, reload: 150, blind: 50, stun: 24, slow: 60, ahead: 1.2 };
+const FLASH = { r: 7.8, aim: 13, reload: 150, blind: 50, stun: 24, slow: 60, ahead: 1.2 };
 {
   // ---------- the photographer: a wire-haired terrier in a fedora. he looks along +x ----------
   const PI = Math.PI, m = (c, r = 0.8, k = 0) => stdM(c, { roughness: r, metalness: k }), G = () => new THREE.Group(), sp = (g, mt, r, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = mk(sphG(r, 18), mt, x, y, z, g); o.scale.set(sx, sy, sz); return o; }, cy = (g, mt, a, b, h, x, y, z, rx = 0, rz = 0, n = 18) => { const o = mk(cylG(a, b, h, n), mt, x, y, z, g); o.rotation.set(rx, 0, rz); return o; };
@@ -13799,7 +13790,7 @@ const FLASH = { r: 6.2, aim: 13, reload: 150, blind: 50, stun: 24, slow: 60, ahe
   { const b = updateHazard; updateHazard = function (dt) {
     b(dt); if (!hz || hz.k !== 'show') return; if (hz.ph !== 2) { hz.fl = 0; hz.ft = 0; return; }
     const L = HALF - 3.4; hz.ft = Math.max(0, (hz.ft || 0) - dt); if (hz.fl === 2 && hz.ft <= 0) hz.fl = 0;
-    if (!hz.fl) { const [x, z, a] = cartPos((hz.s + 0.5 * FLASH.aim) % (8 * L), L); if (players.some(p => !(p.mowT > 0) && inView(p, x, z, a, FLASH.r - 0.8))) { hz.fl = 1; hz.ft = FLASH.aim; } }
+    if (!hz.fl) { const [x, z, a] = cartPos((hz.s + 0.5 * FLASH.aim) % (8 * L), L); if (players.some(p => !(p.mowT > 0) && inView(p, x, z, a, FLASH.r - 0.3))) { hz.fl = 1; hz.ft = FLASH.aim; } }
     else if (hz.fl === 1 && hz.ft <= 0) { hz.fl = 2; hz.ft = FLASH.reload; let ids = 0; for (const p of players) if (inView(p, hz.x, hz.z, hz.dir, FLASH.r)) { ids |= 1 << p.id; p.stunT = Math.max(p.stunT || 0, FLASH.stun); p.slowT = Math.max(p.slowT || 0, FLASH.slow); }
       for (const n of npcs) if (n.alive && Math.hypot(n.x - hz.x, n.z - hz.z) < FLASH.r) n.stunT = Math.max(n.stunT || 0, FLASH.stun * 2); const e = ['fl', r1(hz.x), r1(hz.z), ids]; if (netRole === 'host') netEvents.push(e); flashFx(...e.slice(1)); }
   }; }
@@ -14294,6 +14285,123 @@ Object.assign(window.__dbgX = window.__dbgX || {}, { vox, voxFind, voxWarm, cast
     body.inMatch #cards { width: auto; left: 4px; right: 4px; transform: none; max-width: none; flex-wrap: wrap; gap: 4px; } body.inMatch #cards .card, body.inMatch #cards.many .card { flex: 1 1 22%; width: auto; padding: 4px 6px 5px; } body.inMatch #cards .cname { font-size: .7rem; } body.inMatch #cards .score { font-size: .58rem; letter-spacing: 0; } body.inMatch #cards .cname:has(em) { font-size: 0; } body #wxTag, body.many #wxTag { top: 128px !important; } body.many #topbar { top: 104px; } body.many #wxTag { top: 164px !important; } #roundInfo { font-size: .76rem; padding: 4px 12px; } #roundInfo .seg + .seg::before { margin: 0 6px; } }
   @media (max-height: 560px) { #joinPanel .logo { display: none; } #joinPanel .panel { max-height: 96vh; overflow-y: auto; } .pBtns { display: grid; grid-template-columns: 1fr 1fr; margin: 2px 0 6px; } .pBtns button { padding: 10px; } #pause .panel { width: min(460px, 92vw); padding: 14px 20px; max-height: 96vh; overflow-y: auto; } .panel.sheet { max-height: calc(97vh / var(--uiz, 1)); padding: 12px 18px 10px; } .panel.sheet h2 { font-size: 1.2rem; margin-bottom: 8px; } .sLine { min-height: 44px; padding: 6px 4px; } .shFoot { padding-top: 8px; margin-top: 6px; } #settings .tabPages, #howto .tabPages { min-height: 0; } #me { transform: scale(.85); transform-origin: bottom left; } }
 `; document.head.appendChild(st); }
+
+
+// =====================================================================
+// 69. THE DOG SHOW'S GRAND HALL: panelled walls, tall windows, a balcony full of dogs, a vaulted roof with a long skylight,
+//     a lit stage sign, two big screens, breed-group banners and golden trophies in the corners
+// =====================================================================
+const HALL = { R: 26, wall: 25, rise: 15, bays: 7, bal: 8.6 };
+let hallRoof = null;
+function grandHall(root) {
+  const R = HALF + HALL.R, H = HALL.wall, N = HALL.bays, B = R * 2 / N, PI = Math.PI, rn = mkRng(4711), low = settings.quality === 'low' || window.__autoLow;
+  const hall = new THREE.Group(), roof = new THREE.Group(); hallRoof = roof; root.add(hall, roof);
+  const face = '"Segoe UI", system-ui, sans-serif', lit = (key, map, k, o = {}) => matCacheGet('hall' + key, () => { const m = new THREE.MeshStandardMaterial({ map, color: 0x7c7c88, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: k, roughness: 0.85, ...o }); m.userData.fold = null; return m; });
+  const glow = (key, c, k, o = {}) => matCacheGet('hallg' + key, () => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: k, roughness: 0.6, ...o }));
+  const gold = glow('gold', 0xcf9f3a, 0.16, { metalness: 0.55, roughness: 0.32 }), wood = glow('wood', 0x3b2232, 0.3), cream = glow('cream', 0xd8c7ae, 0.16), iron = glow('iron', 0x5b4f86, 0.3, { roughness: 0.5, metalness: 0.3 }), velvet = glow('velvet', 0x9c1f38, 0.22, { side: THREE.DoubleSide, roughness: 0.95 }), bulbM = basicM(0xffdc98), step = glow('step', 0x3d3560, 0.25);
+  const paw = (c, x, y, s, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y + s * 0.3, s * 0.5, s * 0.42, 0, 0, 7); c.fill(); for (const [a, b, r] of [[-0.62, -0.12, 0.2], [-0.24, -0.5, 0.22], [0.24, -0.5, 0.22], [0.62, -0.12, 0.2]]) { c.beginPath(); c.ellipse(x + a * s, y + b * s, r * s * 0.85, r * s * 1.15, a * 0.5, 0, 7); c.fill(); } };
+  // ---------- one bay of wall, floor to cornice: 0 a plain panel for a banner, 1 a tall arched window ----------
+  const bay = kind => canvasTex('hallbay' + kind, 512, 1024, (c, w, h) => {
+    const Y = m => h - m / H * h, g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#4b3a86'); g.addColorStop(0.55, '#3d2f70'); g.addColorStop(1, '#2a2050'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    for (let j = 0; j < 22; j++) for (let i = 0; i < 9; i++) paw(c, i * 62 + (j % 2) * 31, j * 50 + 18, 13, 'rgba(150,132,220,0.13)');
+    c.fillStyle = '#33202e'; c.fillRect(0, Y(5), w, h); for (let i = 0; i < 4; i++) { c.strokeStyle = '#7a5a3a'; c.lineWidth = 5; c.strokeRect(24 + i * 120, Y(4.3), 100, Y(0.8) - Y(4.3)); c.fillStyle = 'rgba(255,220,170,0.06)'; c.fillRect(30 + i * 120, Y(4.2), 88, 40); } c.fillStyle = '#c99a3c'; c.fillRect(0, Y(5.2), w, 9);
+    const arch = (x0, x1, y0, y1, pad) => { const r = (x1 - x0) / 2 + pad; c.beginPath(); c.moveTo(x0 - pad, y0 + pad); c.lineTo(x0 - pad, y1 + r - pad); c.arc((x0 + x1) / 2, y1 + r - pad, r, PI, 0); c.lineTo(x1 + pad, y0 + pad); c.closePath(); };
+    const X0 = 116, X1 = 396, y0 = Y(14.2), y1 = Y(23.2);
+    if (kind) {
+      c.fillStyle = '#c99a3c'; arch(X0, X1, y0, y1, 20); c.fill(); c.fillStyle = '#e9d6b4'; arch(X0, X1, y0, y1, 12); c.fill(); c.save(); arch(X0, X1, y0, y1, 0); c.clip(); const s = c.createLinearGradient(0, y1, 0, y0); s.addColorStop(0, '#1d2c6e'); s.addColorStop(0.7, '#4d63b8'); s.addColorStop(1, '#8c86cf'); c.fillStyle = s; c.fillRect(X0, y1, X1 - X0, y0 - y1);
+      for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(255,255,255,${0.3 + (i % 5) * 0.14})`; c.beginPath(); c.arc(X0 + (i * 97) % 280, y1 + (i * 53) % 230, 1 + i % 3 * 0.7, 0, 7); c.fill(); } c.fillStyle = '#26306a'; for (let i = 0; i < 9; i++) { const q = 26 + (i * 37) % 52; c.fillRect(X0 + i * 33, y0 - q, 28, q); c.fillStyle = '#ffd98a'; for (let k = 0; k < 3; k++) if ((i + k) % 2) c.fillRect(X0 + i * 33 + 6 + k * 7, y0 - q + 8 + k * 5, 4, 5); c.fillStyle = '#26306a'; }
+      c.strokeStyle = '#e9d6b4'; c.lineWidth = 9; for (const k of [0.33, 0.67]) { c.beginPath(); c.moveTo(X0 + (X1 - X0) * k, y0); c.lineTo(X0 + (X1 - X0) * k, y1); c.stroke(); } for (let k = 1; k < 4; k++) { c.beginPath(); c.moveTo(X0, y0 - k * 78); c.lineTo(X1, y0 - k * 78); c.stroke(); } c.restore(); c.fillStyle = '#e9d6b4'; c.fillRect(X0 - 30, y0, X1 - X0 + 60, 14);
+    } else { c.fillStyle = '#c99a3c'; c.fillRect(70, Y(24), w - 140, Y(13.6) - Y(24)); c.fillStyle = '#35296a'; c.fillRect(78, Y(24) + 8, w - 156, Y(13.6) - Y(24) - 16); const q = c.createRadialGradient(256, Y(23), 20, 256, Y(21), 260); q.addColorStop(0, 'rgba(255,220,150,0.42)'); q.addColorStop(1, 'rgba(255,220,150,0)'); c.fillStyle = q; c.fillRect(78, Y(24) + 8, w - 156, Y(13.6) - Y(24) - 16); }
+  });
+  const wallM = [0, 1].map(k => lit('bay' + k, bay(k), k ? 0.46 : 0.42));
+  // ---------- swags of cloth along the balcony ----------
+  const swagT = canvasTex('hallswag', 256, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#8f1c34'; c.beginPath(); c.moveTo(0, 0); c.lineTo(w, 0); c.quadraticCurveTo(w / 2, h * 2 - 24, 0, 0); c.fill(); c.save(); c.clip(); for (let i = 1; i < 7; i++) { c.strokeStyle = i % 2 ? 'rgba(255,150,150,0.2)' : 'rgba(40,0,12,0.35)'; c.lineWidth = 6; c.beginPath(); c.moveTo(0, -4); c.quadraticCurveTo(w / 2, i * 34, w, -4); c.stroke(); } c.restore(); c.strokeStyle = '#e0b04a'; c.lineWidth = 9; c.beginPath(); c.moveTo(0, 2); c.quadraticCurveTo(w / 2, h * 2 - 34, w, 2); c.stroke(); paw(c, w / 2, 40, 26, '#e8bd5c'); }); swagT.wrapS = THREE.RepeatWrapping;
+  const swagM = lit('swag', swagT, 0.35, { alphaTest: 0.4, side: THREE.DoubleSide });
+  // ---------- the balcony's crowd: the same dogs as the stands, but still, so they cost next to nothing ----------
+  const cells = Array.from({ length: 16 }, (_, i) => { const g = new THREE.PlaneGeometry(1.35, 1.35), uv = g.attributes.uv; for (let k = 0; k < 4; k++) uv.setXY(k, (i % 4 + uv.getX(k)) / 4, 1 - (Math.floor(i / 4) + 1 - uv.getY(k)) / 4); return g.translate(0, 0.66, 0); });
+  const fanM = matCacheGet('hallfans', () => new THREE.MeshBasicMaterial({ map: crowdAtlas(), color: 0xb4a9cc, alphaTest: 0.35, side: THREE.DoubleSide })), fans = [];
+  // ---------- banners for the groups being judged ----------
+  const GROUPS = [['HOUNDS', 0, '#c0392f'], ['GUNDOGS', 4, '#1f7fae'], ['TOYS', 5, '#d9518c'], ['SHEPHERDS', 7, '#2f8f55'], ['POODLES', 2, '#7a45b8'], ['SPEEDY', 6, '#e08a2a'], ['SPOTTY', 1, '#2b3f8c'], ['SNORTY', 3, '#1f9d8b']];
+  const banT = canvasTex('hallban', 2048, 640, (c, w, h) => { const im = crowdAtlas().image; GROUPS.forEach(([t, k, col], i) => { const x = i * 256; const g = c.createLinearGradient(x, 0, x + 256, 0); g.addColorStop(0, '#000'); g.addColorStop(0.5, '#fff'); g.addColorStop(1, '#000'); c.fillStyle = col; c.fillRect(x, 0, 256, h); c.globalAlpha = 0.12; c.fillStyle = g; c.fillRect(x, 0, 256, h); c.globalAlpha = 1; c.strokeStyle = '#ffd97a'; c.lineWidth = 9; c.strokeRect(x + 14, 14, 228, h + 60);
+    c.fillStyle = '#fff4d8'; c.beginPath(); c.arc(x + 128, 210, 94, 0, 7); c.fill(); c.lineWidth = 7; c.stroke(); c.save(); c.beginPath(); c.arc(x + 128, 210, 89, 0, 7); c.clip(); c.drawImage(im, (k % 4) * 256, Math.floor(k / 4) * 256, 256, 256, x + 30, 118, 196, 196); c.restore(); c.fillStyle = '#fff'; c.textAlign = 'center'; let f = 54; do { c.font = `italic 900 ${f}px ${face}`; f -= 2; } while (c.measureText(t).width > 200); c.fillText(t, x + 128, 384); paw(c, x + 128, 470, 40, '#ffd97a'); }); });
+  const banM = lit('ban', banT, 0.42, { side: THREE.DoubleSide }), banner = i => cachedGeo('hallban' + i, () => { const s = new THREE.Shape(); s.moveTo(-2, 0); s.lineTo(2, 0); s.lineTo(2, -9.6); s.lineTo(0, -8.2); s.lineTo(-2, -9.6); s.closePath(); const g = new THREE.ShapeGeometry(s), p = g.attributes.position, uv = g.attributes.uv; for (let k = 0; k < p.count; k++) uv.setXY(k, (i + (p.getX(k) + 2) / 4) / 8, 1 + p.getY(k) / 9.6); return g; });
+  // ---------- the four walls ----------
+  const bulbs = [], bulb = (p, x, y, z, r = 0.16) => mk(sphG(r, 8), bulbM, x, y, z, p, false);
+  [[0, -R, 0], [0, R, PI], [-R, 0, PI / 2], [R, 0, -PI / 2]].forEach(([x, z, ry], side) => {
+    const w = grp(hall, x, 0, z, ry), end = side < 2;
+    for (let i = 0; i < N; i++) {
+      const cx = -R + (i + 0.5) * B, win = i === 1 || i === 5, mid = i === 3; mk(cachedGeo('hallbayg' + R, () => new THREE.PlaneGeometry(B, H)), wallM[win ? 1 : 0], cx, H / 2, 0, w, false);
+      if (!win && !mid && !(side === 0 && (i === 2 || i === 4))) { mk(banner((i / 2 + side * 3) % 8 | 0), banM, cx, 23.6, 0.45, w, false); const r = mk(cylG(0.11, 0.11, 4.7, 8), gold, cx, 23.65, 0.45, w, false); r.rotation.z = PI / 2; for (const s of [-1, 1]) mk(sphG(0.22, 10), gold, cx + s * 2.35, 23.65, 0.45, w, false); }
+    }
+    for (let i = 0; i <= N; i++) { const px = clamp(-R + i * B, -R + 0.7, R - 0.7); mk(boxG(1.1, H, 0.7), cream, px, H / 2, 0.35, w, false); for (const [y, q] of [[0.5, 1.5], [HALL.bal + 5.2, 1.4], [H - 1.2, 1.6]]) mk(boxG(q, 0.6, 1), gold, px, y, 0.4, w, false); if (i && i < N) { const l = grp(w, px, 17.6, 1.0); mk(cylG(0.09, 0.22, 0.9, 10), gold, 0, -0.5, 0, l, false); mk(sphG(0.42, 14), glow('lamp', 0xffd9a0, 0.95), 0, 0.2, 0, l, false); } }
+    mk(boxG(R * 2, 0.9, 1.3), cream, 0, H - 0.2, 0.5, w, false); mk(boxG(R * 2, 0.22, 1.6), gold, 0, H + 0.35, 0.6, w, false); mk(boxG(R * 2, 0.2, 1.5), gold, 0, H - 0.75, 0.55, w, false);
+    // the balcony: a slab on columns, steps, seats full of dogs, a swagged front with a brass rail
+    const deep = 6.4, y0 = HALL.bal, W = R * 2 - deep * 2 + 1.2; mk(boxG(R * 2, 0.7, deep), wood, 0, y0 - 0.35, deep / 2, w, false); mk(boxG(W, 1.05, 0.3), cream, 0, y0 + 0.3, deep, w, false); mk(boxG(W, 0.2, 0.5), gold, 0, y0 + 0.88, deep, w, false); mk(boxG(W, 0.16, 0.45), gold, 0, y0 - 0.72, deep, w, false); const rail = mk(cylG(0.07, 0.07, W, 8), gold, 0, y0 + 1.35, deep, w, false); rail.rotation.z = PI / 2;
+    { const n = Math.round(W / 4), sg = new THREE.PlaneGeometry(W, 1.7), uv = sg.attributes.uv; for (let k = 0; k < 4; k++) uv.setX(k, uv.getX(k) * n); mk(sg, swagM, 0, y0 - 0.05, deep + 0.2, w, false); for (let k = 0; k <= n; k++) { mk(cylG(0.05, 0.05, 0.6, 6), gold, -W / 2 + k * W / n, y0 + 1.1, deep, w, false); bulb(w, -W / 2 + k * W / n, y0 + 0.75, deep + 0.28, 0.17); } }
+    for (let i = 1; i < N; i++) { const px = -R + i * B; if (Math.abs(px) > R - deep) continue; mk(cylG(0.34, 0.4, y0 - 0.7, 14), cream, px, (y0 - 0.7) / 2, deep - 0.6, w, false); mk(cylG(0.62, 0.4, 0.5, 14), gold, px, y0 - 0.95, deep - 0.6, w, false); }
+    const pos = [[], []]; for (let r = 0; r < 4; r++) { mk(boxG(W, 0.7, 1.2), step, 0, y0 + 0.35 + r * 0.7 - 0.35, deep - 1.6 - r * 1.2, w, false); if (low && r % 2) continue; for (let k = -W / 2 + 0.8; k < W / 2 - 0.6; k += 0.98) { if (rn() < 0.1) continue; const g = cells[(rn() * 16) | 0].clone(), s = 0.95 + rn() * 0.2; g.scale(s, s, s); g.rotateX(-0.2); g.translate(k + (rn() - 0.5) * 0.2, y0 + r * 0.7 + 0.1, deep - 1.5 - r * 1.2); pos[(rn() * 2) | 0].push(g); } }
+    for (const L of pos) { const m = new THREE.Mesh(mergeGeometries(L, false), fanM); L.forEach(g => g.dispose()); m.userData.keep = 1; m.userData.ph = rn() * 6; w.add(m); fans.push(m); }
+    if (end) {      // the half-moon above each end wall, with a fan window in it
+      const fan = canvasTex('hallfan', 1024, 512, (c, cw, ch) => { c.fillStyle = '#3a2d6c'; c.fillRect(0, 0, cw, ch); for (let j = 0; j < 12; j++) for (let i = 0; i < 18; i++) paw(c, i * 60 + (j % 2) * 30, j * 48 + 20, 12, 'rgba(150,132,220,0.13)'); const el = (k, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(512, 512, 512 * k, 512 * k, 0, PI, 0); c.fill(); }; el(0.8, '#c99a3c'); el(0.785, '#e9d6b4'); const s = c.createRadialGradient(512, 512, 60, 512, 512, 400); s.addColorStop(0, '#7a70c4'); s.addColorStop(1, '#1c2768'); el(0.755, s); c.strokeStyle = '#e9d6b4'; c.lineWidth = 11; for (let i = 1; i < 10; i++) { const a = PI + i * PI / 10; c.beginPath(); c.moveTo(512 + Math.cos(a) * 130, 512 + Math.sin(a) * 130); c.lineTo(512 + Math.cos(a) * 390, 512 + Math.sin(a) * 390); c.stroke(); } c.beginPath(); c.arc(512, 512, 255, PI, 0); c.stroke(); el(0.27, '#c99a3c'); el(0.245, '#8f1c34'); paw(c, 512, 445, 62, '#ffd97a'); });
+      const s = new THREE.Shape(); s.moveTo(-R, 0); s.absellipse(0, 0, R, HALL.rise, PI, 0, true); s.closePath(); const g = new THREE.ShapeGeometry(s, 32), p = g.attributes.position, uv = g.attributes.uv; for (let k = 0; k < p.count; k++) uv.setXY(k, (p.getX(k) + R) / (2 * R), p.getY(k) / HALL.rise); mk(g, lit('fan', fan, 0.36), 0, H, 0, w, false);
+    }
+    if (side === 0) {      // the stage end: curtains, and the sign everyone came for
+      const sign = canvasTex('hallsign', 1024, 360, (c, cw, ch) => { const g = c.createLinearGradient(0, 0, 0, ch); g.addColorStop(0, '#a3203c'); g.addColorStop(1, '#5e1030'); c.fillStyle = g; c.fillRect(0, 0, cw, ch); c.strokeStyle = '#f0c25a'; c.lineWidth = 16; c.strokeRect(20, 20, cw - 40, ch - 40); c.lineWidth = 4; c.strokeRect(42, 42, cw - 84, ch - 84); c.textAlign = 'center'; c.fillStyle = '#3a0a1c'; c.font = `italic 900 134px ${face}`; c.fillText('BEST IN SHOW', cw / 2 + 5, 206, 860); c.fillStyle = '#ffe3a0'; c.fillText('BEST IN SHOW', cw / 2, 200, 860); c.font = `700 46px ${face}`; c.fillText('THE GRAND FINAL', cw / 2, 278, 560); for (const s of [-1, 1]) paw(c, cw / 2 + s * 330, 262, 30, '#f0c25a'); });
+      const p = grp(w, 0, 18.7, 1.3); mk(boxG(20.8, 7.5, 0.5), gold, 0, 0, -0.1, p, false); mk(new THREE.PlaneGeometry(20, 6.9), lit('sign', sign, 0.6), 0, 0, 0.2, p, false); const n = 26; for (let i = 0; i < n; i++) for (const s of [-1, 1]) bulbs.push([bulb(p, -10.1 + i * 20.2 / (n - 1), s * 3.5, 0.32, 0.2), i]); for (let i = 1; i < 8; i++) for (const s of [-1, 1]) bulbs.push([bulb(p, s * 10.1, -3.5 + i * 7 / 8, 0.32, 0.2), i]);
+      const fold = cachedGeo('hallcurt', () => { const g = new THREE.PlaneGeometry(4.6, 11.2, 46, 8), q = g.attributes.position; for (let k = 0; k < q.count; k++) { const u = (q.getY(k) + 5.6) / 11.2, tie = 1 - 0.5 * Math.exp(-Math.pow((u - 0.36) * 5, 2)); q.setZ(k, Math.sin(q.getX(k) * 7.5) * 0.24); q.setX(k, (q.getX(k) + 2.3) * tie - 2.3); } g.computeVertexNormals(); return g; }); for (const s of [-1, 1]) { const c = mk(fold, velvet, s * 13.2, 18.6, 1.3, w, false); c.scale.x = -s; mk(cylG(0.16, 0.16, 5.4, 10), gold, s * 13.1, 24.1, 1.3, w, false).rotation.z = PI / 2; }
+    } else if (side === 1) {      // a station-sized clock, keeping the real time
+      const ct = canvasTex('hallclock', 512, 512, c => { c.fillStyle = '#fff6df'; c.beginPath(); c.arc(256, 256, 256, 0, 7); c.fill(); c.fillStyle = '#3a2a4a'; c.font = `800 58px ${face}`; c.textAlign = 'center'; c.textBaseline = 'middle'; for (let i = 1; i <= 12; i++) c.fillText(i, 256 + Math.sin(i * PI / 6) * 196, 258 - Math.cos(i * PI / 6) * 196); for (let i = 0; i < 60; i++) { const a = i * PI / 30, r = i % 5 ? 238 : 230; c.lineWidth = i % 5 ? 3 : 7; c.strokeStyle = '#3a2a4a'; c.beginPath(); c.moveTo(256 + Math.sin(a) * r, 256 - Math.cos(a) * r); c.lineTo(256 + Math.sin(a) * 248, 256 - Math.cos(a) * 248); c.stroke(); } paw(c, 256, 340, 34, '#c0392f'); });
+      const p = grp(w, 0, 18.8, 1.2); mk(cylG(4.5, 4.5, 0.6, 48), gold, 0, 0, -0.1, p, false).rotation.x = PI / 2; mk(new THREE.CircleGeometry(4, 48), lit('clock', ct, 0.5), 0, 0, 0.24, p, false); const dk = glow('hand', 0x2a1d38, 0), hands = [[0.42, 2.1], [0.28, 3.1]].map(([a, l]) => { const h = grp(p, 0, 0, 0.32), m = mk(boxG(a, l, 0.08), dk, 0, l / 2 - 0.3, 0, h, false); m.userData.keep = 1; h.userData.keep = 1; return h; }); mk(sphG(0.32, 14), gold, 0, 0, 0.36, p, false); hall.userData.hands = hands;
+    } else {      // a big screen on each side
+      const p = grp(w, 0, 18.7, 1.3); p.rotation.x = 0.1; mk(boxG(15.2, 8.7, 0.5), glow('case', 0x1a1830, 0.2), 0, 0, -0.1, p, false); const scr = mk(new THREE.PlaneGeometry(14.4, 7.9), hallScreen.mat(), 0, 0, 0.2, p, false); scr.userData.keep = 1; for (const s of [-1, 1]) for (const y of [-4.4, 4.4]) mk(boxG(15.6, 0.25, 0.7), gold, 0, y, 0, p, false);
+    }
+  });
+  // ---------- the vaulted roof: iron ribs, solid sides and a skylight down the middle ----------
+  const at = (a, k = 1) => [-Math.cos(a) * R * k, H + Math.sin(a) * HALL.rise * k], SKY0 = PI * 0.36;
+  { const t = canvasTex('hallroof', 512, 512, (c, w, h) => { c.fillStyle = '#453579'; c.fillRect(0, 0, w, h); for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const x = i * 256, y = j * 256; c.fillStyle = '#2c2156'; c.fillRect(x + 22, y + 22, 212, 212); c.strokeStyle = '#b98d3c'; c.lineWidth = 7; c.strokeRect(x + 26, y + 26, 204, 204); c.fillStyle = '#3a2c6c'; c.fillRect(x + 56, y + 56, 144, 144); paw(c, x + 128, y + 126, 44, '#c99a3c'); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    const n = 10, P = [], U = [], I = []; for (const s of [0, 1]) { const base = P.length / 3; for (let i = 0; i <= n; i++) { const a = s ? PI - SKY0 + i / n * SKY0 : i / n * SKY0, [x, y] = at(a); for (const e of [0, 1]) { P.push(x, y, e ? R : -R); U.push(i / n * 3.5, e * R / 5); } } for (let i = 0; i < n; i++) { const k = base + i * 2; I.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); mk(g, lit('roof', t, 0.42), 0, 0, 0, roof, false); }
+  const arc = (k, r, z, a0 = 0, a1 = PI, m = iron) => { const pts = []; for (let i = 0; i <= 28; i++) { const [x, y] = at(a0 + (a1 - a0) * i / 28, k); pts.push(new THREE.Vector3(x, y, z)); } return mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, r, 6), m, 0, 0, 0, roof, false); };
+  const strut = (a, b, r, m = iron) => { const d = new THREE.Vector3().subVectors(b, a), o = mk(cylG(r, r, 1, 6), m, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, roof, false); o.scale.y = d.length(); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return o; }, vv = (a, k, z) => { const [x, y] = at(a, k); return new THREE.Vector3(x, y, z); };
+  for (let i = 0; i <= N; i++) { const z = clamp(-R + i * B, -R + 0.8, R - 0.8); arc(0.99, 0.26, z); arc(0.93, 0.2, z); for (let k = 0; k < 26; k++) strut(vv(k / 26 * PI, k % 2 ? 0.99 : 0.93, z), vv((k + 1) / 26 * PI, k % 2 ? 0.93 : 0.99, z), 0.09); for (let k = 1; k < 26; k++) if (i % 2 || k % 2) bulb(roof, ...vv(k / 26 * PI, 0.915, z).toArray(), 0.2); }
+  for (const a of [SKY0, PI - SKY0]) strut(vv(a, 0.99, -R), vv(a, 0.99, R), 0.42, gold); for (const a of [0.42, 0.5, 0.58]) strut(vv(a * PI, 0.995, -R), vv(a * PI, 0.995, R), 0.12, cream); for (let i = 0; i < N * 3; i++) if (i % 3) arc(0.995, 0.09, -R + i * B / 3, SKY0, PI - SKY0, cream);
+  // chandeliers: two brass rings of candles with a bone hung underneath
+  for (const z of [-B * 1.5, 0, B * 1.5]) { const g = grp(roof, 0, 25.5, z), S = z ? 1 : 1.35; g.scale.setScalar(S); mk(cylG(0.05, 0.05, (H + HALL.rise - 26) / S, 6), gold, 0, (H + HALL.rise - 26) / S / 2, 0, g, false); mk(sphG(0.5, 16), gold, 0, 0.6, 0, g, false); for (const [r, y, n] of [[3, 0, 14], [1.7, 1.5, 8]]) { mk(new THREE.TorusGeometry(r, 0.11, 8, 40), gold, 0, y, 0, g, false).rotation.x = PI / 2; for (let i = 0; i < n; i++) { const a = i / n * PI * 2, x = Math.cos(a) * r, q = Math.sin(a) * r; mk(cylG(0.08, 0.08, 0.5, 8), cream, x, y + 0.32, q, g, false); mk(sphG(0.15, 8), bulbM, x, y + 0.72, q, g, false).scale.y = 1.5; } } for (let i = 0; i < 4; i++) { const a = i * PI / 2 + 0.4, d = mk(cylG(0.06, 0.06, 3.3, 6), gold, Math.cos(a) * 1.5, 0.55, Math.sin(a) * 1.5, g, false); d.rotation.set(0, -a, 1.24, 'YXZ'); } const bone = grp(g, 0, -0.9, 0, 0.5); mk(cylG(0.17, 0.17, 1.2, 12), cream, 0, 0, 0, bone, false).rotation.z = PI / 2; for (const s of [-1, 1]) for (const q of [-1, 1]) mk(sphG(0.25, 12), cream, s * 0.62, q * 0.17, 0, bone, false); }
+  // ---------- the corners: trophies with dog-ear handles, taller than a bus ----------
+  const cup = cachedGeo('hallcup', () => new THREE.LatheGeometry([[0, 0], [1.1, 0], [1.1, 0.25], [0.5, 0.5], [0.28, 1.1], [0.42, 1.4], [0.28, 1.7], [1.0, 2.3], [1.65, 3.4], [1.85, 4.7], [2.0, 4.8], [1.95, 4.95], [1.75, 4.85], [1.5, 3.5], [0, 2.7]].map(v => new THREE.Vector2(...v)), 36)), shiny = matCacheGet('hallshine', () => new THREE.MeshStandardMaterial({ color: 0xf0bd4e, emissive: 0x7a4c10, emissiveIntensity: 0.5, metalness: 0.75, roughness: 0.22, side: THREE.DoubleSide }));
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const c = HALF + 11.5, g = grp(hall, sx * c, 0, sz * c, Math.atan2(-sx, -sz)); mk(cylG(3.1, 3.4, 1, 8), wood, 0, 0.5, 0, g, false); mk(cylG(2.5, 2.8, 2.6, 8), velvetSolid(), 0, 2.3, 0, g, false); mk(cylG(2.75, 2.65, 0.4, 8), gold, 0, 3.75, 0, g, false); mk(cylG(3.0, 3.0, 0.2, 8), gold, 0, 1.05, 0, g, false); const t = grp(g, 0, 3.9, 0); t.scale.setScalar(1.25); mk(cup, shiny, 0, 0, 0, t, false); for (const s of [-1, 1]) { const e = mk(new THREE.TorusGeometry(0.95, 0.17, 10, 26, PI * 1.25), shiny, s * 1.95, 3.65, 0, t, false); e.rotation.z = s > 0 ? -PI * 0.62 : PI * 0.37; e.scale.set(1, 1.2, 1); } const f = grp(t, 0, 3.75, 1.62); f.rotation.x = -0.28; const b = glow('emb', 0x9c1f38, 0.35); mk(sphG(0.5, 16), b, 0, -0.12, 0, f, false).scale.set(1.05, 0.85, 0.3); for (const [a, q] of [[-0.62, 0.2], [-0.23, 0.55], [0.23, 0.55], [0.62, 0.2]]) mk(sphG(0.21, 12), b, a, q, 0, f, false).scale.z = 0.5; for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2 + PI / 8; bulb(g, Math.cos(a) * 3.05, 1.3, Math.sin(a) * 3.05, 0.16); } }
+  function velvetSolid() { return glow('vsolid', 0x86203a, 0.25); }
+  const fl = mk(new THREE.PlaneGeometry(R * 2, R * 2), glow('floor', 0x2c1a34, 0.25), 0, -0.05, 0, hall, false); fl.rotation.x = -PI / 2;
+  // ---------- one draw per material, then the few things that move ----------
+  const keepAll = g => { mergeRigid(g, null); g.traverse(o => { if (o.isMesh) { o.userData.keep = 1; o.castShadow = false; } }); };
+  // the sign's bulbs chase each other, so they stay out of the merge
+  const chase = [[], [], []]; for (const [m, i] of bulbs) { hall.updateMatrixWorld(true); const g = m.geometry.clone().applyMatrix4(m.matrixWorld); chase[i % 3].push(g); m.parent.remove(m); } const chM = [0, 1, 2].map(i => { const m = basicM(0xffdc98).clone(), o = new THREE.Mesh(mergeGeometries(chase[i], false), m); chase[i].forEach(g => g.dispose()); o.userData.keep = 1; root.add(o); return m; });
+  keepAll(hall); keepAll(roof);
+  let sec = 0; backdropAnim.push(t => {
+    const ch = cheerT > 0; for (const m of fans) m.position.y = Math.abs(Math.sin(t * (ch ? 0.011 : 0.0022) + m.userData.ph)) * (ch ? 0.42 : 0.05);
+    chM.forEach((m, i) => { m.color.setHex(0xffdc98).multiplyScalar(Math.floor(t / 260) % 3 === i ? 1.25 : 0.42); });
+    if (t - sec > 1000 || t < sec) { sec = t; const d = new Date(), h = hall.userData.hands; if (h) { h[0].rotation.z = -((d.getHours() % 12) + d.getMinutes() / 60) * PI / 6; h[1].rotation.z = -d.getMinutes() * PI / 30; } hallScreen.tick(t); }
+  });
+}
+// the two big screens take turns: the leader of the match, then the sponsors
+const hallScreen = (() => {
+  let cv = null, tex = null, m = null, last = -1e9, n = 0; const W = 896, H = 492, face = '"Segoe UI", system-ui, sans-serif';
+  const draw = () => {
+    const c = cv.getContext('2d'); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    if (n % 2 === 0) {
+      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2b3aa0'); g.addColorStop(1, '#5a1f78'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(255,255,255,0.06)'; for (let i = -2; i < 9; i++) { c.beginPath(); c.moveTo(i * 130, H); c.lineTo(i * 130 + 60, H); c.lineTo(i * 130 + 190, 0); c.lineTo(i * 130 + 130, 0); c.fill(); }
+      const inPlay = state !== 'menu' && players.length, L = inPlay ? players.slice().sort((a, b) => (b.score - a.score) || (b.st.kills - a.st.kills)).slice(0, 4) : [];
+      c.fillStyle = '#ffd97a'; c.font = `italic 900 66px ${face}`; c.fillText(L.length ? 'TOP DOGS' : 'WELCOME TO THE SHOW', W / 2, 92, W - 80);
+      if (L.length) L.forEach((p, i) => { const y = 176 + i * 78; c.fillStyle = i ? 'rgba(255,255,255,0.08)' : 'rgba(255,217,122,0.24)'; c.beginPath(); c.roundRect(110, y - 48, W - 220, 66, 14); c.fill(); c.fillStyle = ringHex(p); c.beginPath(); c.arc(158, y - 15, 17, 0, 7); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'left'; c.font = `800 42px ${face}`; c.fillText(p.netName || p.name, 196, y, 330); c.textAlign = 'right'; c.font = `700 36px ${face}`; c.fillText(`${p.st.kills} KO`, W - 146, y); c.textAlign = 'center'; });
+      else { c.fillStyle = '#fff'; c.font = `700 44px ${face}`; c.fillText('Eight breeds. One champion.', W / 2, 180, W - 120); const im = crowdAtlas().image; for (let i = 0; i < 4; i++) c.drawImage(im, [0, 256, 512, 768][i], [0, 256, 0, 256][i], 256, 256, 60 + i * 196, 230, 210, 210); }
+    } else { const d = DOG_ADS[(n >> 1) % DOG_ADS.length], g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, d.a); g.addColorStop(1, d.b); c.fillStyle = g; c.fillRect(0, 0, W, H); drawAdIcon(c, d.i, W / 2, 158, 2.3); c.fillStyle = d.ink; let f = 104; do { c.font = `italic 900 ${f}px ${face}`; f -= 3; } while (c.measureText(d.n).width > W - 90 && f > 30); c.fillText(d.n, W / 2, 378); c.font = `600 42px ${face}`; c.fillText(d.t, W / 2, 440, W - 90); }
+    tex.needsUpdate = true;
+  };
+  return { mat() { if (!m) { cv = document.createElement('canvas'); cv.width = W; cv.height = H; tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; m = new THREE.MeshBasicMaterial({ map: tex, color: 0xcfcfd8 }); m.userData.fold = null; } n = 0; last = -1e9; draw(); return m; },
+    tick(t) { if (t - last > 6000 || t < last) { if (last > 0) n++; last = t; draw(); } } };
+})();
+// from above you look straight in, so the roof steps aside whenever the camera is up there
+{ const b = extrasFrame; extrasFrame = function (dt, t) { b(dt, t); if (hallRoof && hallRoof.parent) hallRoof.visible = camera.position.y < 17; }; }
 
 
 wireExtras();

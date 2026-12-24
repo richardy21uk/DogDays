@@ -732,7 +732,7 @@ let rebinding = null;
 const keyName = c => (c || '').replace(/^Key/, '').replace(/^Digit/, '').replace('Left', ' L').replace('Right', ' R');
 function renderSettings() {
   const sel = (rowId, attr, value) => document.querySelectorAll(`#${rowId} button`).forEach(b => b.classList.toggle('sel', b.dataset[attr] === String(value)));
-  sel('setQuality', 'v', settings.quality); sel('setCamera', 'v', settings.camera); sel('setCb', 'v', settings.cb ? 'on' : 'off'); sel('setAnn', 'v', settings.announcer ? 'on' : 'off');
+  sel('setQuality', 'v', settings.quality); sel('setCamera', 'v', settings.camPick ? settings.camera : 'auto'); sel('setCb', 'v', settings.cb ? 'on' : 'off'); sel('setAnn', 'v', settings.announcer ? 'on' : 'off');
   document.querySelectorAll('.goreRow button').forEach(b => b.classList.toggle('sel', b.dataset.gore === gore));
   const list = $('keyList'); list.textContent = '';
   REBIND.forEach(([k, label]) => {
@@ -772,7 +772,7 @@ function renderMatchSettings() {
 function wireScreens() {
   const pickBtn = (rowId, fn) => $(rowId).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fn(b.dataset.v); saveSettings(); renderSettings(); });
   pickBtn('setQuality', v => { settings.quality = v; applyQuality(); });
-  pickBtn('setCamera', v => { settings.camera = v; });
+  pickBtn('setCamera', v => { settings.camPick = v !== 'auto'; if (settings.camPick) settings.camera = v; });
   pickBtn('setCb', v => { settings.cb = v === 'on'; lastCardSig = ''; players.forEach(p => { if (p.model) p.model.ring.material.color.set(ringColor(p)); }); });
   pickBtn('setAnn', v => { settings.announcer = v === 'on'; });
   document.querySelectorAll('.goreRow').forEach(r => r.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; gore = b.dataset.gore; store('gore', gore); if (gore !== 'full') clearDecals(); renderSettings(); }));

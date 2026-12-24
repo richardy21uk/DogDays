@@ -21,7 +21,7 @@ function chatPick() { const r = mkEl('div', 'row', [['clean', 'Filtered'], ['all
   const vol = id => { const i = $(id); i.closest('.slider').remove(); i.className = 'sRange'; return i; };
   const annR = mkEl('input', 'sRange'); annR.type = 'range'; annR.min = 0; annR.max = 100; annR.id = 'annVol'; annR.value = settings.annVol; annR.setAttribute('aria-label', 'Announcer volume'); annR.addEventListener('input', () => { settings.annVol = +annR.value; voxLevel(); saveSettings(); });
   const gore = grid.querySelector('.goreRow'); gore.querySelector('[data-gore=full]').textContent = 'Blood'; gore.querySelector('[data-gore=cartoon]').textContent = 'Cartoon fluff';
-  const turn = $('setTurn'), cam = rel('setCamera', { arena: 'Whole arena', follow: 'Follow my dog', action: 'Action', chase: 'Behind my dog', top: 'Straight down' }), test = $('testVoice') || mkEl('button'); test.id = 'testVoice'; test.textContent = 'Play a line';
+  const turn = $('setTurn'), cam = rel('setCamera', { auto: 'Automatic', arena: 'Whole arena', follow: 'Follow my dog', action: 'Action', chase: 'Behind my dog', top: 'Straight down' }), test = $('testVoice') || mkEl('button'); test.id = 'testVoice'; test.textContent = 'Play a line';
   const hdr = line('HDR and wide colour', rel('setHdr', { auto: 'Auto', on: 'On', off: 'Off' }), ' '); { const m = $('hdrMsg'); m.removeAttribute('style'); hdr.querySelector('i').replaceWith(m); }
   const old = $('camTurnBox'), turnL = line('Turning speed', turn, 'For the “Behind my dog” view.'); if (old) old.remove(); turnL.id = 'camTurnBox';
   const keys = $('keyList'), reset = $('resetKeys'); reset.textContent = 'Reset keys';
@@ -30,7 +30,7 @@ function chatPick() { const r = mkEl('div', 'row', [['clean', 'Filtered'], ['all
   const pages = [
     ['Picture', page(line('Full screen', $('fsBtn')), line('Graphics', rel('setQuality', { auto: 'Auto', high: 'High', low: 'Low' }), 'Low runs faster on older computers.'), hdr, line('Text size', $('setText')), line('Colour-blind friendly colours', rel('setCb', onoff)), line('Frame rate counter', $('setFps')))],
     ['Sound', page(line('Music', vol('musicVol2')), line('Effects', vol('sfxVol2')), line('Announcer volume', annR), line('Announcer', [rel('setAnn', onoff), test]))],
-    ['Game', page(line('Camera', cam, 'Press V in a match to change it. Mouse wheel zooms.'), turnL, line('Crosshair', rel('setXhair', onoff)), line('Aim marker on the floor', rel('setFloorMark', onoff)), line('Knockouts', gore), line('Screen shake', $('setShake')), line('Reduce flashing', $('setFlash')), line('Replay clips', rel('setReplay', onoff)), line('Chat from friends', chatPick(), 'Filtered hides rude words.'))],
+    ['Game', page(line('Camera', cam, 'Automatic shows the whole arena, or follows your dog with six or more. Press V in a match to change it. Mouse wheel zooms.'), turnL, line('Crosshair', rel('setXhair', onoff)), line('Aim marker on the floor', rel('setFloorMark', onoff)), line('Knockouts', gore), line('Screen shake', $('setShake')), line('Reduce flashing', $('setFlash')), line('Replay clips', rel('setReplay', onoff)), line('Chat from friends', chatPick(), 'Filtered hides rude words.'))],
     ['Controls', page(mkEl('div', 'sHint', 'Click a key, then press the new one. Mouse: left click shoots, right click bites.'), keys, line('Controller rumble', $('setRumble')), line('Back to the original keys', reset))],
     ['More', page(block('Your progress', save), block('Online relay', relay))],
   ];

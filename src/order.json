@@ -93,6 +93,7 @@
  "arena/far-distance",
  "game/photographer",
  "arena/true-scale",
+ "arena/cover-pieces",
  "arena/time-of-day",
  "arena/weather",
  "ui/screens",
@@ -102,6 +103,7 @@
  "game/silly-rules",
  "game/practice-yard",
  "game/sideline",
+ "ui/big-match",
  "core/playtest",
  "arena/show-hall",
  "core/start"

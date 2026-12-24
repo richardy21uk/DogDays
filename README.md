@@ -35,6 +35,13 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Big matches (five to eight dogs)
+- **Safer starts:** something solid stands between each starting place and the next.
+- **More cover** in the Kitchen, Vet Clinic and Backyard BBQ: prep islands, baker's racks, folding screens, waiting-room seats and rose trellises. Every map now adds big pieces until long sight lines are broken up.
+- **The ring starts sooner:** 25 seconds with eight dogs, 35 with four.
+- **Better weapons by the walls:** nearly half the pickups land near the edge, with a gold ring round them.
+- **Automatic camera:** follows your dog with six or more, shows the whole arena with fewer. Picking a view yourself turns this off. Panels fade when a dog is behind them.
+
 ## Practice yard and silly rules
 - **Practice yard** (main menu): swap between all eight dogs and nine weapons on the spot, with specials, throws and ammo that never run out. Three dummies stand still, move or fight back, and the panel shows your last hit, the last three seconds and how long a knockout took. Keys: `[` `]` for dogs, `,` `.` for weapons. On a controller, D-pad left and right for dogs, down for weapons. The step-by-step lesson is in here too.
 - **Silly rules** (Match settings): bites only, giant dogs, tiny dogs, moon gravity, slippery floor, special frenzy, same special, or a surprise each round.

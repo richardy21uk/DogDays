@@ -20,6 +20,14 @@ function makeLayout(key) {
   const put = (t, x, z, r, sc, hx, hz, wall) => { P.push({ t, x, z, hx, hz, wall }); used[t] = (used[t] || 0) + 1; list.push([t, r2(x), r2(z), r, sc]); };
   const size = pieceSize;
   if ((key === 'park' || dice() < 0.6) && !band && key !== 'rooftop') { const c = key === 'park' ? pick(['fountain', 'fountain', 'statue', 'tree']) : pick((th.center || cov).filter(t => own(PROPS, t))), [hx, hz] = propBox(c, 0, 1); put(c, 0, 0, 0, 1, hx, hz); }
+  // does the line from a to b cross this box?
+  const cuts = (q, ax, az, bx, bz) => { let t0 = 0, t1 = 1; for (const [s, d, lo, hi] of [[ax, bx - ax, q.x - q.hx, q.x + q.hx], [az, bz - az, q.z - q.hz, q.z + q.hz]]) { if (Math.abs(d) < 1e-6) { if (s < lo || s > hi) return false; continue; } let u = (lo - s) / d, v = (hi - s) / d; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) return false; } return true; };
+  const big = bigPieces(key, cov), crowd = players.length > 4, room = (x, z, hx, hz, g) => Math.abs(x) + hx <= edge - (lane ? 0 : DOG_GAP) && Math.abs(z) + hz <= edge - (lane ? 0 : DOG_GAP) && Math.hypot(Math.max(0, Math.abs(x) - hx), Math.max(0, Math.abs(z) - hz)) >= mid && !(band && Math.abs(z) - hz < band) && okSpawn(x, z, hx, hz) && free(x, z, hx, hz, g);
+  if (crowd && big.length) {                            // big matches: something solid between each starting place and the next
+    const n = players.length, ring = spawns.slice(-n); let k0 = Math.floor(dice() * big.length);
+    for (let i = 0; i < n; i++) { const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % n]; if (P.some(q => cuts(q, ax, az, bx, bz))) continue;
+      for (let k = 0; k < 70; k++) { const t = big[(k0 + Math.floor(k / 5)) % big.length], sc = size(t), r = k % 5 < 3 ? (Math.abs(bx - ax) > Math.abs(bz - az) ? 1 : 0) : 1 - (Math.abs(bx - ax) > Math.abs(bz - az) ? 1 : 0), [hx, hz] = propBox(t, r, sc), u = 0.5 + rand(-0.004, 0.004) * k, j = rand(-0.02, 0.02) * k, L = Math.hypot(bx - ax, bz - az), x = ax + (bx - ax) * u - (bz - az) / L * j, z = az + (bz - az) * u + (bx - ax) / L * j; if (!room(x, z, hx, hz, DOG_GAP) || !cuts({ x, z, hx, hz }, ax, az, bx, bz)) continue; put(t, x, z, r, sc, hx, hz, false); k0++; break; } }
+  }
   const target = Math.round(rand(16, 21) * AS * (band ? 0.85 : lane ? 0.8 : 1)); let miss = 0, tall = 0;
   while (list.length < target && miss < 14) {
     const t = basic && list.length < 2 ? basic : (tall < 2 && tall++ < 2 && landmark(key, cov, used)) || drawProp(key, cov, used), sc = size(t), wall = PLACE.wall.has(t) && !lane; let done = false;
@@ -42,6 +50,9 @@ function makeLayout(key) {
     }
     miss = done ? 0 : miss + 1;
   }
+  // too much open floor? keep adding big pieces where they block the most, until two random places see each other less than half the time
+  if (big.length) { const S = []; for (let i = 0; i < 220; i++) S.push([rand(-edge + 2, edge - 2), rand(-edge + 2, edge - 2), rand(-edge + 2, edge - 2), rand(-edge + 2, edge - 2)]); let open = S.filter(l => !P.some(q => cuts(q, ...l)));
+    for (let n = 0; n < (crowd ? 11 : 5) && open.length > S.length * (crowd ? 0.44 : 0.5); n++) { let best = null, bs = 3; for (let k = 0; k < 90; k++) { const t = pick(big), sc = size(t), r = Math.floor(dice() * 2), [hx, hz] = propBox(t, r, sc), x = rand(-edge + 4, edge - 4), z = rand(-edge + 4, edge - 4); if (!room(x, z, hx, hz, DOG_GAP + 0.3)) continue; const s = open.filter(l => cuts({ x, z, hx, hz }, ...l)).length - (used[t] || 0) * 0.8; if (s > bs) { bs = s; best = [t, x, z, r, sc, hx, hz]; } } if (!best) break; put(...best, false); open = open.filter(l => !cuts(P[P.length - 1], ...l)); } }
   return list;
 }
 // small floor dressing gets the same care: nothing pokes under a piece, sits on a sprinkler or overlaps another bit

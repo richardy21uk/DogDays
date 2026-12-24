@@ -8,7 +8,8 @@ const spr = () => ({ x: 0, v: 0, on: false });
 function sTo(s, to, w, dt) { if (!s.on) { s.x = to; s.v = 0; s.on = true; return to; } const d = s.x - to, t = (s.v + w * d) * dt, e = Math.exp(-w * dt); s.v = (s.v - w * t) * e; s.x = to + (d + t) * e; return s.x; }
 const cm = { fx: spr(), fz: spr(), lx: spr(), lz: spr(), z: spr(), fov: spr(), ax: spr(), az: spr(), px: spr(), py: spr(), pz: spr(), arm: 1, view: '', blend: 1, bP: new THREE.Vector3(), bL: new THREE.Vector3(), pos: new THREE.Vector3(), look: new THREE.Vector3(), kx: 0, kz: 0, q: 0, rec: 0, roll: 0, yaw: Math.PI, pitch: 0.3, born: false, wasLock: false, ours: false };
 const soloHere = () => netRole === 'client' || players.filter(q => !q.isBot && !q.remotePeer).length <= 1;
-const viewNow = () => { const v = settings.camera; if (!soloHere()) return 'arena'; if (touchMode) return v === 'arena' || v === 'chase' ? 'follow' : v; return v; };      // two people at one keyboard both need to be in shot
+const autoView = () => (players.length >= 6 ? 'follow' : 'arena');      // with six or more dogs the arena is so big that yours is hard to find from high up
+const viewNow = () => { const v = settings.camPick ? settings.camera : autoView(); if (!soloHere()) return 'arena'; if (touchMode) return v === 'arena' || v === 'chase' ? 'follow' : v; return v; };      // two people at one keyboard both need to be in shot
 const endWide = matchMedia('(min-width: 1000px) and (min-height: 561px), (max-height: 560px) and (min-aspect-ratio: 3/2)');      // room for the results beside the podium instead of in front of it
 const inPlay = () => state === 'playing' || state === 'countdown' || state === 'roundEnd';
 const chaseOn = () => { const me = localDog(); return !!me && me.alive && !killcam && inPlay() && viewNow() === 'chase'; };
@@ -116,7 +117,7 @@ document.addEventListener('pointerlockchange', () => { const on = locked(); if (
 const camTag = document.createElement('div'); camTag.id = 'camTag'; document.body.appendChild(camTag);
 function sayCam(txt) { camTag.textContent = txt; camTag.classList.add('on'); clearTimeout(camTag._t); camTag._t = setTimeout(() => camTag.classList.remove('on'), 1700); }
 const viewKeys = () => Object.keys(VIEWS).filter(k => !(touchMode && (k === 'chase' || k === 'arena')));
-function setView(k) { settings.camera = k; saveSettings(); document.querySelectorAll('#setCamera button').forEach(b => b.classList.toggle('sel', b.dataset.v === k)); sayCam(`${VIEWS[k][0]} ${VIEWS[k][1]}`); if (chaseOn()) lockNow(); }
+function setView(k) { settings.camera = k; settings.camPick = true; saveSettings(); document.querySelectorAll('#setCamera button').forEach(b => b.classList.toggle('sel', b.dataset.v === k)); sayCam(`${VIEWS[k][0]} ${VIEWS[k][1]}`); if (chaseOn()) lockNow(); }
 function nextView() { if (!inPlay() || !soloHere()) return; const L = viewKeys(); setView(L[(L.indexOf(viewNow()) + 1) % L.length]); }
 addEventListener('keydown', e => { if (e.code === 'KeyV' && !e.repeat && !(e.target && e.target.tagName === 'INPUT') && !uiOpen()) nextView(); });
 canvasEl.addEventListener('wheel', e => { if (!inPlay() || uiOpen() || e.ctrlKey) return; e.preventDefault(); settings.camZoom = Math.round(clamp(settings.camZoom * Math.exp(Math.sign(e.deltaY) * 0.05), 0.7, 1.35) * 100) / 100; sayCam(`🔎 Zoom ${Math.round(100 / settings.camZoom)}%`); clearTimeout(cm.sv); cm.sv = setTimeout(saveSettings, 500); }, { passive: false });

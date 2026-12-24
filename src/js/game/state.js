@@ -12,7 +12,8 @@ const zoneOut = (x, z, m = 0) => Math.hypot(x - zoneCX, z - zoneCZ) > zoneR - m;
 function zoneAt(rt) {
   if (practice) return { r: ZONE_MAX, shrinking: false, next: 0, last: false };      // no Dog Catcher in training
   const off = mode === 'dm' ? 20 : 0, H = HALF;
-  const K = [[0, ZONE_MAX], [ZONE_T[0], ZONE_MAX], [ZONE_T[1], H * 0.82], [ZONE_T[2], H * 0.82], [ZONE_T[3], H * 0.5], [ZONE_T[4], H * 0.5], [ZONE_T[5], ZONE_MIN]].map(([t, r]) => [t + off, r]);
+  const Z = ZONE_T.map(t => t * (1 - 0.07 * clamp(players.length - 4, 0, 4)));      // more dogs, sooner: the ring starts at 25 seconds with eight
+  const K = [[0, ZONE_MAX], [Z[0], ZONE_MAX], [Z[1], H * 0.82], [Z[2], H * 0.82], [Z[3], H * 0.5], [Z[4], H * 0.5], [Z[5], ZONE_MIN]].map(([t, r]) => [t + off, r]);
   const sec = rt / 60;
   for (let i = 1; i < K.length; i++) if (sec < K[i][0]) { const [t0, r0] = K[i - 1], [t1, r1] = K[i]; const shrinking = r1 < r0; return { r: shrinking ? lerp(r0, r1, (sec - t0) / (t1 - t0)) : r0, shrinking, next: shrinking ? 0 : Math.ceil(t1 - sec), last: false }; }
   return { r: ZONE_MIN, shrinking: false, next: 0, last: true };

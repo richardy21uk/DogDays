@@ -35,6 +35,12 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Practice yard and silly rules
+- **Practice yard** (main menu): swap between all eight dogs and nine weapons on the spot, with specials, throws and ammo that never run out. Three dummies stand still, move or fight back, and the panel shows your last hit, the last three seconds and how long a knockout took. Keys: `[` `]` for dogs, `,` `.` for weapons. On a controller, D-pad left and right for dogs, down for weapons. The step-by-step lesson is in here too.
+- **Silly rules** (Match settings): bites only, giant dogs, tiny dogs, moon gravity, slippery floor, special frenzy, same special, or a surprise each round.
+- **Four-dog rounds last longer**, about 30 seconds between bots instead of 21.
+- **Doge Blink's fake dog** wears the real one's name tag.
+
 ## Special moves, reworked
 - **They hurt now.** Landing one takes 15 to 20 health instead of 3 to 7 (Fancy Twirl: 9 a slap). Bots use all eight; before, four of them never used theirs.
 - **Loaf Slide:** ready again in 10 seconds instead of 14. **Doge Blink:** leaves a fake dog behind that draws fire. **Snort Stun:** blows shots and bombs back. **Fetch Charge:** slam a dog into a wall and it stays down. **Wiener Tunnel:** press again to pop up when you like, and the ground rumbles first. **Howl Frenzy:** hits heal you a little. **Belly Flop:** a real leap to where you aim. **Fancy Twirl:** safe for the whole spin, and it bats shots back.

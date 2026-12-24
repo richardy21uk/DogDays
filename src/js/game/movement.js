@@ -52,7 +52,7 @@ const rebase = o => ({ o, p: o.position.clone() });
   for (let i = 0; i < n; i++) { spring(F, 'lp', tp, 0.05, 0.3, hs); spring(F, 'lr', tr, 0.05, 0.3, hs); spring(F, 'sq', 0, 0.11, 0.3, hs); spring(F, 'gk', 0, 0.09, 0.42, hs); spring(F, 'gp', 0, 0.075, 0.38, hs); spring(F, 'gr', 0, 0.08, 0.4, hs); spring(F, 'bk', 0, 0.06, 0.36, hs); spring(F, 'gy', -turn * 1.5, 0.12, 0.45, hs); spring(F, 'gl', -turn * 1.1, 0.07, 0.36, hs); spring(F, 'er', clamp(-fwd * 0.28 - gf * 3, -0.7, 0.3), 0.07, 0.24, hs); spring(F, 'el', clamp(-gs * 3 - turn * 2.5, -0.6, 0.6), 0.07, 0.24, hs); spring(F, 'tl', clamp(-turn * 5 - sid * 0.35, -0.9, 0.9), 0.05, 0.22, hs); }
   // ---- whole body ----
   const idle = 1 - Math.min(1, mv * 3), br = Math.sin(now * 0.0026 + p.id * 1.7), hopY = (0.5 + 0.5 * Math.cos(ph * 2)) * 0.085 * mv, scale = m.baseScale * (p.sizeMul || 1), da = Math.atan2(sid, fwd);
-  let pitch = F.lp, roll = F.lr, y = hopY + air * 0.42; if (dash) { pitch += Math.cos(da) * 0.34; roll -= Math.sin(da) * 0.34; } if (charge) pitch += 0.42; if (low) { pitch = 1.25; roll = 0; y = 0.5; }
+  let pitch = F.lp, roll = F.lr, y = hopY + air * 0.42 + (rule === 'moon' ? Math.abs(Math.sin(F.cyc * 0.24)) * 1.15 * mv : 0); if (dash) { pitch += Math.cos(da) * 0.34; roll -= Math.sin(da) * 0.34; } if (charge) pitch += 0.42; if (low) { pitch = 1.25; roll = 0; y = 0.5; }
   const sq = clamp((F.sq || 0) + (dash ? 0.05 * air : 0) + br * 0.012 * idle - (0.5 - 0.5 * Math.cos(ph * 2)) * 0.022 * mv, -0.2, 0.16);
   G.rotation.set(pitch, F.yaw, roll, 'YXZ'); G.position.set(p.x, y, p.z); G.scale.set(scale * (1 - sq * 0.5), scale * (1 + sq), scale * (1 - sq * 0.5));
   // the ring, the pointer and the power-up glow stay flat on the floor

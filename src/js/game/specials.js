@@ -15,7 +15,7 @@ const SPX = {
   hitBack: 24,      // every hit you land with a weapon takes this much (in 60ths of a second) off the wait
 };
 Object.assign(VERBS, { slide: 'bowled over', snort: 'snorted at', charge: 'bowled over', bounce: 'belly-flopped', twirl: 'twirled past', tunnel: 'ambushed' });
-const spOf = p => (SPECIALS[bIdx(p)] || SPECIALS[0]).id, spWall = p => HALF - p.r - WALL_GAP;
+const spOf = p => (SPECIALS[spIdx(p)] || SPECIALS[0]).id, spWall = p => HALF - p.r - WALL_GAP;
 // dogs are tougher than their health says (see pacing), so a special's damage is scaled up to land as written
 const spHurt = (t, n, p, dx, dz, why) => damage(t, mode === 'waves' || mode === 'potato' ? n : n / TOUGH, p, dx, dz, why);
 const spNear = (p, r, f) => { for (const t of enemiesOf(p)) { const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz); if (t.alive && d < r && !(t.invuln > 0)) f(t, dx, dz, d || 1); } };
@@ -23,7 +23,7 @@ const spCats = (p, r, n, stun) => { for (const c of npcEnemies(p)) if (Math.hypo
 
 function useSpecial(p) {
   if (p.specCd > 0 || !p.alive || p.stunT > 0 || state !== 'playing' || p.windT > 0 || p.leapT > 0 || p.tunnelT > 0) return;
-  const id = spOf(p), S = SPX[id]; p.specCd = SPECIALS[bIdx(p)].cd || SPECIAL_CD; if (p.st) p.st.specials++;
+  const id = spOf(p), S = SPX[id]; p.specCd = (SPECIALS[spIdx(p)].cd || SPECIAL_CD) * (rule === 'quick' ? 0.33 : 1); if (p.st) p.st.specials++;
   if (S.wind) { p.windT = S.wind; spShow('wind', p, p.x, p.z); } else spGo(p, id);      // the big hits give a moment's warning
 }
 function spGo(p, id) {
@@ -53,6 +53,7 @@ function batBack(p, reach) {
 }
 /** What a dog can and can't do in the middle of a special. Runs on the host, before the dog acts on its controls. */
 function specialGate(p, inp) {
+  ruleGate(inp);
   const tap = inp.special && !p.specHeld; p.specHeld = !!inp.special; p.specDist = inp.bombDist ?? null; if (p.isBot && p.aiTarget) p.specDist = Math.hypot(p.aiTarget.x - p.x, p.aiTarget.z - p.z);
   const T = SPX.tunnel; if (p.tunnelT > 0 && tap && p.tunnelAt > T.least) p.tunnelT = Math.min(p.tunnelT, T.rumble);      // press again to pop up early
   const busy = p.windT > 0 || p.leapT > 0 || p.tunnelT > 0 || p.twirlT > 0; if (!busy) return; inp.shoot = inp.bite = inp.dash = inp.bomb = inp.special = false; inp.throwDist = undefined; if (p.charging) { p.charging = false; p.bombCharge = 0; }
@@ -126,12 +127,12 @@ const spMarks = [];
 function spMark(x, z, color, r, T, p, grow) { const m = new THREE.Mesh(cachedGeo('spmark', () => new THREE.RingGeometry(0.93, 1, 44).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false })); m.position.set(x, 0.1, z); m.scale.setScalar(r); scene.add(m); spMarks.push({ m, r, t: 0, T, p, grow }); }
 /** A still copy of a dog as it stands. It shares the real one's shapes and paint, so it costs next to nothing. */
 function dogCopy(g) { const o = g.isMesh && !g.isInstancedMesh ? new THREE.Mesh(g.geometry, g.material) : new THREE.Group(); o.position.copy(g.position); o.quaternion.copy(g.quaternion); o.scale.copy(g.scale); o.visible = g.visible; o.castShadow = g.castShadow; for (const c of g.children) if (!c.isSprite && !c.isLight && !c.isInstancedMesh) o.add(dogCopy(c)); return o; }
-const fakes = new Map(), dropFake = id => { const f = fakes.get(id); if (f) { scene.remove(f.o); fakes.delete(id); } };
+const fakes = new Map(), dropFake = id => { const f = fakes.get(id); if (f) { scene.remove(f.o); if (f.tag) scene.remove(f.tag); fakes.delete(id); } };
 function spShow(kind, p, x, z) { if (netRole === 'host') netEvents.push(['sq', kind, p.id, r1(x), r1(z)]); spDraw(kind, p, x, z); }
 function spDraw(kind, p, x, z) {
   const S = SPX[spOf(p)] || {}, col = p.hex || '#ffe08a';
   if (kind === 'wind') { spMark(x, z, col, (S.reach || 3) * 1.05, S.wind || 10, p, -0.75); soundAt(x, z, () => wplay('nutflick', 0.8, 0.8)); }
-  else if (kind === 'fake') { dropFake(p.id); const o = dogCopy(p.model.group); o.position.x = x; o.position.z = z; o.visible = true; scene.add(o); fakes.set(p.id, { o, t: SPX.blink.fake + 20 }); }
+  else if (kind === 'fake') { dropFake(p.id); const o = dogCopy(p.model.group); o.position.x = x; o.position.z = z; o.visible = true; scene.add(o); let tag = null; if (p._tag) { tag = new THREE.Sprite(p._tag.material); tag.scale.copy(p._tag.scale); tag.renderOrder = 20; tag.position.set(x, 0.3, z + 2.05); scene.add(tag); } fakes.set(p.id, { o, tag, by: p, t: SPX.blink.fake + 20 }); }      // with the real one's name tag, or nobody would fall for it
   else if (kind === 'pop') { dropFake(p.id); sparks(x, 1.3, z, 0xb388ff, 14, 0.2); puff(x, z, 8); soundAt(x, z, () => sfx.squeak()); }
   else if (kind === 'bat') { sparks(x, 1.5, z, 0xfff0a0, 7, 0.2); soundAt(x, z, () => sfx.shieldHit()); }
   else if (kind === 'slam') { shockRing(x, z, 0xffd54f, 3.2, 14); puff(x, z, 12); sparks(x, 1.6, z, 0xffe082, 12, 0.22); soundAt(x, z, () => { sfx.boing(); wplay('thud', 1); }); if (p === localDog()) addShake(0.5); }
@@ -159,10 +160,10 @@ function specialVisuals(dt) {
     if (f & 8) { p._howl = (p._howl || 0) + dt; if (p._howl > 7) { p._howl = 0; sparks(p.x, 0.5, p.z, 0x90caf9, 2, 0.09); } }
   }
   for (let i = spMarks.length - 1; i >= 0; i--) { const o = spMarks[i]; o.t += dt; const u = o.t / o.T; if (u >= 1) { scene.remove(o.m); o.m.material.dispose(); spMarks.splice(i, 1); continue; } if (o.p) o.m.position.set(o.p.x, 0.1, o.p.z); o.m.scale.setScalar(o.r * (1 + o.grow * u)); o.m.material.opacity = 0.45 + 0.45 * u; }
-  for (const [id, f] of fakes) { f.t -= dt; f.o.rotation.z = Math.sin(f.t * 0.5) * 0.02; if (f.t <= 0) dropFake(id); }
+  for (const [id, f] of fakes) { f.t -= dt; f.o.rotation.z = Math.sin(f.t * 0.5) * 0.02; if (f.tag) f.tag.visible = !!(f.by._tag && f.by._tag.visible); if (f.t <= 0) dropFake(id); }
 }
 // your own special is ready again: a chime, a ring round your dog and a flash on the button
 let spWait = 0, spFlash = 0;
 onFrame(function (dt) { const m = localDog(), on = !!m && m.alive && state === 'playing' && !killcam; if (on && spWait > 0 && m.specCd <= 0) { spFlash = 60; wplay('spready', 1); shockRing(m.x, m.z, 0xffe08a, 2.8, 20); sparks(m.x, 1, m.z, 0xffe08a, 8, 0.14); } spWait = on ? m.specCd : 0; spFlash = Math.max(0, spFlash - dt); document.body.classList.toggle('spReady', spFlash > 0); });
 { const st = document.createElement('style'); st.textContent = `.spReady .mKeys .mk:last-child, .spReady #tbtns [data-act=special] { outline: 3px solid var(--gold); box-shadow: 0 0 18px rgba(255,214,107,.75); }`; document.head.appendChild(st); }
-Object.assign(window.__dbgX = window.__dbgX || {}, { SPX, useSpecial: i => useSpecial(players[i]), decoys: () => decoys.length, fakes: () => fakes.size, sound: k => { const b = wmake(k, 0); return b && b.duration; }, fakeO: () => { const f = [...fakes.values()][0]; return f && f.o; }, bullets: () => bullets, P: () => players });
+Object.assign(window.__dbgX = window.__dbgX || {}, { SPX, useSpecial: i => useSpecial(players[i]), decoys: () => decoys.length, fakes: () => fakes.size, sound: k => { const b = wmake(k, 0); return b && b.duration; }, fakeT: () => { const f = [...fakes.values()][0]; return f && [!!f.tag, f.tag && f.tag.visible, f.tag && !!f.tag.parent, f.tag && f.tag.scale.toArray(), f.tag && f.tag.position.toArray(), f.tag && !!f.tag.material.map]; }, fakeO: () => { const f = [...fakes.values()][0]; return f && f.o; }, bullets: () => bullets, P: () => players });

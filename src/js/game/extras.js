@@ -125,7 +125,7 @@ const PERSONA_KEYS = Object.keys(PERSONAS);
 {
   const baseBot = botInput;
   botInput = function (p, dt) {
-    if (practice) { return { mx: 0, mz: 0, shoot: false, reload: false, dash: false, bite: false, special: false }; }
+    if (practice && practice.dummies !== 'fight') { return { mx: 0, mz: 0, shoot: false, reload: false, dash: false, bite: false, special: false }; }
     const out = baseBot(p, dt), ps = p.persona || 'balanced';
     if (DIFF[difficulty].dumb) {
       const D = DIFF[difficulty]; out.mx *= D.slow; out.mz *= D.slow; out.dash = false; out.special = false; out.throwDist = undefined; if (dice() < 0.6) out.bite = false;
@@ -807,7 +807,7 @@ function wireExtras() {
   wireBig();
   wireAimOptions();
   setArenaSize(ARENA_FOR[players.length] || 44);
-  $('practiceBtn').addEventListener('click', e => { e.currentTarget.blur(); ensureAudio(); musicOn = true; startPractice(); });
+  $('practiceBtn').addEventListener('click', e => { e.currentTarget.blur(); ensureAudio(); musicOn = true; yardStart(); });
   $('tutExit').addEventListener('click', () => endPractice(true));
   $('editorBtn').addEventListener('click', e => { e.currentTarget.blur(); openEditor(); });
   $('customOff').addEventListener('click', () => { useCustom = false; renderCustomBtn(); });

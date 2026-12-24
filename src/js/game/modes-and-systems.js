@@ -350,11 +350,11 @@ function renderGas(list, t) {
 }
 
 // ---------- throwables (aimed arcs) ----------
-const G_THROW = 0.018;
+let gThrow = 0.018;      // less on the moon (see silly rules)
 function launchTo(p, D) {
   D = clamp(D, 2, 20);
   const a = p.angle, x = p.x + Math.sin(a) * 1.1, z = p.z + Math.cos(a) * 1.1, y = 1.9;
-  const T = 22 + D * 1.3, vh = (D - 1.1) / T, vy = (0.26 - y + 0.5 * G_THROW * T * T) / T;
+  const T = (22 + D * 1.3) * (rule === 'moon' ? 1.45 : 1), vh = (D - 1.1) / T, vy = (0.26 - y + 0.5 * gThrow * T * T) / T;
   return { x, y, z, vx: Math.sin(a) * vh, vy, vz: Math.cos(a) * vh };
 }
 const throwDist = p => (p.bombDist != null ? p.bombDist : 3 + 17 * p.bombCharge);
@@ -368,7 +368,7 @@ function throwBomb(p, D, kind = p.throwType || 'bomb') {
   fx('throwB');
 }
 function stepBombBody(b, dt) {
-  b.vy -= G_THROW * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+  b.vy -= gThrow * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
   if (b.y < 0.26) { b.y = 0.26; if (b.vy < 0) b.vy = b.vy < -0.06 ? -b.vy * 0.42 : 0; b.vx *= 0.7; b.vz *= 0.7; }
   if (Math.abs(b.x) > HALF - 0.3) { b.x = Math.sign(b.x) * (HALF - 0.3); b.vx *= -0.6; }
   if (Math.abs(b.z) > HALF - 0.3) { b.z = Math.sign(b.z) * (HALF - 0.3); b.vz *= -0.6; }
@@ -663,7 +663,7 @@ function botPotato(p, dt, D, out) {
   const h = obj && obj.holder >= 0 ? players[obj.holder] : null, others = players.filter(q => q !== p && q.alive);
   if (!others.length) return out;
   let ang, aimAt;
-  const sp = SPECIALS[bIdx(p)].id;
+  const sp = SPECIALS[spIdx(p)].id;
   if (h === p) {
     const t = others.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
     ang = Math.atan2(t.x - p.x, t.z - p.z); aimAt = t;

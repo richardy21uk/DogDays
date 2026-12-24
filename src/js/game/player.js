@@ -45,10 +45,10 @@ function updatePlayer(p, dt, pads) {
   else [p.vx, p.vz] = glide(p.vx, p.vz, mx * SPEED, mz * SPEED, dt, p);
   const ox = p.x, oz = p.z;
   p.x += (p.vx + p.kx) * dt; p.z += (p.vz + p.kz) * dt;
-  const kd = Math.pow(p.onIce ? 0.95 : p.wet ? 0.9 : 0.82, dt); p.kx *= kd; p.kz *= kd;
+  const kd = Math.pow(pushKeep(p), dt); p.kx *= kd; p.kz *= kd;
   resolvePlayer(p, mx, mz);
   if (p.chargeT > 0 && Math.hypot(p.x - ox, p.z - oz) < 0.25 * dt) p.chargeT = 0;
-  const wantSize = p.pw.big > 0 ? 1.5 : 1; p.sizeMul += (wantSize - p.sizeMul) * Math.min(1, 0.1 * dt); p.r = 1.1 * p.sizeMul;
+  const wantSize = dogSize(p); p.sizeMul += (wantSize - p.sizeMul) * Math.min(1, 0.1 * dt); p.r = 1.1 * p.sizeMul;
 
   for (let i = pickups.length - 1; i >= 0; i--) {
     const pk = pickups[i];

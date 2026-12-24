@@ -37,7 +37,7 @@ function botInput(p, dt) {
   p.aiPause = Math.max(0, (p.aiPause || 0) - dt);
   p.aiSpecCd = (p.aiSpecCd || 0) - dt;
   if (mode === 'potato') return botPotato(p, dt, D, out);
-  const foes = [...enemiesOf(p).filter(e => !(e.tunnelT > 0)), ...npcEnemies(p)];      // nobody can see a dog that's underground
+  const foes = [...enemiesOf(p).filter(e => !(e.tunnelT > 0) && !(practice && e.isBot)), ...npcEnemies(p)];      // nobody can see a dog that's underground
   const goal = botGoal(p);
   if (!foes.length) {
     if (goal) { const st = steer(p.x, p.z, Math.atan2(goal[0] - p.x, goal[1] - p.z), p.aiStrafe); out.mx = st.mx; out.mz = st.mz; }
@@ -70,7 +70,7 @@ function botInput(p, dt) {
   else if (!clear) { p.aiState = 'FLANK'; ang = toE + 0.65 * p.aiStrafe; }
   else {
     p.aiState = 'ENGAGE';
-    const range = { kibble: 6, bone: 10, squeaky: 14, hose: 5, flea: 10, sniper: 20, frisbee: 12 }[p.weapon] || 12;
+    const range = rule === 'bites' ? 1.2 : { kibble: 6, bone: 10, squeaky: 14, hose: 5, flea: 10, sniper: 20, frisbee: 12 }[p.weapon] || 12;
     const r2 = range * (1.15 - p.aiBrave * 0.45), fwd = dist > r2 + 2 ? 0.9 : dist < r2 - 2 ? -0.6 : 0.25 * p.aiBrave;
     const sa = toE + Math.PI / 2 * p.aiStrafe, side = (p.aiPause > 0 ? 0.15 : 0.85);
     ang = Math.atan2(Math.sin(toE) * fwd + Math.sin(sa) * side, Math.cos(toE) * fwd + Math.cos(sa) * side);

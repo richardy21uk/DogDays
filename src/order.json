@@ -99,6 +99,8 @@
  "game/specials",
  "ui/map-choice",
  "game/best-in-show",
+ "game/silly-rules",
+ "game/practice-yard",
  "game/sideline",
  "core/playtest",
  "arena/show-hall",

@@ -394,7 +394,7 @@ function showHighlights(list) {
 // ---------- intro fly-through ----------
 let intro = null;
 function startIntro() {
-  const list = players.map(p => ({ n: p.name, who: p.netName || (localHuman(p) ? 'You' : (p.isBot ? (PERSONAS[p.persona] ? PERSONAS[p.persona].name + ' bot' : 'Bot') : 'Player')), hex: p.hex, sp: SPECIALS[bIdx(p)] ? SPECIALS[bIdx(p)].icon + ' ' + SPECIALS[bIdx(p)].name : '' }));
+  const list = players.map(p => ({ n: p.name, who: p.netName || (localHuman(p) ? 'You' : (p.isBot ? (PERSONAS[p.persona] ? PERSONAS[p.persona].name + ' bot' : 'Bot') : 'Player')), hex: p.hex, sp: SPECIALS[spIdx(p)] ? SPECIALS[spIdx(p)].icon + ' ' + SPECIALS[spIdx(p)].name : '' }));
   if (netRole === 'host') netEvents.push(['in', list.map(x => [x.n, x.who, x.sp])]);
   showIntro(list);
 }

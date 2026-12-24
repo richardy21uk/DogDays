@@ -92,7 +92,7 @@ const SPECIALS = [
   { id: 'slide', name: 'Loaf Slide', icon: '🍞', desc: 'belly-slide under fire and bowl dogs over', cd: 600 },
   { id: 'blink', name: 'Doge Blink', icon: '✨', desc: 'hop through space and leave a fake dog behind to draw fire', cd: 420 },
   { id: 'snort', name: 'Snort Stun', icon: '💨', desc: 'stun dogs close by and blow shots and bombs back', cd: 450 },
-  { id: 'charge', name: 'Fetch Charge', icon: '💥', desc: 'charge and bowl dogs over. Into a wall, they stay down longer', cd: 540 },
+  { id: 'charge', name: 'Fetch Charge', icon: '💥', desc: 'charge and bowl dogs over. Into a wall, they stay down longer', cd: 600 },
   { id: 'tunnel', name: 'Wiener Tunnel', icon: '🕳️', desc: 'burrow underground, then press again to pop up under a dog', cd: 780 },
   { id: 'frenzy', name: 'Howl Frenzy', icon: '🌕', desc: 'run and shoot faster for a few seconds, and heal with every hit', cd: 780 },
   { id: 'bounce', name: 'Belly Flop', icon: '💢', desc: 'leap where you’re aiming and flatten whoever is there', cd: 540 },
@@ -133,7 +133,7 @@ const cosFromIdx = a => { const c = {}; COS_KEYS.forEach((k, i) => { c[k] = (COS
 const randomCos = () => { const c = {}; COS_KEYS.forEach(k => { c[k] = pick(COS[k].filter(i => !i.only)).id; }); return c; };
 const needText = n => n && n[0] === 'shows' ? 'finish the Road to Best in Show' : n ? `${n[1]} ${({ kills: 'knockouts', dailies: 'daily sets', xp: 'XP' })[n[0]] || n[0]}` : '';
 
-const cfg = loadInto({ players: 4, rounds: 3, minutes: 2, pickups: true, startBombs: 2, ff: false, hazards: true, powerups: true, time: 'random', wx: 'random', map: 'random' }, 'cfg');
+const cfg = loadInto({ players: 4, rounds: 3, minutes: 2, pickups: true, startBombs: 2, ff: false, hazards: true, powerups: true, time: 'random', wx: 'random', map: 'random', rule: 'none' }, 'cfg');
 cfg.players = clamp(cfg.players | 0, 2, 8); cfg.rounds = clamp(cfg.rounds | 0, 1, 10); cfg.minutes = clamp(cfg.minutes, 1, 10); cfg.startBombs = clamp(cfg.startBombs | 0, 0, 9);
 const settings = loadInto({ quality: 'auto', cb: false, announcer: true, camera: 'arena', keys: null }, 'settings');
 if (settings.keys && (typeof settings.keys !== 'object' || Object.values(settings.keys).some(v => typeof v !== 'string'))) settings.keys = null;

@@ -41,7 +41,7 @@ function renderHUD() {
     const score = mode === 'dm' ? `${p.frags} KO` : isTeam() ? (mode === 'fetch' && p.score ? `🎾${p.score}` : '') : mode === 'koth' ? `${p.score}s` : mode === 'waves' ? `🐱 ${p.score}` : WIN_ROUNDS > 3 ? `${p.score} / ${WIN_ROUNDS}` : '●'.repeat(Math.min(p.score, WIN_ROUNDS)) + '○'.repeat(Math.max(0, WIN_ROUNDS - p.score));
     let st = '';
     if (state !== 'menu' && p.alive) {
-      const sp = SPECIALS[bIdx(p)];
+      const sp = SPECIALS[spIdx(p)];
       st = (p.specCd > 0 ? `${sp.icon}${Math.ceil(p.specCd / 60)}s` : `${sp.icon}✔`) + ` ${(THROWABLES[p.throwType] || THROWABLES.bomb).icon}${p.bombs}`;
       for (const k of ['zoom', 'double', 'big']) if (p.pw && p.pw[k] > 0) st += ' ' + POWERUPS[k].icon;
       if (p.shield > 0) st += ` 🛡️${p.shield}`;
@@ -55,7 +55,7 @@ function renderHUD() {
   });
   let info = '', sub = '';
   const left = Math.max(0, DM_TIME - roundTime) / 60, clock = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
-  const tn = theme ? theme.name : '';
+  const tn = (theme ? theme.name : '') + (rule === 'none' ? '' : `</span><span class="seg">${esc(ruleName())}`);
   const seg = (...a) => a.filter(Boolean).map((x, k) => `<span class="${k ? 'seg' : 'seg hi'}">${x}</span>`).join(''), sides = `<span style="color:${teamHex(0)}">Blue ${teamScore[0]}</span> – <span style="color:${teamHex(1)}">${teamScore[1]} Red</span>`;
   if (state === 'menu') info = '';
   else if (practice) info = seg('Practice', tn);

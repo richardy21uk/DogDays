@@ -27,6 +27,14 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Bomb:** hold Q to aim the arc, release to throw
 - Gamepads: left stick move, right stick aim, RT shoot, RB bite, LB dash, X reload, hold LT bomb
 
+## Release audit
+
+- Memory: arenas you haven't seen for a while are now released, so a long session stops growing.
+- Online: friends' names are always shown as plain text, bad data is ignored, chat can't be flooded, and rude words are hidden by default (Settings, Game, Chat from friends). Opening an invite during a solo match now works.
+- Controller: B closes Settings properly, and the cursor skips text boxes.
+- Large text fits every screen size. A flashing-lights notice shows while loading. Credits show the version.
+- See `PUBLISHING.md` for what a store release still needs, and `THIRD-PARTY-NOTICES.md` for licences.
+
 ## The Dog Show's grand hall
 
 - The hall has panelled walls, tall windows, a balcony of spectators, a vaulted roof with a skylight, chandeliers, breed-group banners and corner trophies.

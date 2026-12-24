@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#120f1e">
+<title>DogDays</title>
+<meta name="description" content="DogDays: cartoon dogs, silly weapons, nine arenas. Play free in your browser, solo or online with friends.">
+<meta property="og:title" content="DogDays"><meta property="og:description" content="Cartoon dogs, silly weapons, nine arenas. Free in your browser."><meta property="og:image" content="https://richardy21uk.github.io/DogDays/logo.png">
+<link rel="icon" type="image/png" href="{{img/icon.png}}">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<div id="boot" style="position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 35%,#3a3478,#15122e 70%);color:#fff;font-family:'Segoe UI',system-ui,sans-serif;transition:opacity .4s">
+  <img id="bootLogo" alt="DogDays" style="width:min(560px,84vw)" src="{{img/logo.webp}}">
+  <div style="width:min(320px,70vw);height:10px;border-radius:99px;background:rgba(255,255,255,0.12);overflow:hidden"><div id="bootBar" style="height:100%;width:8%;border-radius:99px;background:linear-gradient(90deg,#4fd8ea,#ffe08a,#ff6472);transition:width .3s"></div></div>
+  <div id="bootMsg" style="font-size:0.9rem;opacity:0.8">Fetching the dogs…</div>
+  <div style="font-size:0.78rem;opacity:0.75;max-width:min(420px,84vw);text-align:center;line-height:1.45">Contains flashing lights and lightning. You can turn them down in Settings, under Game.</div>
+  <button id="bootRetry" style="display:none;padding:8px 18px;border-radius:99px;border:none;background:#ffd56b;font-weight:800;cursor:pointer" onclick="location.reload()">Try again</button>
+</div>
+<script>
+(function(){ var t0=Date.now(), bar=document.getElementById('bootBar'), msg=document.getElementById('bootMsg'), steps=['Fetching the dogs…','Fetching the arenas…','Sniffing out the network…','Building the arena…','Brushing fur…'];
+  window.__bootStep=function(p,m){ if(bar) bar.style.width=Math.max(parseFloat(bar.style.width)||0,p)+'%'; if(m&&msg) msg.textContent=m; };
+  window.__bootTick=setInterval(function(){ var s=(Date.now()-t0)/1000; window.__bootStep(Math.min(85, 8+s*9), steps[Math.min(steps.length-1, Math.floor(s/2.2))]);
+    if(s>25){ msg.textContent='This is taking a while — a slow connection can take a minute on first load.'; document.getElementById('bootRetry').style.display='inline-block'; } },300);
+  // if the game can't start, say so plainly and offer a way out
+  window.__bootFail=function(m){ if(!document.getElementById('boot')) return; clearInterval(window.__bootTick); msg.textContent=m; msg.style.maxWidth='min(460px,86vw)'; msg.style.textAlign='center'; document.getElementById('bootRetry').style.display='inline-block'; };
+  addEventListener('error',function(e){ if(!document.getElementById('boot')) return; var t=e.target&&e.target.tagName==='SCRIPT'; if(t&&/peerjs/.test(e.target.src||'')) return; if(e.message||t) window.__bootFail(/WebGL/i.test(e.message||'')?'DogDays needs 3D graphics (WebGL), which is turned off or not supported in this browser. Try Chrome, Edge or Firefox, with hardware acceleration switched on.':t||/import|module|fetch/i.test(e.message||'')?'Part of the game couldn\u2019t download. Check your connection, then try again.':'Something went wrong while loading. Try again, and if it keeps happening, clear this site\u2019s saved data.'); },true);
+  window.__bootDone=function(){ clearInterval(window.__bootTick); window.__bootStep(100,'Ready!'); var b=document.getElementById('boot'); if(b){ b.style.opacity='0'; setTimeout(function(){ b.remove(); },450); } };
+})();
+</script>
+
+<div id="xhair"><div class="r"></div><div class="d"></div><i></i><i></i><i></i><i></i></div><div id="vig"></div><div id="hurt"></div><div id="dmgNums"></div><div id="hitMark"></div><div id="hostAway" class="hidden">⚠️ The host’s game tab is in the background, so things may stutter</div><div id="killcamTag" class="hidden">KILL CAM</div><div id="intro" class="hidden"></div><div id="wxTag" class="hidden"></div>
+<div id="hud">
+  <div id="topbar"><div id="roundInfo"></div><div id="subInfo"></div></div>
+  <div id="cards"></div>
+  <div id="killfeed"></div>
+  <div id="centerMsg"><div id="centerBig"></div><div id="centerSub"></div></div>
+  <div id="announce" class="hidden"></div>
+  <div id="spectate" class="hidden"></div>
+  <div id="chatLog"></div>
+</div>
+<input class="txt hidden" id="chatBox" maxlength="80" placeholder="Say something… (Enter to send, Esc to cancel)">
+<div id="touch" class="hidden"><div id="stickL" class="stick"><div class="knob"></div></div><div id="stickR" class="stick"><div class="knob"></div></div><div id="tbtns"><button data-act="bite">🦷</button><button data-act="dash">💨</button><button data-act="bomb">💣</button><button data-act="special">⭐</button><button data-act="reload">🔄</button></div></div>
+
+<div id="tut" class="hidden"><h3>🎓 Practice</h3><div id="tutSteps"></div><button id="tutExit">🏠 Back to the menu</button></div>
+<div id="editor" class="overlay hidden"><div class="panel">
+  <h2>🛠️ Arena editor</h2>
+  <div id="edWrap">
+    <canvas id="edCanvas" width="440" height="440"></canvas>
+    <div id="edSide">
+      <div class="label">Arena</div><div class="row" id="edThemes"></div>
+      <div class="label">Prop (left click places, right click erases)</div><div class="row" id="edPalette"></div>
+      <div class="row"><button id="edMirror"></button><button id="edRot"></button><button id="edRandom">🎲 Random</button><button id="edClear">🗑️ Clear</button></div>
+      <div class="tag" id="edCount"></div>
+      <div class="tag">Coloured circles are where dogs spawn, so you can’t build on them.</div>
+      <button class="big" id="edPlay">▶️ Play this arena</button>
+      <div class="row"><button id="edShare">🔗 Copy share link</button><button id="edBack">⬅️ Back</button></div>
+      <input class="txt" id="edLink" readonly placeholder="Share link appears here"><div class="tag" id="edMsg"></div>
+    </div>
+  </div>
+</div></div>
+<div id="menu" class="overlay">
+  <div class="panel">
+    <img class="logo" alt="DogDays">
+    <div class="label">Your dog</div><div class="row breedRow" id="breedRow"></div>
+    <div class="label">Mode</div>
+    <div class="row" id="modeRow">
+      <button data-mode="lds" class="sel">Last Dog Standing</button>
+      <button data-mode="teams">Teams</button>
+      <button data-mode="dm">Deathmatch</button>
+      <button data-mode="fetch">Fetch</button>
+      <button data-mode="koth">King of the Hill</button>
+      <button data-mode="potato">Hot Potato</button>
+      <button data-mode="waves">Cat Waves</button>
+    </div>
+    <div class="label">Bot difficulty</div>
+    <div class="row" id="diffRow">
+      <button data-diff="sleepy">Sleepy</button>
+      <button data-diff="easy">Puppy</button>
+      <button data-diff="normal" class="sel">Good Boy</button>
+      <button data-diff="hard">Alpha</button>
+    </div>
+    <div class="tag" style="margin-top:10px">Click a player card at the top to switch it between 🎮 Human and 🤖 Bot. Extra humans play best on gamepads.</div>
+    <details class="ms"><summary>⚙️ Match settings</summary>
+      <div class="msgrid">
+        <label for="msPlayers">Dogs in the arena</label><select id="msPlayers"><option value="4">4</option><option value="6">6</option><option value="8">8 (party)</option></select>
+        <label for="msTime">Time of day (outdoor maps)</label><select id="msTime"><option value="random">🎲 Random</option><option value="morning">🌅 Morning</option><option value="noon">☀️ Noon</option><option value="sunset">🌇 Sunset</option><option value="night">🌙 Night</option></select>
+        <label for="msWx">Weather (outdoor maps)</label><select id="msWx"><option value="random">🎲 Random</option><option value="clear">🌤️ Always clear</option><option value="rain">🌧️ Rain</option><option value="storm">⛈️ Thunderstorm</option><option value="fog">🌫️ Fog</option><option value="sandstorm">🏜️ Sandstorm (beach)</option><option value="blizzard">❄️ Blizzard (snow)</option></select>
+        <label for="msRounds">Rounds / goals to win</label><select id="msRounds"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+        <label for="msMinutes">Time limit (Deathmatch, Fetch, Hill)</label><select id="msMinutes"><option value="1">1 min</option><option value="2">2 min</option><option value="3">3 min</option><option value="4">4 min</option><option value="5">5 min</option></select>
+        <label for="msBombs">Starting bombs</label><select id="msBombs"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select>
+        <label for="msPickups">Weapon and item pickups</label><input type="checkbox" id="msPickups">
+        <label for="msPowerups">Power-ups</label><input type="checkbox" id="msPowerups">
+        <label for="msHazards">Stage hazards</label><input type="checkbox" id="msHazards">
+        <label for="msFF">Friendly fire (team modes)</label><input type="checkbox" id="msFF">
+      </div>
+    </details>
+    <div id="profileCard"></div>
+    <details class="ms" id="dailyBox"><summary id="dailySum">📅 Daily challenges</summary><div id="dailyList"></div></details>
+    <div class="row" style="margin-top:10px"><button id="settingsBtn">Settings</button><button id="wardrobeBtn">Wardrobe</button><button id="practiceBtn">Practice</button><button id="editorBtn">Arena editor</button></div>
+    <div class="row"><button id="customOff" class="hidden">🛠️ Playing your custom arena (click to turn off)</button></div>
+    <button class="big" id="startBtn">START MATCH</button>
+    <div class="label">Online</div>
+    <div class="row">
+      <button id="hostBtn">Host a game</button>
+      <input class="txt" id="codeBox" placeholder="Join code" maxlength="80">
+      <button id="codeJoinBtn">Join</button>
+    </div>
+    <div id="lobby" class="hidden">
+      <div class="label">Join link: send this to your friends</div>
+      <div class="row"><input class="txt" id="linkBox" readonly><button id="copyBtn">📋 Copy</button></div>
+      <div class="row"><input class="txt" id="watchBox" readonly placeholder="Spectator link"><button id="watchCopy">👀 Copy watch link</button></div>
+      <div class="tag" id="lobbyList">Waiting for players… bots fill the empty slots.</div>
+      <div class="tag small">Anyone with the link can join, with no account needed. You all stay together between matches. If you leave, the next friend takes over as host.</div>
+      <button id="stopHostBtn">Leave party</button>
+    </div>
+    <div class="tag small" id="netMsg"></div>
+  </div>
+</div>
+
+<div id="pause" class="overlay hidden">
+  <div class="panel">
+    <h2>⏸ Paused</h2>
+    <div class="slider">🎵 Music <input type="range" id="musicVol" min="0" max="100"></div>
+    <div class="slider">🔊 Effects <input type="range" id="sfxVol" min="0" max="100"></div>
+    <div class="label">Gore</div>
+    <div class="row goreRow" id="goreRow">
+      <button data-gore="full">🩸 Full</button>
+      <button data-gore="cartoon">☁️ Cartoon fluff</button>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button class="big" id="resumeBtn" style="margin-top:0">▶ Resume</button>
+      <button id="pauseSettingsBtn">🔧 Settings</button>
+      <button id="quitBtn">🏠 Main menu</button>
+    </div>
+  </div>
+</div>
+
+<div id="endScreen" class="overlay hidden">
+  <div class="panel">
+    <h2 id="endTitle">🏆</h2>
+    <div class="tag" id="endSub"></div>
+    <div id="awards"></div>
+    <div id="unlocks"></div>
+    <div class="row">
+      <button class="big" id="againBtn" style="margin-top:0">🔁 Play again</button>
+      <button id="menuBtn">🏠 Main menu</button>
+    </div>
+  </div>
+</div>
+
+<div id="settings" class="overlay hidden" style="z-index:40">
+  <div class="panel">
+    <h2>🔧 Settings</h2>
+    <div class="label">HDR / wide colour</div><div class="row" id="setHdr"><button data-v="auto">🖥️ Auto</button><button data-v="on">🌈 On</button><button data-v="off">Off</button></div><div class="tag" id="hdrMsg" style="font-size:0.72rem;opacity:0.75"></div>
+    <div class="label">Graphics</div><div class="row" id="setQuality"><button data-v="auto">⚡ Auto</button><button data-v="high">✨ High</button><button data-v="low">🥔 Low (faster)</button></div>
+    <div class="label">Aim markers</div><div class="row" id="setXhair"><button data-v="on">🎯 Screen target: on</button><button data-v="off">Off</button></div><div class="row" id="setFloorMark"><button data-v="on">🟡 Floor marker: on</button><button data-v="off">Off</button></div><div class="tag">Texture detail updates straight away on the menu, or from the next match.</div>
+    <div class="label">Camera</div><div class="row" id="setCamera"><button data-v="arena">🗺️ Whole arena</button><button data-v="follow">🐕 Follow my dog</button><button data-v="action">🎬 Action</button><button data-v="chase">🎮 Behind my dog</button><button data-v="top">🦅 Straight down</button></div>
+    <div class="label">Colour-blind friendly colours</div><div class="row" id="setCb"><button data-v="off">Off</button><button data-v="on">On</button></div>
+    <div class="label">Announcer voice</div><div class="row" id="setAnn"><button data-v="on">🔊 On</button><button data-v="off">🔇 Off</button></div>
+    <div class="label">Gore</div><div class="row goreRow"><button data-gore="full">🩸 Max gore</button><button data-gore="cartoon">☁️ Cartoon fluff</button></div>
+    <div class="label">P1 keys (click one, then press a key)</div><div id="keyList"></div>
+    <div class="row" style="margin-top:12px"><button id="resetKeys">↺ Reset keys</button><button class="big" id="closeSettings" style="margin-top:0">Done</button></div>
+  </div>
+</div>
+<div id="wardrobe" class="overlay hidden" style="z-index:40">
+  <div class="panel">
+    <h2>👕 Wardrobe</h2>
+    <div class="tag" id="lifeStats"></div>
+    <div id="wardrobeRows"></div>
+    <div class="tag small">Win matches and rack up kills to unlock more. Bots dress themselves.</div>
+    <button class="big" id="closeWardrobe">Done</button>
+  </div>
+</div>
+<div id="joinPanel" class="overlay hidden">
+  <div class="panel">
+    <img class="logo" alt="DogDays">
+    <div class="tag" id="joinTitle">You've been invited to an online game</div>
+    <div class="row" id="joinRow"><input class="txt" id="nameBox" maxlength="14" placeholder="Your name"><button class="big" id="joinBtn" style="margin-top:0">Join game</button></div>
+    <div class="label">Pick your dog</div><div class="row breedRow" id="joinBreeds"></div>
+    <div class="tag" id="joinStatus"></div>
+    <div class="row"><button id="readyBtn" class="big hidden">✋ I'm ready!</button></div>
+    <div class="row" style="margin:8px 0"><button onclick="document.getElementById('wardrobeBtn').click()">👕 Wardrobe</button></div>
+    <div class="row" style="margin-top:12px"><button id="leaveBtn">Play offline instead</button></div>
+  </div>
+</div>
+
+<script type="importmap">{"imports":{"three":"./lib/three/three.module.min.js","three/addons/":"./lib/three/addons/"}}</script>
+<link rel="modulepreload" href="./lib/three/three.module.min.js">
+<script src="./lib/peerjs/peerjs.min.js"></script>
+<script type="module">
+/*GAME*/
+</script>
+</body>
+</html>

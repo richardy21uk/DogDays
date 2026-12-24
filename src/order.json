@@ -65,6 +65,7 @@
  "arena/rooftop",
  "arena/helicopter",
  "art/weapons",
+ "art/bark-blaster",
  "game/movement",
  "arena/junkyard",
  "ui/store-polish",
@@ -95,6 +96,10 @@
  "arena/time-of-day",
  "arena/weather",
  "ui/screens",
+ "ui/map-choice",
+ "game/best-in-show",
+ "game/sideline",
+ "core/playtest",
  "arena/show-hall",
  "core/start"
 ]

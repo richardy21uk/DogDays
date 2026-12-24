@@ -60,7 +60,7 @@ function updateBullets(dt) {
       }
       if (remove) break;
       for (const p of players) {
-        if (!p.alive || p === b.owner || b.hit.has(p) || (p.lowT > 0 && !(p.slideT > 0 && p.slideT < 16))) continue;
+        if (!p.alive || p === b.owner || b.hit.has(p) || (p.lowT > 0 && !(p.slideT > 0 && p.slideT < 25))) continue;
         if (b.npc ? false : (b.owner && !canHurt(b.owner, p))) continue;
         if (Math.hypot(x - p.x, z - p.z) < p.r + 0.35) {
           b.hit.add(p);

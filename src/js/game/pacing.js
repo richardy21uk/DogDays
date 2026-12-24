@@ -1,6 +1,14 @@
 // dogs take more hits before they drop, so a round has time to breathe and the closing ring matters
 let TOUGH = 0.33;
-{ const bD = damage; damage = function (t, amt, attacker, dx, dz, cause) { return bD(t, attacker && players.includes(attacker) && mode !== 'waves' && mode !== 'potato' ? amt * TOUGH : amt, attacker, dx, dz, cause); }; }
+// Big matches: with eight dogs you get shot at from every side, and used to be out in five seconds. While several dogs are
+// hitting you at once each hit counts for less, and everybody is a bit tougher until the field thins out. One against one is unchanged.
+const packHelp = (t, a) => {
+  if (players.length <= 4 || (mode !== 'lds' && mode !== 'teams')) return 1;
+  const by = t.hitBy || (t.hitBy = {}), life = t.life + '.' + roundNum; if (by.life !== life) t.hitBy = { life }; t.hitBy[a.id] = roundTime;
+  let foes = 0, up = 0; for (const p of players) { if (p.alive) up++; if (t.hitBy[p.id] !== undefined && roundTime - t.hitBy[p.id] < 100) foes++; }
+  return PACK.many ** (Math.max(1, foes) - 1) * (1 - PACK.crowd * Math.max(0, up - 4));
+}, PACK = { many: 0.55, crowd: 0.1 };
+{ const bD = damage; damage = function (t, amt, attacker, dx, dz, cause) { const dog = attacker && attacker !== t && players.includes(attacker) && mode !== 'waves' && mode !== 'potato'; return bD(t, dog || (attacker === t && mode !== 'waves' && mode !== 'potato') ? amt * TOUGH * (dog ? packHelp(t, attacker) : 1) : amt, attacker, dx, dz, cause); }; }
 // starting spots are shuffled every round, and with more than four dogs they sit on an even ring so nobody starts boxed in
 { const bS = spawnAll; spawnAll = function () {
   if (state === 'menu' || isTeam() || mode === 'waves' || practice || netRole === 'client') return bS();

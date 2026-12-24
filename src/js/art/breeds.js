@@ -75,6 +75,7 @@ COS.hat.push(
 );
 COS.glasses.push({ id: 'heart', name: 'Heart glasses' }, { id: 'goggles', name: 'Ski goggles', need: ['matches', 15] }, { id: 'threed', name: '3D glasses', need: ['kills', 75] });
 COS.band.push({ id: 'bowtie', name: 'Bow tie' }, { id: 'scarf', name: 'Scarf', need: ['matches', 6] }, { id: 'spiked', name: 'Spiked collar', need: ['kills', 40] }, { id: 'bell', name: 'Bell collar' }, { id: 'cape', name: 'Superhero cape', need: ['wins', 8] });
+COS.band.push({ id: 'rosette', name: 'Champion rosette', need: ['shows', 1], only: true });      // can't be bought
 applyCosmetics = function (m, cos) {
   if (!m || !cos) return;
   const P = m.parts, head = P.head, n = P.neckCos;

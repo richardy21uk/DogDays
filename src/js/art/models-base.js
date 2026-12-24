@@ -23,74 +23,6 @@ var buildBomb;      // set up further down
 // Weapon models live in the dog's "holder" space: +z forward. grips = where each paw goes.
 const DEFAULT_GRIPS = { r: [0.08, -0.16, -0.02], l: [-0.1, -0.06, 0.3] };
 
-// ===== Bark Blaster model (from bark-blaster.js) =====
-const BBL = (() => {
-const C={blue:0x46aee6,yellow:0xffc83a,orange:0xe88a3a,brown:0x7a4426,beige:0xf0d8a8,black:0x1d1a1a,white:0xffffff,red:0xe5453a,pink:0xd9566e,mouth:0x6e1e2a,glow:0x7ff3ff,bone:0xf2e2c0};
-
-function createBlaster(){
-  const root=new THREE.Group();root.name='BarkBlaster';
-  const mats={};const M=(hex,o={})=>{const k=hex+JSON.stringify(o);return mats[k]??=new THREE.MeshStandardMaterial({color:hex,flatShading:false,roughness:.5,...o});};
-  const add=(geo,hex,pos=[0,0,0],rot=[0,0,0],sc=[1,1,1],parent=root,o)=>{const m=new THREE.Mesh(geo,M(hex,o));m.position.set(...pos);m.rotation.set(...rot);m.scale.set(...sc);m.castShadow=true;parent.add(m);return m;};
-  const G=(n,...a)=>cachedGeo('bbl'+n+a,()=>new THREE[n+'Geometry'](...a));   // every copy of the gun shares its shapes
-  const cyl=(r1,r2,h,s=10,open=false)=>cachedGeo('bblz'+[r1,r2,h,s,open],()=>new THREE.CylinderGeometry(r1,r2,h,s,1,open).rotateX(Math.PI/2)); // along Z
-  const ico=d=>G('Icosahedron',1,d);
-
-  // ---- body ----
-  add(cyl(.2,.2,.8,28),C.yellow,[0,.32,-.05]);
-  for(let i=0;i<4;i++)add(G('Torus',.225,.052,10,30),C.blue,[0,.32,-.33+i*.16]);
-  add(cyl(.22,.2,.12,28),C.blue,[0,.32,-.5]);
-  add(cyl(.13,.15,.12,24),C.yellow,[0,.32,-.61]);
-  add(cyl(.09,.13,.06,24),C.blue,[0,.32,-.69]);
-  add(G('Box',.16,.12,.5),C.blue,[0,.18,-.25]);             // underside rail
-  // grip
-  const grip=add(G('Box',.15,.48,.2),C.blue,[0,-.08,-.38],[-.28,0,0]);
-  add(G('Box',.03,.34,.12),C.yellow,[.075,-.06,-.39],[-.28,0,0]);
-  add(G('Box',.03,.34,.12),C.yellow,[-.075,-.06,-.39],[-.28,0,0]);
-  // trigger + guard
-  const guard=G('Torus',.09,.022,5,10,Math.PI);guard.rotateY(Math.PI/2);
-  add(guard,C.blue,[0,.12,-.17],[Math.PI,0,0]);
-  add(G('Box',.035,.1,.04),C.red,[0,.11,-.17],[.3,0,0]);
-  // bone charm on top
-  const bone=new THREE.Group();bone.position.set(0,.6,-.42);root.add(bone);
-  add(G('Box',.04,.04,.14),C.bone,[0,0,0],[0,0,0],[1,1,1],bone);
-  for(const z of[-.07,.07])for(const x of[-.025,.025])add(ico(2),C.bone,[x,0,z],[0,0,0],[.03,.03,.03],bone);
-
-  // ---- the barking head: a round cartoon dog face whose open mouth is the barrel ----
-  const head=new THREE.Group();head.position.set(0,.34,.48);root.add(head);
-  const sm=(hex,o={})=>M(hex,{flatShading:false,roughness:.45,...o});
-  const ball=(hex,pos,sc,parent=head,o)=>{const m=new THREE.Mesh(G('Sphere',1,24,16),sm(hex,o));m.position.set(...pos);m.scale.set(...sc);m.castShadow=true;parent.add(m);return m;};
-  ball(C.orange,[0,.02,0],[.29,.27,.27]);                                                     // skull
-  add(G('Torus',.205,.035,8,20),C.blue,[0,-.02,-.19],[0,0,0],[1,1,1],head);    // collar where it meets the body
-  add(ico(2),C.yellow,[0,-.22,-.15],[0,0,0],[.04,.04,.02],head);                             // collar tag
-  for(const s of[-1,1]){
-    ball(C.white,[s*.12,.13,.21],[.075,.085,.05]);                                            // eyes look forward
-    ball(C.black,[s*.12,.13,.255],[.04,.05,.02]);
-    ball(C.white,[s*.105,.16,.272],[.012,.012,.006]);
-    const ear=ball(C.brown,[s*.27,.02,-.02],[.065,.2,.11]);ear.rotation.z=s*.25;ear.name='ear';ear.userData.s=s;
-  }
-  // upper muzzle with the nose on top; lower jaw below; they part when it barks
-  const upper=new THREE.Group();upper.position.set(0,.02,.17);head.add(upper);
-  ball(C.beige,[0,.03,.1],[.16,.08,.15],upper);
-  ball(C.black,[0,.09,.235],[.055,.04,.035],upper);
-  const lower=new THREE.Group();lower.position.set(0,-.13,.17);head.add(lower);
-  ball(C.beige,[0,-.05,.07],[.14,.065,.14],lower);
-  ball(C.pink,[0,-.01,.17],[.05,.015,.05],lower);
-  // the barrel mouth: a dark round opening with a glowing core and a gold rim, facing straight ahead
-  const horn=new THREE.Group();horn.position.set(0,-.085,.35);head.add(horn);
-  add(cyl(.1,.085,.1,24,true),C.mouth,[0,0,-.02],[0,0,0],[1,1,1],horn,{side:THREE.DoubleSide,flatShading:false});
-  const core=add(G('Circle',.085,24),C.glow,[0,0,-.06],[0,0,0],[1,1,1],horn,{emissive:C.glow,emissiveIntensity:.6,flatShading:false});
-  const rim=add(G('Torus',.1,.018,8,28),C.yellow,[0,0,.03],[0,0,0],[1,1,1],horn,{flatShading:false,metalness:.4});
-  root.position.y = -0.32; root.position.z = -0.0;   // barrel on the holder line
-  return { object: root,
-    /** r: 1 right after a shot, falling to 0. Snaps the jaw, pulses the horn and flaps the ears. */
-    pose(r) { const snap = Math.sin(Math.min(1, r) * Math.PI * 0.5);
-      upper.rotation.x = -snap * .25; lower.rotation.x = snap * .3;
-      horn.scale.setScalar(1 + snap * .3); core.material.emissiveIntensity = .6 + snap * 2.5; rim.position.z = .03 + snap * .03;
-      head.position.z = .48 - snap * .04;
-      head.children.forEach(c => { if (c.name === 'ear') c.rotation.z = c.userData.s * (.25 + snap * .6); }); } };
-}
-return { createBlaster };
-})();
 function buildWeaponModel(type) {
   const w = new THREE.Group();
   let grips = DEFAULT_GRIPS, muzzle = 0.9;
@@ -100,17 +32,6 @@ function buildWeaponModel(type) {
     const bl = BBL.createBlaster(), S = 0.78, OZ = 0.42, holderPivot = new THREE.Group(); holderPivot.scale.setScalar(S); holderPivot.position.z = OZ; holderPivot.add(bl.object); w.add(holderPivot);
     w.userData.barker = bl; bl.pose(0);
     grips = { r: [0.05, -0.27, 0.12], l: [-0.17, -0.15, 0.42] }; muzzle = 0.88 * S + OZ;
-  } else if (type === 'blaster_old') {
-    rotX(mk(cylG(0.15, 0.18, 0.6, 20), plastic(0xff8a1f), 0, 0, 0.18, w));
-    for (const z of [0.0, 0.16, 0.32]) mk(torG(0.185, 0.03, 20), stdM(0x3fa7ff, { emissive: 0x0a3a66, roughness: 0.3 }), 0, 0, z, w);
-    const head = mk(sphG(0.21, 20), plastic(0x8d5524), 0, 0.02, 0.58, w); head.scale.set(1, 0.95, 1.05);
-    rotX(mk(cylG(0.1, 0.13, 0.22, 16), plastic(0xd9b38c), 0, -0.02, 0.78, w));
-    mk(sphG(0.07, 12), DARK(), 0, 0.0, 0.9, w).scale.set(1.3, 1, 0.8);
-    for (const sx of [-1, 1]) { const ear = mk(capG(0.06, 0.18, 4, 8), plastic(0x5d3a1a), sx * 0.2, -0.02, 0.55, w); ear.rotation.z = sx * 0.35; ear.scale.z = 0.5; mk(sphG(0.045, 10), stdM(0xffffff, { roughness: 0.2 }), sx * 0.09, 0.12, 0.72, w, false); mk(sphG(0.025, 8), DARK(), sx * 0.09, 0.13, 0.76, w, false); }
-    const grip = mk(capG(0.055, 0.2, 4, 10), stdM(0xf5f0e1, { roughness: 0.45 }), 0.0, -0.2, -0.02, w); grip.rotation.x = -0.25;
-    for (const sx of [-1, 1]) mk(sphG(0.06, 10), stdM(0xf5f0e1, { roughness: 0.45 }), sx * 0.05, -0.36, -0.06, w);
-    mk(torG(0.07, 0.015, 12), DARK(), 0, -0.14, 0.08, w).rotation.y = Math.PI / 2;
-    grips = { r: [0.0, -0.22, -0.03], l: [-0.06, -0.12, 0.3] }; muzzle = 0.95;
   } else if (type === 'kibble') {
     rotX(mk(cylG(0.19, 0.22, 0.78, 22), plastic(0xd63031), 0, 0, 0.3, w));
     mk(torG(0.22, 0.05, 22), plastic(0xffffff), 0, 0, 0.7, w);

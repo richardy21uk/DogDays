@@ -215,16 +215,5 @@ buildBomb = function (s = 1) {
 { const old = buildDuck; buildDuck = function (s = 1) { const g = old(s), { on, m } = WS; g.traverse(o => { if (o.isMesh && o.material === stdM(0xffd23f, { roughness: 0.35 })) o.material = m('poly', '#ffcf33', { roughness: 0.3 }); });
   for (const sx of [-1, 1]) { on(g, sphG(0.05 * s, 12), stdM(0xffffff, { roughness: 0.2 }), sx * 0.085 * s, 0.31 * s, 0.315 * s, 0, 0, 0, false); on(g, sphG(0.013 * s, 6), basicM(0xffffff), sx * 0.082 * s, 0.327 * s, 0.366 * s, 0, 0, 0, false); } return g; }; }
 
-// ---------- Bark Blaster: same face, properly made body ----------
-{ const base = BBL.createBlaster; BBL.createBlaster = function () {
-  const b = base(), root = b.object, { m, S, on, rb, side, lz, bolts } = WS, blue = m('enamel', '#3f9fe0'), yel = m('poly', '#ffc42e');
-  root.children.forEach(o => { if (!o.isMesh || !o.material.color) return; const h = o.material.color.getHex(), t = o.geometry.type; if (t === 'BoxGeometry') { o.visible = false; return; } if (h === 0x46aee6) o.material = t === 'TorusGeometry' ? m('steel', '#4aaeea', { metalness: 0.55 }) : blue; else if (h === 0xffc83a) o.material = yel; });
-  root.children.filter(o => !o.visible).forEach(o => root.remove(o));
-  on(root, side('bbrec', [[-0.54, 0.09], [-0.54, 0.2], [0.24, 0.2], [0.3, 0.14], [0.22, 0.07], [-0.1, 0.06], [-0.3, 0.05]], 0.17, 0.028), blue); on(root, side('bbgr', [[-0.46, 0.08], [-0.29, 0.08], [-0.32, -0.06], [-0.33, -0.16], [-0.37, -0.32], [-0.52, -0.31], [-0.52, -0.24], [-0.47, -0.08]], 0.13, 0.036), S.black()); on(root, rb(0.136, 0.036, 0.18, 0.012), yel, 0, -0.325, -0.445);
-  on(root, side('bbtr', [[-0.19, 0.08], [-0.15, 0.08], [-0.155, 0.02], [-0.13, -0.03], [-0.165, -0.025], [-0.19, 0.02]], 0.034, 0.008), m('poly', '#e5453a')); bolts(root, 0.086, [[0.14, -0.49], [0.14, 0.2]]);
-  // charge cells along the top and a real tail plug
-  on(root, rb(0.09, 0.05, 0.3, 0.014), S.gun(), 0, 0.565, -0.12); for (let i = 0; i < 4; i++) on(root, rb(0.06, 0.016, 0.045, 0.005), stdM(0x7ff3ff, { emissive: 0x2fd8ff, emissiveIntensity: 0.9 }), 0, 0.592, -0.23 + i * 0.07, 0, 0, 0, false);
-  on(root, lz('bbtail', [[0, -0.83], [0.035, -0.82], [0.05, -0.79], [0.035, -0.75], [0.05, -0.72], [0.085, -0.7]], 20), S.black(), 0, 0.32, 0); return b;
-}; }
 
 // =====================================================================

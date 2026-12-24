@@ -28,7 +28,7 @@ setInterval(() => { if (document.hidden && loader.on) stepLoad(); }, 120);
 const warm = new Set(), warmKit = [...PKEYS]; let nextUp = [], kitDone = 0;
 function prewarm() {
   if (loader.on || texQ.length || state !== 'menu' || document.hidden || practice || !$('editor').classList.contains('hidden')) return;
-  const k = (netRole === 'client' ? nextUp : lineup).slice(0, 2).find(t => own(THEMES, t) && !warm.has(t));
+  const k = (netRole === 'client' ? nextUp : fixedMap() ? [] : lineup).slice(0, 2).find(t => own(THEMES, t) && !warm.has(t));
   if (k) { const key = themeKey, layout = currentLayout; warm.add(k); loader.quiet = true; try { buildArena(k); compileScene(); } catch (e) { console.warn('prewarm', e); } finally { try { buildArena(key, layout); } finally { loader.quiet = false; } } return; }
   if (kitDone < warmKit.length) { texStream = true; try { buildPickupModel(warmKit[kitDone]); if (own(WEAPONS, warmKit[kitDone])) buildProjectile(warmKit[kitDone]); } catch (e) {} finally { texStream = false; kitDone++; } }
 }

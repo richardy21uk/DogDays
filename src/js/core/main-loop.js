@@ -31,7 +31,7 @@ function update(dt, t) {
       fx('shift'); addShake(0.15);
     }
     pickupTimer += dt;
-    if (pickupTimer >= 360) { pickupTimer = 0; spawnPickup(); }
+    if (pickupTimer >= 360 * 4 / Math.max(4, players.length)) { pickupTimer = 0; spawnPickup(); }
     if (md.zone) {
       const prev = zoneR;
       const zs = zoneAt(roundTime); zoneR = zs.r;

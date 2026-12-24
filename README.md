@@ -27,6 +27,14 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Bomb:** hold Q to aim the arc, release to throw
 - Gamepads: left stick move, right stick aim, RT shoot, RB bite, LB dash, X reload, hold LT bomb
 
+## Maps, the Road and big matches
+- **Pick a map** in Match settings, or leave it on Random for a new one every round. After a match everybody votes between three maps for the next one.
+- **Road to Best in Show:** nine matches on your own, one on every map, each harder than the last, with an eight-dog final in the Dog Show hall. Three tries for the whole run.
+- **Eight-dog matches** last about twice as long, with more to pick up. Knocked-out players can lob a squeaky toy at whoever is left (throw button).
+- **The Bark Blaster has a new design:** a loudhailer with ears, a collar and a lead.
+- **Playtest report:** see `PLAYTEST.md`.
+- **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
+
 ## Release audit
 
 - Memory: arenas you haven't seen for a while are now released, so a long session stops growing.

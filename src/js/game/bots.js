@@ -45,7 +45,7 @@ function botInput(p, dt) {
   }
   let target = null, best = Infinity;
   if (p.aiBrave === undefined) p.aiBrave = 0.35 + dice() * 0.65;          // each bot gets its own nerve
-  for (const e of foes) { const d = Math.hypot(e.x - p.x, e.z - p.z), s = d - (hasLOS(p.x, p.z, e.x, e.z) ? 8 : 0) - (e.type === 'boss' ? 4 : 0) - (e.hp !== undefined && e.hp < 40 ? 7 * p.aiBrave : 0) - (e === p.aiGrudge ? 6 : 0) - (e === p.aiTarget ? 3 : 0); if (s < best) { best = s; target = e; } }
+  for (const e of foes) { const d = Math.hypot(e.x - p.x, e.z - p.z), s = d - (hasLOS(p.x, p.z, e.x, e.z) ? 8 : 0) - (e.type === 'boss' ? 4 : 0) - (e.hp !== undefined && e.hp < 40 ? 7 * p.aiBrave : 0) - (e === p.aiGrudge ? 6 : 0) - (e === p.aiTarget ? 3 : 0) + (players.length > 4 ? 3.5 * players.reduce((n, q) => n + (q !== p && q.alive && q.isBot && q.aiTarget === e ? 1 : 0), 0) : 0); if (s < best) { best = s; target = e; } }
   p.aiTarget = target;
   if (obj && obj.kind === 'fetch' && obj.carrier >= 0 && players[obj.carrier].team !== p.team && players[obj.carrier].alive) target = players[obj.carrier];
   const ex = target.x, ez = target.z, dist = Math.hypot(ex - p.x, ez - p.z);

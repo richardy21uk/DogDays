@@ -56,7 +56,7 @@ function gateOpen(dt) {
 let lastSent = {};
 function netTick(dt) {
   if (!groom || netRole !== 'host') { netEvents.length = 0; return; } snapTimer += dt; if (snapTimer < 3) return; snapTimer = Math.min(snapTimer - 3, 3);
-  const s = buildSnap(), events = s.e, delta = {}, now = {}; delete s.e; s.nm[hostSlot] = myName() || null; s.nx = lineup.slice(0, 2);
+  const s = buildSnap(), events = s.e, delta = {}, now = {}; delete s.e; s.nm[hostSlot] = myName() || null; s.nx = fixedMap() ? [] : lineup.slice(0, 2);
   for (const k in s) { const js = now[k] = JSON.stringify(s[k]) ?? 'null'; if (lastSent[k] !== js) delta[k] = s[k] ?? null; } for (const k in lastSent) if (!(k in now)) delta[k] = null; lastSent = now; groom.sendSnap(s, delta, events);
 }
 

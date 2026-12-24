@@ -48,7 +48,7 @@ function startRound() {
   spawnAll();
   zoneR = ZONE_MAX; zoneCX = zoneCZ = 0; zoneDrift = [0, 0]; roundTime = 0; shiftTimer = 0; pickupTimer = 0;
   initMode();
-  if (cfg.pickups) { spawnPickup(); spawnPickup(); }
+  if (cfg.pickups) for (let i = 0; i < players.length / 2; i++) spawnPickup();
   state = 'countdown'; stateTimer = 180;
   const md = MODES[mode];
   showCenter('3', md.rounds && roundNum > 1 ? `Round ${roundNum}` : MODE_TIPS[mode] || md.name, 0);

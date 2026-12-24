@@ -89,7 +89,7 @@ Object.assign(VERBS, { frisbee: 'sliced', flea: 'infested', hose: 'hosed down', 
 PROJ.length = 0;
 PROJ.push(...Object.keys(WEAPONS), 'bomb', 'stink', 'cluster', 'bomblet', 'hairball');
 const SPECIALS = [
-  { id: 'slide', name: 'Loaf Slide', icon: '🍞', desc: 'belly-slide under fire and bowl dogs over', cd: 600 },
+  { id: 'slide', name: 'Loaf Slide', icon: '🍞', desc: 'belly-slide under fire and bowl dogs over', cd: 840 },
   { id: 'blink', name: 'Doge Blink', icon: '✨', desc: 'teleport a short hop', cd: 390 },
   { id: 'snort', name: 'Snort Stun', icon: '💨', desc: 'briefly stun dogs right next to you', cd: 600 },
   { id: 'charge', name: 'Fetch Charge', icon: '💥', desc: 'charge and bowl dogs over', cd: 540 },
@@ -126,10 +126,10 @@ let myCos = loadInto({ hat: 'party', glasses: 'none', band: 'red' }, 'cos');
 const cosUnlocked = item => !item.need || (lifetime.bought || []).includes(item.id) || (lifetime[item.need[0]] || 0) >= item.need[1];
 const cosIdx = c => COS_KEYS.map(k => Math.max(0, COS[k].findIndex(i => i.id === (c && c[k]))));
 const cosFromIdx = a => { const c = {}; COS_KEYS.forEach((k, i) => { c[k] = (COS[k][a && a[i] | 0] || COS[k][0]).id; }); return c; };
-const randomCos = () => { const c = {}; COS_KEYS.forEach(k => { c[k] = pick(COS[k]).id; }); return c; };
-const needText = n => n ? `${n[1]} ${({ kills: 'knockouts', dailies: 'daily sets', xp: 'XP' })[n[0]] || n[0]}` : '';
+const randomCos = () => { const c = {}; COS_KEYS.forEach(k => { c[k] = pick(COS[k].filter(i => !i.only)).id; }); return c; };
+const needText = n => n && n[0] === 'shows' ? 'finish the Road to Best in Show' : n ? `${n[1]} ${({ kills: 'knockouts', dailies: 'daily sets', xp: 'XP' })[n[0]] || n[0]}` : '';
 
-const cfg = loadInto({ players: 4, rounds: 3, minutes: 2, pickups: true, startBombs: 2, ff: false, hazards: true, powerups: true, time: 'random', wx: 'random' }, 'cfg');
+const cfg = loadInto({ players: 4, rounds: 3, minutes: 2, pickups: true, startBombs: 2, ff: false, hazards: true, powerups: true, time: 'random', wx: 'random', map: 'random' }, 'cfg');
 cfg.players = clamp(cfg.players | 0, 2, 8); cfg.rounds = clamp(cfg.rounds | 0, 1, 10); cfg.minutes = clamp(cfg.minutes, 1, 10); cfg.startBombs = clamp(cfg.startBombs | 0, 0, 9);
 const settings = loadInto({ quality: 'auto', cb: false, announcer: true, camera: 'arena', keys: null }, 'settings');
 if (settings.keys && (typeof settings.keys !== 'object' || Object.values(settings.keys).some(v => typeof v !== 'string'))) settings.keys = null;

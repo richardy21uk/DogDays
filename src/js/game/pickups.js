@@ -1,7 +1,8 @@
 // 16. PICKUPS
 // =====================================================================
+const pickupRoom = () => Math.max(5, players.length + 1);      // more dogs, more to pick up
 function spawnPickup(forceType) {
-  if (pickups.length >= 5 || (!cfg.pickups && !forceType)) return;
+  if (pickups.length >= pickupRoom() || (!cfg.pickups && !forceType)) return;
   let type = forceType;
   if (!type) {
     const r = dice();

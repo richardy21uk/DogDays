@@ -12,7 +12,7 @@ function priceOf(k, item) { const i = COS[k].indexOf(item); const base = { wins:
   COS_KEYS.forEach((k, ri) => {
     const row = rows[ri]; if (!row) return; const btns = [...row.querySelectorAll('button')];
     COS[k].forEach((item, j) => {
-      const b = btns[j]; if (!b || cosUnlocked(item)) return;
+      const b = btns[j]; if (!b || cosUnlocked(item) || item.only) return;
       const price = priceOf(k, item), can = lifetime.bones >= price;
       const buy = document.createElement('button'); buy.className = 'buyBtn'; buy.disabled = !can;
       buy.textContent = `🦴 ${price}`; buy.title = can ? `Buy ${item.name}` : `You need ${price - lifetime.bones} more bones`;

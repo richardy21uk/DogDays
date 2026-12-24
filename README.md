@@ -27,6 +27,13 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Bomb:** hold Q to aim the arc, release to throw
 - Gamepads: left stick move, right stick aim, RT shoot, RB bite, LB dash, X reload, hold LT bomb
 
+## Skyline, cone and a later ring
+
+- The park's city fades into the hills through haze, with suburbs and trees in front of it. Every skyline has finer windows.
+- In the behind-the-dog view, the Cone of Shame is a round opening centred on the crosshair, so it follows where you look.
+- The ring starts closing at 35 seconds (was 20) and reaches its smallest at 115 (was 95). Deathmatch adds 20 seconds to both.
+- Everyone in an online match needs this version: refresh the page if a friend can't join.
+
 ## Sun, moon and proper weather
 
 - **Time of day:** morning, noon, sunset or night on the six outdoor maps, picked at random each round or set in Match settings. Street lamps, house windows, city lights, the sea and the wildlife follow it. The clinic and kitchen change at their windows.

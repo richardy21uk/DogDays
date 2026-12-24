@@ -27,6 +27,14 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Bomb:** hold Q to aim the arc, release to throw
 - Gamepads: left stick move, right stick aim, RT shoot, RB bite, LB dash, X reload, hold LT bomb
 
+## Balance
+
+- Dog-on-dog damage is a third lower. In computer-only test rounds the typical round went from 13-15 seconds to 22-24.
+- Six pickups hit harder than before: kibble, tennis, squeaky, bone, frisbee and flea. The sniper is unchanged.
+- The Hydrant Hose pushes nearly twice as far.
+- Loaf Slide: no free reload, a shorter stun, only the first half ducks under fire, and a 10 second wait. Doge Blink is ready again in 6.5 seconds.
+- Everyone in an online match needs this version: refresh the page if a friend can't join.
+
 ## Skyline, cone and a later ring
 
 - The park's city fades into the hills through haze, with suburbs and trees in front of it. Every skyline has finer windows.

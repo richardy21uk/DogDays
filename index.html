@@ -683,10 +683,10 @@ const TEAM_COLORS = [0x3498db, 0xe74c3c], TEAM_NAMES = ['Blue', 'Red'];
 
 const WEAPONS = {
   blaster: { name: 'Bark Blaster', icon: '📢', rate: 24, reload: 62, mag: 8, reserve: Infinity, speed: 0.64, dmg: 15, spread: 0.03, count: 1, life: 70, color: 0x4cc3ff },
-  kibble: { name: 'Kibble Cannon', icon: '🥣', rate: 56, reload: 84, mag: 4, reserve: 12, speed: 0.58, dmg: 7, spread: 0.32, count: 7, life: 36, color: 0x8d5524 },
-  tennis: { name: 'Tennis Launcher', icon: '🎾', rate: 22, reload: 70, mag: 6, reserve: 18, speed: 0.7, dmg: 19, spread: 0.05, count: 1, life: 115, bounces: 3, color: 0xd4ff3a },
-  squeaky: { name: 'Squeaky Seeker', icon: '🦆', rate: 48, reload: 80, mag: 3, reserve: 9, speed: 0.42, dmg: 34, spread: 0, count: 1, life: 190, homing: 0.045, color: 0xffd23f },
-  bone: { name: 'Bone-merang', icon: '🦴', rate: 38, reload: 56, mag: 2, reserve: 10, speed: 0.66, dmg: 30, spread: 0, count: 1, life: 130, color: 0xf5f0e1 },
+  kibble: { name: 'Kibble Cannon', icon: '🥣', rate: 56, reload: 84, mag: 4, reserve: 12, speed: 0.58, dmg: 8.5, spread: 0.32, count: 7, life: 36, color: 0x8d5524 },
+  tennis: { name: 'Tennis Launcher', icon: '🎾', rate: 22, reload: 70, mag: 6, reserve: 18, speed: 0.7, dmg: 23, spread: 0.05, count: 1, life: 115, bounces: 3, color: 0xd4ff3a },
+  squeaky: { name: 'Squeaky Seeker', icon: '🦆', rate: 48, reload: 80, mag: 3, reserve: 9, speed: 0.42, dmg: 38, spread: 0, count: 1, life: 190, homing: 0.045, color: 0xffd23f },
+  bone: { name: 'Bone-merang', icon: '🦴', rate: 38, reload: 56, mag: 2, reserve: 10, speed: 0.66, dmg: 36, spread: 0, count: 1, life: 130, color: 0xf5f0e1 },
 };
 const PROJ = [...Object.keys(WEAPONS), 'bomb'];
 const PICKUP_INFO = {
@@ -725,9 +725,9 @@ const THEME_KEYS = Object.keys(THEMES);
 //     cosmetics, match settings and local settings
 // ---------------------------------------------------------------------
 Object.assign(WEAPONS, {
-  frisbee: { name: 'Frisbee Disc', icon: '🥏', rate: 36, reload: 70, mag: 3, reserve: 9, speed: 0.55, dmg: 24, spread: 0, count: 1, life: 120, bounces: 2, curve: 0.014, pierce: true, color: 0xff5252 },
-  flea: { name: 'Flea Flicker', icon: '🪲', rate: 6, reload: 80, mag: 36, reserve: 72, speed: 0.95, dmg: 4.2, spread: 0.16, count: 1, life: 40, color: 0x8d6e63 },
-  hose: { name: 'Hydrant Hose', icon: '💦', rate: 3, reload: 80, mag: 80, reserve: 160, speed: 0.6, dmg: 1.9, spread: 0.18, count: 1, life: 20, knock: 0.08, slow: true, color: 0x4fc3f7 },
+  frisbee: { name: 'Frisbee Disc', icon: '🥏', rate: 36, reload: 70, mag: 3, reserve: 9, speed: 0.55, dmg: 32, spread: 0, count: 1, life: 120, bounces: 2, curve: 0.014, pierce: true, color: 0xff5252 },
+  flea: { name: 'Flea Flicker', icon: '🪲', rate: 6, reload: 80, mag: 36, reserve: 72, speed: 0.95, dmg: 5.6, spread: 0.16, count: 1, life: 40, color: 0x8d6e63 },
+  hose: { name: 'Hydrant Hose', icon: '💦', rate: 3, reload: 80, mag: 80, reserve: 160, speed: 0.6, dmg: 2.9, spread: 0.18, count: 1, life: 20, knock: 0.15, slow: true, color: 0x4fc3f7 },
   sniper: { name: 'Acorn Sniper', icon: '🌰', rate: 90, reload: 120, mag: 3, reserve: 6, speed: 1.6, dmg: 55, spread: 0, count: 1, life: 40, laser: true, color: 0xff7043 },
 });
 const THROWABLES = {
@@ -758,8 +758,8 @@ Object.assign(VERBS, { frisbee: 'sliced', flea: 'infested', hose: 'hosed down', 
 PROJ.length = 0;
 PROJ.push(...Object.keys(WEAPONS), 'bomb', 'stink', 'cluster', 'bomblet', 'hairball');
 const SPECIALS = [
-  { id: 'slide', name: 'Loaf Slide', icon: '🍞', desc: 'belly-slide under fire, bowl dogs over and reload on the way', cd: 420 },
-  { id: 'blink', name: 'Doge Blink', icon: '✨', desc: 'teleport a short hop', cd: 480 },
+  { id: 'slide', name: 'Loaf Slide', icon: '🍞', desc: 'belly-slide under fire and bowl dogs over', cd: 600 },
+  { id: 'blink', name: 'Doge Blink', icon: '✨', desc: 'teleport a short hop', cd: 390 },
   { id: 'snort', name: 'Snort Stun', icon: '💨', desc: 'briefly stun dogs right next to you', cd: 600 },
   { id: 'charge', name: 'Fetch Charge', icon: '💥', desc: 'charge and bowl dogs over', cd: 540 },
 ];
@@ -2464,7 +2464,7 @@ function updateBullets(dt) {
       }
       if (remove) break;
       for (const p of players) {
-        if (!p.alive || p === b.owner || b.hit.has(p) || p.lowT > 0) continue;
+        if (!p.alive || p === b.owner || b.hit.has(p) || (p.lowT > 0 && !(p.slideT > 0 && p.slideT < 16))) continue;
         if (b.npc ? false : (b.owner && !canHurt(b.owner, p))) continue;
         if (Math.hypot(x - p.x, z - p.z) < p.r + 0.35) {
           b.hit.add(p);
@@ -3741,7 +3741,7 @@ const PEER_PREFIX = 'barkarena3d-';
 // With these empty the game still works, it just can't relay for those blocked networks.
 const TURN_RELAY = { meteredApp: 'dogdays', apiKey: '8947567bcbadaa29a94166e6d4d319d89763' };
 // ---------- timings, in milliseconds ----------
-const NET = { ver: 9, beat: 1500, lost: 15000, silent: 9000, dial: 9000, hello: 4000, grace: 9000, giveUp: 300000, held: 120000, maxMsg: 15500, backlog: 48000 };
+const NET = { ver: 10, beat: 1500, lost: 15000, silent: 9000, dial: 9000, hello: 4000, grace: 9000, giveUp: 300000, held: 120000, maxMsg: 15500, backlog: 48000 };
 let iceCache = null;
 // Relay details are fetched once and reused for an hour. A failed fetch is never remembered, and the list is kept short: browsers get slow to connect with five or more.
 function getIceServers() {
@@ -4427,13 +4427,9 @@ function updateSpecials2(dt) {
       for (const t of enemiesOf(p)) {
         if (p.slideHit.has(t) || !t.alive) continue;
         const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz);
-        if (d < p.r + t.r + 0.4) { p.slideHit.add(t); damage(t, 16, p, dx, dz, 'slide'); t.stunT = Math.max(t.stunT, 35); t.kx += p.dashX * 0.7 + dx / (d || 1) * 0.3; t.kz += p.dashZ * 0.7 + dz / (d || 1) * 0.3; puff(t.x, t.z, 8); fx('boing'); }
+        if (d < p.r + t.r + 0.4) { p.slideHit.add(t); damage(t, 16, p, dx, dz, 'slide'); t.stunT = Math.max(t.stunT, 18); t.kx += p.dashX * 0.7 + dx / (d || 1) * 0.3; t.kz += p.dashZ * 0.7 + dz / (d || 1) * 0.3; puff(t.x, t.z, 8); fx('boing'); }
       }
       for (const n of npcEnemies(p)) { if (p.slideHit.has(n)) continue; if (Math.hypot(n.x - p.x, n.z - p.z) < p.r + n.r + 0.4) { p.slideHit.add(n); hitNpc(n, 24, p, n.x - p.x, n.z - p.z); } }
-      if (p.slideT <= 0) {
-        const w = WEAPONS[p.weapon];
-        if (w && p.mag < w.mag) { const take = Math.min(w.mag - p.mag, p.reserve); p.mag += take; if (p.reserve !== Infinity) p.reserve -= take; p.reloadT = 0; p.reloadDur = 0; fx('reloadDone', p.id, p.weapon); }
-      }
     }
     if (p.tunnelT > 0) {
       p.tunnelT -= dt;
@@ -9233,7 +9229,7 @@ addEventListener('mousemove', () => { if (padNav.el) { padNav.el.classList.remov
 
 // ================= PACING AND FAIR STARTS =================
 // dogs take more hits before they drop, so a round has time to breathe and the closing ring matters
-let TOUGH = 0.5;
+let TOUGH = 0.33;
 { const bD = damage; damage = function (t, amt, attacker, dx, dz, cause) { return bD(t, attacker && players.includes(attacker) && mode !== 'waves' && mode !== 'potato' ? amt * TOUGH : amt, attacker, dx, dz, cause); }; }
 // starting spots are shuffled every round, and with more than four dogs they sit on an even ring so nobody starts boxed in
 { const bS = spawnAll; spawnAll = function () {
@@ -14135,6 +14131,7 @@ Object.assign(WREC, {
 { const t = $('msTime'), w = $('msWx'), show = () => { t.value = TODS.includes(cfg.time) ? cfg.time : 'random'; w.value = cfg.wx === 'clear' || WX_ALL.includes(cfg.wx) ? cfg.wx : 'random'; }; show(); { const b = renderMatchSettings; renderMatchSettings = function () { b(); show(); }; }
   const go = () => { cfg.time = t.value; cfg.wx = w.value; store('cfg', cfg); if (state === 'menu' && netRole !== 'client') { setTime(todPick()); const f = cfg.wx === 'random' ? null : wxFit(themeKey, cfg.wx); applyWeather(f || null); } }; t.addEventListener('change', go); w.addEventListener('change', go); }
 if (themeKey && arenaGroup) { TODX.tables(themeKey); todLamps(themeKey); todFind(arenaGroup); setTime(tod); }
+
 
 
 

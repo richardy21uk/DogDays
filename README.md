@@ -35,14 +35,25 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Cat Waves: hold to fire, power shots and a track that fights back (0.91)
+
+- **You pull the trigger.** Hold the left button, Space or RT to shoot, or push the right thumb on a phone. Dogs run a bit faster while they aren't shooting. Automatic fire is still there under Choose a wave, switched off.
+- **Weapons reworked for this mode:** the blaster lands a big bark every sixth shot, kibble shoves cats back, tennis balls hit harder with each bounce, bones can be caught and thrown again at once, fleas speed up as you hold, the hose pushes, and the acorn charges.
+- **A power shot for every weapon** on E or right click (RB or LT on a controller) once the bar fills, such as Mother Duck, Buzzsaw and Burst Main.
+- **Scenery you can use:** things explode, roll over cats, bounce you into the air, spray fountains, spill tennis balls or hide treats. Benches and crates stop cat shots. Cats are terrified of cucumbers.
+- **Each map has a twist:** runaway mowers, tides, black ice and snowballs, traffic, size-changing medicine, conveyor belts, storms, and the Dog Show judges changing the rules.
+- **14 set pieces** turn up along the way and get sillier: stampedes, a conga line, a catnip party, a power cut, cat towers, a wooden dog, bath time, no gravity, a piano recital and more.
+- Five new kinds of cat target, two new upgrades, and tougher cats and bosses to match.
+- Everyone needs to refresh before playing online.
+
 ## Cat Waves is now a run and gun (0.90)
 
 A vertical scrolling shooter for up to eight dogs, on foot, seen from a slightly tilted 3D camera. The other modes haven't changed.
 
 - **Nine waves, one per map.** Run through scenery made from that map's own houses, trees and props, beat a halfway boss, run on, then fight the end boss inside the real arena. 18 bosses in all.
 - **The same nine weapons as every other mode**, with the same models, shots, trails and sounds. Each has five levels here and nobody has to reload. Carry two and swap with R.
-- **Aim with the mouse or right stick**, up to 70 degrees either side of straight ahead. On a phone your dog aims by itself unless you use the right thumb. Firing is automatic unless you turn that off under Choose a wave.
-- **Dodging:** only the white dot on your dog can be hit, and a dash passes through everything. Right click or E moves slowly.
+- **Aim with the mouse or right stick**, up to 70 degrees either side of straight ahead. 
+- **Dodging:** only the white dot on your dog can be hit, and a dash passes through everything.
 - **Playing together:** everyone can take every pickup, dogs who go down can be rescued, spare lives are shared, and two bark bombs at once make a Pack Howl.
 - **Pick one of three upgrades** after every wave. Choose a wave on the menu to start further in.
 - Everyone needs to refresh before playing online.

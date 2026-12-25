@@ -10,27 +10,27 @@ const CW_BZ = -9.5;      // where a boss likes to stand
 const WAVES = [
   { map: 'park', mid: 'quacks', end: 'catnip', foes: ['kit', 'glide', 'dart'], hat: 'flower', furs: ['#f09a3c', '#9a9a9a', '#f3ece0'] },
   { map: 'yard', mid: 'mower', end: 'grill', foes: ['kit', 'glide', 'box', 'dart'], hat: 'straw', furs: ['#8c8c94', '#e8b25a', '#4a4a52'] },
-  { map: 'beach', mid: 'jetski', end: 'galleon', foes: ['kit', 'glide', 'fat', 'dart', 'vac'], hat: 'shades', furs: ['#f3ece0', '#e58a3a', '#c9a27e'] },
-  { map: 'snow', mid: 'snowmeow', end: 'yeti', foes: ['kit', 'glide', 'umb', 'fat', 'yarn'], hat: 'santa', furs: ['#7f8ea3', '#d98a4a', '#55565e'] },
-  { map: 'night', mid: 'fork', end: 'mech', foes: ['kit', 'dart', 'box', 'vac', 'snip', 'yarn'], hat: 'hard', furs: ['#c97b3a', '#8a8f98', '#e6d3b0'] },
-  { map: 'vet', mid: 'gurney', end: 'drpurr', foes: ['kit', 'umb', 'snip', 'fat', 'vac'], hat: 'cone', furs: ['#f3ece0', '#a9a9b2', '#e0964a'] },
-  { map: 'kitchen', mid: 'mixer', end: 'chef', foes: ['glide', 'dart', 'yarn', 'box', 'fat', 'snip'], hat: 'chef', furs: ['#55565e', '#f0a04a', '#cfc6b8'] },
-  { map: 'rooftop', mid: 'heli', end: 'blimp', foes: ['dart', 'glide', 'snip', 'umb', 'vac', 'yarn'], hat: 'mask', furs: ['#3f414a', '#8e8f9a', '#c0793a'] },
-  { map: 'show', mid: 'judges', end: 'whiskers', foes: ['kit', 'glide', 'dart', 'snip', 'umb', 'fat', 'yarn', 'vac'], hat: 'bow', furs: ['#f3ece0', '#d8b07e', '#4a4a52'] },
+  { map: 'beach', mid: 'jetski', end: 'galleon', foes: ['kit', 'glide', 'fat', 'bub', 'vac'], hat: 'shades', furs: ['#f3ece0', '#e58a3a', '#c9a27e'] },
+  { map: 'snow', mid: 'snowmeow', end: 'yeti', foes: ['kit', 'glide', 'umb', 'stack', 'yarn'], hat: 'santa', furs: ['#7f8ea3', '#d98a4a', '#55565e'] },
+  { map: 'night', mid: 'fork', end: 'mech', foes: ['kit', 'dart', 'box', 'snip', 'stack', 'trojan'], hat: 'hard', furs: ['#c97b3a', '#8a8f98', '#e6d3b0'] },
+  { map: 'vet', mid: 'gurney', end: 'drpurr', foes: ['kit', 'umb', 'bub', 'fat', 'vac', 'stack'], hat: 'cone', furs: ['#f3ece0', '#a9a9b2', '#e0964a'] },
+  { map: 'kitchen', mid: 'mixer', end: 'chef', foes: ['glide', 'dart', 'yarn', 'stack', 'fat', 'piano'], hat: 'chef', furs: ['#55565e', '#f0a04a', '#cfc6b8'] },
+  { map: 'rooftop', mid: 'heli', end: 'blimp', foes: ['dart', 'glide', 'snip', 'umb', 'bub', 'trojan'], hat: 'mask', furs: ['#3f414a', '#8e8f9a', '#c0793a'] },
+  { map: 'show', mid: 'judges', end: 'whiskers', foes: ['kit', 'glide', 'dart', 'snip', 'stack', 'piano', 'trojan', 'bub', 'yarn'], hat: 'bow', furs: ['#f3ece0', '#d8b07e', '#4a4a52'] },
 ];
 const waveMap = i => WAVES[i].map, waveOf = k => Math.max(0, WAVES.findIndex(w => w.map === k));
 
 // ---------- weapons: every one has five levels. gun: which model the dog holds ----------
-const CWW = {      // the same nine weapons as every other mode, with five levels each
-  blaster: { col: 0x4cc3ff, say: 'Steady and straight. More barks side by side at each level.' },
-  kibble: { col: 0xffb35c, say: 'A wide spray. Brilliant up close.' },
-  tennis: { col: 0xd4ff3a, say: 'Balls that bounce off the edges and from cat to cat.' },
-  squeaky: { col: 0xffd23f, say: 'Rubber ducks that find their own way to a cat, then burst.' },
-  bone: { col: 0xfff3d6, say: 'Goes out, comes back, and hits everything both ways.' },
-  frisbee: { col: 0xff5252, say: 'Cuts through a line of cats and knocks their shots out of the air.' },
-  flea: { col: 0xc9a08c, say: 'Very fast. Cats keep itching after they’ve been hit.' },
-  hose: { col: 0x4fc3f7, say: 'Short range, goes through everybody, and slows them down.' },
-  sniper: { col: 0xffa35c, say: 'Slow, but one acorn punches through the whole screen.' },
+const CWW = {      // the same nine weapons as every other mode, reworked for running and gunning. Five levels each, and a power shot of its own
+  blaster: { col: 0x4cc3ff, say: 'Steady. Every sixth bark is a big one that goes straight through.', alt: ['Mega Bark', 'One enormous bark that flattens the track and eats every shot in its way'] },
+  kibble: { col: 0xffb35c, say: 'Huge up close, and it shoves cats backwards.', alt: ['Family Size', 'Kibble in every direction at once'] },
+  tennis: { col: 0xd4ff3a, say: 'Hits harder with every bounce, so aim for the edges.', alt: ['Ball Machine', 'Sixteen balls that won’t stop bouncing'] },
+  squeaky: { col: 0xffd23f, say: 'Ducks find their own way to a cat, then burst.', alt: ['Mother Duck', 'She rolls up the track and squashes everything'] },
+  bone: { col: 0xfff3d6, say: 'Run and catch it on the way back to throw again at once.', alt: ['Bone Cyclone', 'Ten bones whirl round you and widen'] },
+  frisbee: { col: 0xff5252, say: 'Cuts through a line of cats and knocks their shots away.', alt: ['Buzzsaw', 'A giant disc that parks itself and keeps sawing'] },
+  flea: { col: 0xc9a08c, say: 'Speeds up the longer you hold it. Cats keep itching.', alt: ['Flea Circus', 'Every cat on screen starts scratching'] },
+  hose: { col: 0x4fc3f7, say: 'Goes through everybody and pushes them back.', alt: ['Burst Main', 'A wall of water sweeps the whole track'] },
+  sniper: { col: 0xffa35c, say: 'Hold to charge, let go to fire. A full charge goes through everything.', alt: ['Nutfall', 'Giant acorns drop on the eight biggest cats'] },
 };
 for (const k in CWW) Object.assign(CWW[k], { name: WEAPONS[k].name, icon: WEAPONS[k].icon });
 const CWW_KEYS = Object.keys(CWW), CW_LV = 5;
@@ -48,6 +48,7 @@ const PERKS = {
   medic: ['🚑', 'Good Medic', 'Rescue twice as fast, and heal you both'], zoom: ['💨', 'Zoomies', 'Run 10% faster, dash more often'], show: ['⭐', 'Show-off', 'Special move ready 20% sooner'], magnet: ['🧲', 'Treat Magnet', 'Pickups come to you, treats heal more'],
   crit: ['🎯', 'Sharp Nose', '12% chance to hit for double'], pack: ['🐕', 'Pack Animal', '+5% damage for each dog close by'], guard: ['🛡️', 'Guard Dog', 'A shield grows back every 18 seconds'], vamp: ['🦷', 'Chew Toy', 'Heal a little with every few cats'],
   pal: ['🐶', 'Puppy Pal', 'Start every wave with a puppy that shoots'], wind: ['🍀', 'Second Wind', 'Survive one knock-out each wave'],
+  juice: ['⚡', 'Pumped Up', 'Power shots charge 25% faster'], wreck: ['🧨', 'Demolition Dog', 'Exploding scenery hurts cats 35% more'],
 };
 const PERK_KEYS = Object.keys(PERKS), PERK_MAX = 3;
 
@@ -61,6 +62,7 @@ const CWS = {
 const FOES = {
   kit: { hp: 24, r: 1.0, pts: 10, spd: 0.18 }, glide: { hp: 46, r: 1.15, pts: 20, spd: 0.17, shot: 'aim' }, dart: { hp: 44, r: 1.0, pts: 25, spd: 0.52 }, box: { hp: 120, r: 1.3, pts: 40, spd: 0, ground: true, shot: 'fan' },
   vac: { hp: 170, r: 1.4, pts: 45, spd: 0.08, shot: 'mine' }, umb: { hp: 150, r: 1.4, pts: 50, spd: 0.07, shot: 'ring' }, snip: { hp: 130, r: 1.2, pts: 50, spd: 0.12, shot: 'beam' }, fat: { hp: 340, r: 1.75, pts: 70, spd: 0.06, shot: 'spray' }, yarn: { hp: 260, r: 1.6, pts: 60, spd: 0.15, shot: 'pop' },
+  stack: { hp: 130, r: 1.1, pts: 60, spd: 0.15 }, bub: { hp: 46, r: 1.5, pts: 25, spd: 0.1 }, piano: { hp: 420, r: 2.0, pts: 90, spd: 0.07, shot: 'notes' }, trojan: { hp: 540, r: 2.1, pts: 100, spd: 0.07 }, mouse: { hp: 190, r: 1.0, pts: 400, spd: 0.3 },
 };
 const FOE_KEYS = Object.keys(FOES);
 
@@ -87,7 +89,7 @@ const BOSSES = {
   heli: { name: 'Channel Nine Lives', line: 'Live from directly above you.', hp: 46, r: [[0, 0, 3.4]], shot: 'star', phases: [['sweep', 'volley'], ['beams', 'sweep', 'help']] },
   blimp: { name: 'The Fur-Zeppelin', line: 'Oh, the hu-meow-nity.', hp: 78, r: [[0, -2, 4.6], [0, 3, 3.4]], shot: 'orb', phases: [['ring', 'rain', 'help'], ['beams', 'curl', 'mines'], ['flower', 'turn', 'wall']] },
   judges: { name: 'The Judges', line: 'Three votes. All of them no.', hp: 50, r: [[0, 0, 2.8], [-3.2, 0, 2.2], [3.2, 0, 2.2]], shot: 'claw', phases: [['volley', 'fan', 'lanes'], ['curl', 'spots', 'volley']] },
-  whiskers: { name: 'Mr. Whiskers', line: 'Nine lives. Best in Show in all of them.', hp: 95, r: [[0, 0, 4.8]], shot: 'fish', phases: [['fan', 'ring', 'swipe'], ['turn', 'spots', 'volley'], ['curl', 'lanes', 'help'], ['flower', 'wall', 'beams', 'swipe']] },
+  whiskers: { name: 'Mr. Whiskers', line: 'Nine lives. Best in Show in all of them.', hp: 82, r: [[0, 0, 4.8]], shot: 'fish', phases: [['fan', 'ring', 'swipe'], ['turn', 'spots', 'volley'], ['curl', 'lanes', 'help'], ['flower', 'wall', 'beams', 'swipe']] },
 };
 const BOSS_KEYS = Object.keys(BOSSES);
 const CW_DIFF = { sleepy: { dmg: 0.45, hp: 0.6, spd: 0.68, rate: 1.7 }, easy: { dmg: 0.7, hp: 0.8, spd: 0.84, rate: 1.3 }, normal: { dmg: 1, hp: 1, spd: 1, rate: 1 }, hard: { dmg: 1.3, hp: 1.25, spd: 1.14, rate: 0.8 } };

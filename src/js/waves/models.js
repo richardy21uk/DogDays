@@ -51,7 +51,7 @@ const CWM = (() => {
   }
   // ---------- the everyday cats ----------
   const wheels = (k, l, r, w = 0.22, col = '#23252e') => { for (const [x, z] of l) k.add(G.cyl(1, 1, 14), col, x, r, z, [r, w, r], 0, 0, 1.571).add(G.cyl(1, 1, 8), '#d9dee6', x, r, z, [r * 0.45, w * 1.1, r * 0.45], 0, 0, 1.571); };
-  const RUNNERS = new Set(['kit', 'umb']), STEPS = 6;      // these have legs, so they're built in six poses
+  const RUNNERS = new Set(['kit', 'umb']), ONE = new Set(['bub', 'piano', 'trojan', 'mouse']), STEPS = 6;      // these have legs, so they're built in six poses
   const BUILD = {
     kit(k, w) { k.at(0, 0.62, 0.1, 0.95, 0, 0, 0, () => cat(k, w)); },
     // a skateboard, leaning into every turn
@@ -66,10 +66,18 @@ const CWM = (() => {
     snip(k, w) { k.add(G.box(), '#6f8c4a', 0, 0.75, 0, [1.7, 0.6, 2.4]).add(G.box(), '#5b7539', 0, 0.8, 1.25, [1.6, 0.4, 0.4], 0, -0.5).add(G.cyl(0.85, 1, 16), '#7f9c57', 0, 1.2, -0.1, [0.95, 0.5, 0.95]); for (const s of [-1, 1]) { k.add(G.box(), '#23252e', s * 1.05, 0.45, 0, [0.5, 0.7, 2.7]); for (const z of [-0.9, -0.3, 0.3, 0.9]) k.add(G.cyl(1, 1, 10), '#9aa4ad', s * 1.32, 0.42, z, [0.25, 0.06, 0.25], 0, 0, 1.571); } k.add(G.cyl(), '#c9202f', 0, 1.3, 1.4, [0.17, 1.6, 0.17], 0, 1.571).add(G.ball(8), '#ff6b7c', 0, 1.3, 2.25, 0.18); k.at(0, 1.15, -0.25, 0.92, 0, 0, 0, () => cat(k, { ...w, fur: '#e8dcc6', belly: '#fff', eye: '#5fc8ff' })); },
     // too big to walk: pushed about in his own basket
     fat(k, w) { k.add(G.cyl(1, 0.8, 18), '#d8b27a', 0, 0.85, 0, [1.7, 0.9, 1.5]).add(G.tor(0.12, 22), '#b78b50', 0, 1.3, 0, [1.65, 1.45, 1], 0, 1.571).add(G.ball(), '#e0457b', 0, 1.2, 0, [1.4, 0.25, 1.25]); wheels(k, [[-1.15, 0.95], [1.15, 0.95], [-1.15, -0.95], [1.15, -0.95]], 0.36, 0.26); k.at(0, 0.95, 0, [1.55, 1.3, 1.35], 0, 0, 0, () => cat(k, w)); },
+    // three times the trouble: each cat is drawn on its own, so the tower shrinks as you hit it
+    stack() {},
+    bub(k, w) { k.at(0, 1.1, 0, 0.9, 0, 0.2, 0, () => cat(k, { ...w, hat: null })); k.add(G.ball(8), '#ffd21f', 0.5, 1.0, 0.7, 0.22).add(G.ball(6), '#ff7a1a', 0.5, 1.05, 0.95, [0.1, 0.05, 0.1]); for (let i = 0; i < 6; i++) k.add(G.ball(6), '#ffffff', Math.cos(i) * 0.75, 0.75 + (i % 2) * 0.12, Math.sin(i) * 0.7, 0.2); },
+    // a grand piano, played badly
+    piano(k, w) { const b = '#17171d'; k.add(G.box(), b, 0.2, 1.15, -0.5, [3.0, 0.7, 2.4]).add(G.cyl(1, 1, 18), b, -0.5, 1.15, -1.7, [0.85, 0.7, 0.85]).add(G.box(), b, 0.2, 2.35, -1.3, [2.9, 0.1, 2.3], 0, -0.75).add(G.box(), '#c9962f', 0.2, 1.53, -0.6, [2.6, 0.04, 2.0]).add(G.box(), '#fffdf4', 0.2, 1.38, 0.95, [2.7, 0.14, 0.6]).add(G.box(), b, 0.2, 1.1, 0.95, [3.0, 0.4, 0.75]); for (let i = 0; i < 11; i++) if (i % 7 !== 2 && i % 7 !== 6) k.add(G.box(), b, -1.0 + i * 0.24, 1.48, 0.85, [0.12, 0.1, 0.36]); wheels(k, [[-1.0, 0.7], [1.4, 0.7], [0.2, -1.9]], 0.4, 0.24, '#c9962f'); k.at(0.2, 1.5, -0.6, 1.0, 0, 0, 0, () => cat(k, { ...w, hat: 'bow' })); },
+    // nobody would ever suspect a wooden dog
+    trojan(k, w) { const a = '#b98552', b = '#8a5d34', c = '#d8a566'; k.add(G.box(), a, 0, 2.1, -0.4, [2.0, 1.7, 3.2]); for (let i = 0; i < 4; i++) k.add(G.box(), b, 0, 1.5 + i * 0.4, -0.4, [2.06, 0.05, 3.26]); for (const s of [-1, 1]) for (const z of [-1.6, 0.8]) k.add(G.box(), b, s * 0.75, 0.9, z, [0.42, 1.1, 0.5]); k.add(G.box(), c, 0, 3.4, 1.2, [1.5, 1.3, 1.4]).add(G.box(), a, 0, 3.15, 2.2, [0.9, 0.7, 0.9]).add(G.box(), '#1a1a1a', 0, 3.4, 2.7, [0.4, 0.28, 0.12]).add(G.box(), '#e0303a', 0, 2.72, 1.3, [1.6, 0.22, 1.5]).add(G.cyl(), '#ffd54f', 0, 2.5, 2.1, [0.25, 0.08, 0.25], 0, 1.571).add(G.box(), a, 0, 3.4, -2.1, [0.25, 1.3, 0.25], 0, -0.4); for (const s of [-1, 1]) k.add(G.box(), b, s * 0.9, 3.35, 1.0, [0.28, 1.1, 0.7], 0, 0, s * 0.2).add(G.ball(8), '#ffffff', s * 0.4, 3.7, 1.92, 0.2).add(G.ball(6), '#1a1a1a', s * 0.36, 3.7, 2.08, 0.1); k.add(G.box(), '#15151c', 0.5, 2.2, 1.22, [0.6, 0.3, 0.06]).add(G.ball(6), '#b6ff4d', 0.38, 2.22, 1.25, 0.08).add(G.ball(6), '#b6ff4d', 0.62, 2.22, 1.25, 0.08); wheels(k, [[-0.95, -1.6], [0.95, -1.6], [-0.95, 0.8], [0.95, 0.8]], 0.5, 0.26); },
+    mouse(k) { const g = '#ffc93c', d = '#e0a010'; k.add(G.ball(), g, 0, 0.6, -0.2, [0.6, 0.55, 0.95]).add(G.ball(10), g, 0, 0.75, 0.75, [0.45, 0.42, 0.5]).add(G.ball(6), '#ff7f95', 0, 0.72, 1.28, 0.1); for (const s of [-1, 1]) k.add(G.ball(10), d, s * 0.45, 1.2, 0.5, [0.36, 0.36, 0.1]).add(G.ball(6), '#1a1a1a', s * 0.2, 0.9, 1.12, 0.07).add(G.ball(6), d, s * 0.4, 0.15, 0.3, 0.15).add(G.ball(6), d, s * 0.4, 0.15, -0.6, 0.15); for (let i = 0; i < 6; i++) k.add(G.ball(6), d, Math.sin(i * 0.9) * 0.2, 0.5 + i * 0.08, -1.1 - i * 0.18, 0.09); },
     yarn(k, w) { k.at(0, 2.55, 0, 0.95, 0, 0, 0, () => cat(k, w)); },
   };
   // the parts that turn on their own
-  const spinKit = { yarn(k) { const c = '#e0457b'; k.add(G.ball(18), c, 0, 0, 0, 1.45); for (let i = 0; i < 7; i++) k.add(G.tor(0.05, 26), i % 2 ? shade(c, 1.35) : shade(c, 0.72), 0, 0, 0, 1.47, i * 0.9, i * 1.3); } };
+  const spinKit = { bub(k) { k.add(G.ball(16), '#ffffff', 0, 0, 0, 1.55).add(G.ball(8), '#ffffff', -0.55, 0.85, 0.85, 0.24); }, yarn(k) { const c = '#e0457b'; k.add(G.ball(18), c, 0, 0, 0, 1.45); for (let i = 0; i < 7; i++) k.add(G.tor(0.05, 26), i % 2 ? shade(c, 1.35) : shade(c, 0.72), 0, 0, 0, 1.47, i * 0.9, i * 1.3); } };
 
   // ---------- a flock: up to `max` copies of one kind ----------
   class Flock {
@@ -81,8 +89,8 @@ const CWM = (() => {
   }
   const _m = new THREE.Matrix4();
   function foeFlocks(root, wave) {
-    const W = WAVES[wave], out = {}, kinds = new Set([...W.foes, 'kit', 'dart']);
-    for (const f of kinds) { const n = f === 'kit' ? 40 : 24; out[f] = W.furs.map((fur, i) => Array.from({ length: RUNNERS.has(f) ? STEPS : 1 }, (_, q) => { const k = kit(); BUILD[f](k, { fur, hat: W.hat, seed: i, step: RUNNERS.has(f) ? q / STEPS * 6.283 : undefined }); const F = new Flock(k.geo(), n); root.add(F.m); return F; })); if (spinKit[f]) { const k = kit(); spinKit[f](k); out['~' + f] = new Flock(k.geo(), n); root.add(out['~' + f].m); } }
+    const W = WAVES[wave], out = {}, kinds = new Set([...W.foes, 'kit', 'dart', 'glide', 'fat', 'mouse', ...(wave > 4 ? ['bub'] : []), ...(wave > 3 ? ['trojan'] : []), ...(wave > 6 ? ['piano'] : [])]); kinds.delete('stack');
+    for (const f of kinds) { const n = f === 'kit' ? 40 : 24; const one = ONE.has(f); out[f] = W.furs.map((fur, i) => one && i ? null : Array.from({ length: RUNNERS.has(f) ? STEPS : 1 }, (_, q) => { const k = kit(); BUILD[f](k, { fur, hat: W.hat, seed: i, step: RUNNERS.has(f) ? q / STEPS * 6.283 : undefined }); const F = new Flock(k.geo(), n); root.add(F.m); return F; })); if (one) out[f] = [out[f][0], out[f][0], out[f][0]]; if (spinKit[f]) { const k = kit(); spinKit[f](k); out['~' + f] = new Flock(k.geo(), n, f === 'bub' ? matCacheGet('cwbub', () => { const q = new THREE.MeshStandardMaterial({ color: 0xbfe9ff, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.34, depthWrite: false }); q.userData.fold = null; return q; }) : null); if (f === 'bub') out['~bub'].m.castShadow = false; root.add(out['~' + f].m); } }
     return out;
   }
 

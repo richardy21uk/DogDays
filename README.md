@@ -39,7 +39,7 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 
 - **You pull the trigger.** Hold the left button, Space or RT to shoot, or push the right thumb on a phone. Dogs run a bit faster while they aren't shooting. Automatic fire is still there under Choose a wave, switched off.
 - **Weapons reworked for this mode:** the blaster lands a big bark every sixth shot, kibble shoves cats back, tennis balls hit harder with each bounce, bones can be caught and thrown again at once, fleas speed up as you hold, the hose pushes, and the acorn charges.
-- **A power shot for every weapon** on E or right click (RB or LT on a controller) once the bar fills, such as Mother Duck, Buzzsaw and Burst Main.
+- **A power shot for every weapon** on E or right click (RB on a controller, with bombs on LT as usual) once the bar fills, such as Mother Duck, Buzzsaw and Burst Main.
 - **Scenery you can use:** things explode, roll over cats, bounce you into the air, spray fountains, spill tennis balls or hide treats. Benches and crates stop cat shots. Cats are terrified of cucumbers.
 - **Each map has a twist:** runaway mowers, tides, black ice and snowballs, traffic, size-changing medicine, conveyor belts, storms, and the Dog Show judges changing the rules.
 - **14 set pieces** turn up along the way and get sillier: stampedes, a conga line, a catnip party, a power cut, cat towers, a wooden dog, bath time, no gravity, a piano recital and more.

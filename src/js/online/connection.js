@@ -10,7 +10,7 @@ const PEER_PREFIX = 'barkarena3d-';
 // With these empty the game still works, it just can't relay for those blocked networks.
 const TURN_RELAY = { meteredApp: 'dogdays', apiKey: '8947567bcbadaa29a94166e6d4d319d89763' };
 // ---------- timings, in milliseconds ----------
-const NET = { ver: 16, beat: 1500, lost: 15000, silent: 9000, dial: 9000, hello: 4000, grace: 9000, giveUp: 300000, held: 120000, maxMsg: 15500, backlog: 48000 };
+const NET = { ver: 17, beat: 1500, lost: 15000, silent: 9000, dial: 9000, hello: 4000, grace: 9000, giveUp: 300000, held: 120000, maxMsg: 15500, backlog: 48000 };
 let iceCache = null;
 // Relay details are fetched once and reused for an hour. A failed fetch is never remembered, and the list is kept short: browsers get slow to connect with five or more.
 function getIceServers() {

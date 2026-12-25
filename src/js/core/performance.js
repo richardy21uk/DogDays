@@ -81,7 +81,7 @@ onFrame(function (dt, t) { if (settings.quality === 'high' || (shadowTick++ & 1)
 // automatic quality steps down gently: sharpness first, then shadows and glow, then the light mode
 autoQuality = function (now) {
   const d = now - perf.last; perf.last = now;
-  if (settings.quality !== 'auto' || state !== 'playing' || document.hidden || d > 250) return;
+  if (settings.quality !== 'auto' || (state !== 'playing' && state !== 'air') || document.hidden || d > 250) return;
   perf.n++; perf.ms += d; if (perf.n < 150) return;
   const avg = perf.ms / perf.n; perf.n = 0; perf.ms = 0; if (avg <= 21 || window.__autoLow) return;
   const pr = v => { renderer.setPixelRatio(v); composer.setPixelRatio(v); composer.setSize(innerWidth, innerHeight); }, cur = renderer.getPixelRatio();

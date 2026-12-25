@@ -8,7 +8,7 @@ const ROAD = [
   { map: 'beach', mode: 'koth', dogs: 4, bots: 'easy', rounds: 1, minutes: 2 },
   { map: 'snow', mode: 'lds', dogs: 5, bots: 'easy', rounds: 2 },
   { map: 'night', mode: 'potato', dogs: 5, bots: 'normal', rounds: 2 },
-  { map: 'vet', mode: 'waves', dogs: 4, bots: 'normal', rounds: 1, waves: 4 },
+  { map: 'vet', mode: 'waves', dogs: 4, bots: 'normal', rounds: 1 },
   { map: 'kitchen', mode: 'dm', dogs: 6, bots: 'normal', rounds: 1, minutes: 2 },
   { map: 'rooftop', mode: 'teams', dogs: 6, bots: 'normal', rounds: 2 },
   { map: 'show', mode: 'lds', dogs: 8, bots: 'hard', rounds: 2 },
@@ -16,7 +16,7 @@ const ROAD = [
 const ROAD_TRIES = 3, road = loadInto({ at: 0, tries: ROAD_TRIES, best: 0 }, 'road'); road.at = clamp(road.at | 0, 0, ROAD.length - 1); road.tries = clamp(road.tries | 0, 1, ROAD_TRIES); road.best = clamp(road.best | 0, 0, ROAD.length);
 let roadRun = null;      // while a run is being played: the settings to put back afterwards, and how the last match went
 function onRoad() { return !!roadRun; }
-const roadGoal = s => (s.mode === 'waves' ? `Survive ${s.waves} waves` : s.mode === 'fetch' ? `First to ${s.rounds} goals` : s.mode === 'dm' ? `Most knockouts in ${s.minutes} minutes` : s.mode === 'koth' ? 'Hold the hill the longest' : s.rounds === 1 ? 'One round to win it' : `First to ${s.rounds} rounds`), roadBots = s => ({ sleepy: 'Sleepy', easy: 'Puppy', normal: 'Good Boy', hard: 'Alpha' })[s.bots], roadMode = s => MODES[s.mode].name.replace(/ \(.*/, '');
+const roadGoal = s => (s.mode === 'waves' ? 'Beat both cat bosses' : s.mode === 'fetch' ? `First to ${s.rounds} goals` : s.mode === 'dm' ? `Most knockouts in ${s.minutes} minutes` : s.mode === 'koth' ? 'Hold the hill the longest' : s.rounds === 1 ? 'One round to win it' : `First to ${s.rounds} rounds`), roadBots = s => ({ sleepy: 'Sleepy', easy: 'Puppy', normal: 'Good Boy', hard: 'Alpha' })[s.bots], roadMode = s => MODES[s.mode].name.replace(/ \(.*/, '');
 const saveRoad = () => store('road', road);
 function roadSet() {      // this match's rules. They only live in memory, so your own match settings are never touched
   const s = ROAD[road.at]; mode = s.mode; difficulty = s.bots; Object.assign(cfg, { map: s.map, players: s.dogs, rounds: s.rounds, minutes: s.minutes || 2, pickups: true, powerups: true, hazards: true, startBombs: 2, ff: false, rule: 'none' }); isBotSlot.forEach((v, i) => { isBotSlot[i] = i !== hostSlot; }); useCustom = false; lastCardSig = '';
@@ -26,7 +26,6 @@ function roadLeave() { const s = roadRun; roadRun = null; if (!s) return; Object
 { const b = startMatch; startMatch = function (...a) { if (onRoad() && state === 'matchEnd') roadSet(); const r = b.apply(this, a); if (onRoad()) { roadRun.won = false; roadRun.over = false; $('centerSub').textContent = `Match ${road.at + 1} of ${ROAD.length}. ${road.at === ROAD.length - 1 ? 'The final! ' : ''}${roadGoal(ROAD[road.at])}`; } return r; }; }
 { const b = goMenu; goMenu = function (...a) { if (onRoad()) roadLeave(); const r = b.apply(this, a); $('endScreen').classList.remove('onRoad'); $('againBtn').textContent = 'Play again'; return r; }; }
 { const b = recordLifetime; recordLifetime = function (k, d, won) { if (onRoad() && ROAD[road.at].mode === 'waves') won = roadRun.over; if (onRoad()) roadRun.won = !!won; return b(k, d, won); }; }
-{ const b = update; update = function (dt, t) { b(dt, t); if (onRoad() && state === 'playing' && waveState && waveState.wave > ROAD[road.at].waves) { roadRun.over = true; endMatch(); } }; }
 { const b = endMatch; endMatch = function (...a) { const r = b.apply(this, a); if (onRoad()) roadResult(); return r; }; }
 function roadResult() {
   const s = ROAD[road.at], won = roadRun.won, last = road.at === ROAD.length - 1, box = $('roadEnd'), n = road.at + 1; let h, next;

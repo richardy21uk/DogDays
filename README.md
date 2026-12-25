@@ -35,6 +35,18 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Cat Waves is now a run and gun (0.90)
+
+A vertical scrolling shooter for up to eight dogs, on foot, seen from a slightly tilted 3D camera. The other modes haven't changed.
+
+- **Nine waves, one per map.** Run through scenery made from that map's own houses, trees and props, beat a halfway boss, run on, then fight the end boss inside the real arena. 18 bosses in all.
+- **The same nine weapons as every other mode**, with the same models, shots, trails and sounds. Each has five levels here and nobody has to reload. Carry two and swap with R.
+- **Aim with the mouse or right stick**, up to 70 degrees either side of straight ahead. On a phone your dog aims by itself unless you use the right thumb. Firing is automatic unless you turn that off under Choose a wave.
+- **Dodging:** only the white dot on your dog can be hit, and a dash passes through everything. Right click or E moves slowly.
+- **Playing together:** everyone can take every pickup, dogs who go down can be rescued, spare lives are shared, and two bark bombs at once make a Pack Howl.
+- **Pick one of three upgrades** after every wave. Choose a wave on the menu to start further in.
+- Everyone needs to refresh before playing online.
+
 ## Full balance pass (0.80)
 
 Measured with several thousand bot rounds, changed, then measured again.
@@ -143,7 +155,7 @@ Measured with several thousand bot rounds, changed, then measured again.
 - New music for every arena that follows the match, and new versions of the remaining sound effects.
 
 ## New in this update
-- Modes: Rounds, Deathmatch, Dog Catcher, Teams, Fetch, King of the Hill, Hot Potato, Cat Waves (co-op)
+- Modes: Rounds, Deathmatch, Dog Catcher, Teams, Fetch, King of the Hill, Hot Potato, Cat Waves (co-op run and gun)
 - Breed specials (F): Corgi slide, Shiba blink, Pug snort stun, Golden fetch charge
 - Power-ups, arena hazards, killstreaks (Squirrel Strike, the Mailman), new weapons and throwables
 - Chat (Enter), emotes (1-4), spectator mode, wardrobe cosmetics, stats and awards

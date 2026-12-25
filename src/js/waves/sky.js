@@ -1,0 +1,240 @@
+// =====================================================================
+// CAT WAVES 4. THE GAME: running, shooting, cats, pickups, rescues.
+//     Whoever hosts runs the cats. Everybody runs their own dog and decides for themselves whether they've been hit,
+//     so dodging feels the same online as it does on your own.
+// =====================================================================
+const cw = { on: false, wave: 0, phase: '', t: 0, S: 0, v: 0.16, dock: 0, score: 0, combo: 0, comboT: 0, best: 0, lives: 3, calm: false, won: false, from: 0, howl: 0, leash: 0, id: 1, time: 0, beat: 0, drop: 0, wipe: 0, stats: null, offers: null, seed: 1, over: 0 };
+const cwDogs = players.length ? ALL_PLAYERS.map(p => ({ p })) : [], dogOf = p => cwDogs[p.id], cwDiff = () => CW_DIFF[difficulty] || CW_DIFF.normal;
+let foes = [], eshots = [], pshots = [], loot = [], danger = [], cwBoss = null;
+const inAir = () => state === AIR, airHost = () => netRole !== 'client', cwMine = p => (netRole === 'client' ? p.id === mySlot : !p.remotePeer), cwUp = c => !c.out && !(c.down > 0), cwLive = () => players.map(dogOf).filter(cwUp);
+const r01 = () => Math.random(), rr = (a, b) => a + Math.random() * (b - a), ri = n => Math.floor(Math.random() * n);
+
+function newDog(p) {
+  const c = cwDogs[p.id]; Object.assign(c, { p, hp: 100, max: 100, w: ['blaster', null], lv: [1, 0], xp: [0, 0], cur: 0, cool: 0, bombs: 2, bag: 3, pup: 0, sp: 240, inv: 0, roll: 0, rollCd: 0, dx: 0, dz: 0, down: 0, rev: 0, out: false, shield: 0, guard: 0, decoy: null, loafT: 0, ramT: 0, digT: 0, twirlT: 0, dbl: 0, burnT: 0, perks: {}, wind: 0, hd: 0, seenHd: 0, fire: false, kills: 0, score: 0, hits: 0, saves: 0, used: 0, dmg: 0, slow: false, bank: 0, a: 0, ta: 0, gx: 0, gz: 0, n: { b: 0, q: 0, k: 0 }, was: {}, seen: null, aim: 0, vx: 0, vz: 0, spin: 0, ang: 0, tx: undefined, tz: undefined, hitFlash: 0, vampN: 0, ai: {}, pick: -1 }); return c;
+}
+const perk = (c, k) => (c.perks ? c.perks[k] | 0 : 0);
+const cwSpot = (i, n) => [(i - (n - 1) / 2) * Math.min(5, 27 / n), 5.5 + (i % 2) * 2.2];
+
+// ---------- things everybody sees and hears. The host says it once, friends repeat it ----------
+const CWE = {};
+function tell(k, ...a) { if (netRole === 'host') netEvents.push(['w', k, ...a]); CWE[k](...a); }
+const cwSnd = (k, x, v = 1, rate = 1) => { try { soundAt(x, 0, () => wplay(k, v, rate, 0.4)); } catch (e) {} };
+const glowOf = c => (BRIGHT.has(themeKey) ? 0.4 : 1.4);
+function boomFX(x, z, s = 1, col = 0xffa23c) {
+  const Y = CWF.y, lo = FX_SCALE() < 1; VX.put(VX.STAR, x, Y, z, { s: 1.6 * s, e: 4.2 * s, life: 9, c: 0xfff2c0, c2: col, glow: 2, floor: false }); VX.put(VX.RING, x, Y, z, { s: 0.6 * s, e: 4.6 * s, life: 18, c: 0xffffff, c2: col, a: 0.8, glow: 1, floor: false });
+  const n = Math.round((lo ? 5 : 11) * Math.min(1.6, s)); for (let i = 0; i < n; i++) { const a = r01() * 6.283, v = rr(0.05, 0.26) * Math.sqrt(s); VX.put(i % 3 ? VX.PUFF : VX.SPARK, x, Y, z, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: rr(-0.02, 0.08), drag: 0.05, s: rr(0.5, 1.1) * s, e: i % 3 ? rr(1.4, 2.4) * s : 0.1, life: rr(18, 34), c: i % 3 ? 0xfff0dc : 0xffe08a, c2: i % 3 ? 0x8a7f86 : col, a: i % 3 ? 0.55 : 1, glow: i % 3 ? 0 : 1.6, floor: false }); }
+}
+function furFX(x, z, col, s = 1) { const n = FX_SCALE() < 1 ? 4 : 9; for (let i = 0; i < n; i++) { const a = r01() * 6.283, v = rr(0.04, 0.2); VX.put(VX.FUZZ, x, CWF.y, z, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: rr(0, 0.1), g: 0.004, drag: 0.03, s: rr(0.4, 0.9) * s, e: 0.2, life: rr(26, 48), c: col, vr: rr(-0.2, 0.2), floor: false }); } }
+const sparkFX = (x, z, col, n = 3, s = 1) => { if (FX_SCALE() < 1 && r01() < 0.5) return; for (let i = 0; i < n; i++) { const a = r01() * 6.283, v = rr(0.08, 0.24); VX.put(VX.STREAK, x, CWF.y + 0.3, z, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 0.02, s: 0.16 * s, e: 0.05, st: 2.4, m: VX.mode.streak, life: rr(8, 15), c: col, glow: 1.4, floor: false }); } };
+const ringFX = (x, z, col, size, life = 24) => VX.put(VX.RING, x, 0.2, z, { m: VX.mode.flat, s: 0.8, e: size * 2.3, life, c: 0xffffff, c2: col, a: 0.95, glow: 1.4, floor: false });
+Object.assign(CWE, {
+  die(x, z, t, v) { const w = WAVES[cw.wave], f = FOES[FOE_KEYS[t]]; if (!f) return; const s = f.r / 1.1; boomFX(x, z, s, 0xff8a3c); furFX(x, z, new THREE.Color(w.furs[v % 3]).getHex(), s); cwSnd(f.hp > 80 ? 'boom' : 'thud', x, f.hp > 80 ? 0.5 : 0.7, f.hp > 80 ? 1.35 : 1.2); if (r01() < 0.35) sfx.hiss(); if (f.hp > 80) addShake(0.16); },
+  boom(x, z, s) { boomFX(x, z, s); cwSnd('boom', x, Math.min(1, 0.45 + s * 0.2), 1.15); addShake(Math.min(0.6, 0.12 * s)); },
+  shot(...a) { spawnShots(...a); },
+  zone(...a) { spawnDanger(...a); },
+  wipeShots(x, z, r) { clearShots(x, z, r); },
+  move(id, k, x, z, dx, dz) { const p = players[id]; if (p) doMove(dogOf(p), k, x, z, dx, dz); },
+  got(id, k, extra) { const p = players[id]; if (!p) return; const c = dogOf(p), P = CWP[CWP_KEYS[k]]; for (let i = 0; i < 6; i++) VX.put(VX.SPARK, p.x + rr(-1, 1), CWF.y + 1, p.z + rr(-1, 1), { vz: -0.05, vy: 0.04, s: 0.7, e: 0.1, life: 24, c: P.col, glow: 1.4, floor: false }); if (p === localDog()) { fxLocal(CWP_KEYS[k] === 'heal' ? 'heal' : CWP_KEYS[k] === 'crate' ? 'power' : 'pickup'); const nm = CWP_KEYS[k] === 'crate' ? `${CWW[CWW_KEYS[extra]].icon} ${CWW[CWW_KEYS[extra]].name}` : `${P.icon} ${P.name}`; cwToast(nm); } },
+  up(id, lv) { const p = players[id]; if (!p) return; ringFX(p.x, p.z, 0xffd54f, 3); if (p === localDog()) { fxLocal('power'); cwToast(`${CWW[dogOf(p).w[dogOf(p).cur]].name} level ${lv}`); } },
+  down(id) { const p = players[id]; if (!p) return; furFX(p.x, p.z, 0xfff0dc, 1.2); sfx.yelp(p.id); if (p === localDog()) { addShake(0.6); cwToast('You’re down! Hold on for a rescue'); } else killFeed(`🛟 <b>${esc(dogLabel(p))}</b> needs rescuing`); },
+  saved(id, by) { const p = players[id], q = players[by]; if (!p) return; ringFX(p.x, p.z, 0x7dff8a, 5); fxLocal('heal'); if (q) killFeed(`🚑 <b>${esc(dogLabel(q))}</b> rescued <b>${esc(dogLabel(p))}</b>`); },
+  life(n) { killFeed(`🦴 Spare life used. ${n} left`); }, out(id) { const p = players[id]; if (p) killFeed(`💤 <b>${esc(dogLabel(p))}</b> is out until the boss is beaten`); },
+  wind(id) { const p = players[id]; if (p) { ringFX(p.x, p.z, 0x7dff8a, 6); if (p === localDog()) cwToast('🍀 Second wind!'); } },
+  boss(k, end) { cwBossIn(k, end); }, phase(x, z) { ringFX(x, z, 0xff3fa4, 16, 40); boomFX(x, z, 2.4); addShake(0.7); cwSnd('boom', x, 1, 0.8); sfx.hiss(); fxLocal('howl', 1); }, bossDown(x, z, end) { cwBossOut(x, z, end); },
+  tip(t) { cwToast(t); }, snd(k, ...a) { fxLocal(k, ...a); },
+});
+function fxLocal(k, ...a) { try { sfx[k](...a); } catch (e) {} }
+
+// ---------- the cats' shots: launched by pattern, so a hundred of them is one short message ----------
+//   fan: n shots across `ex` radians round angle a    ring: all the way round, ex = curl    line: one behind another    wall: right across with a gap at x    mine: goes off after ex frames
+function spawnShots(pat, x, z, a, n, spd, k, ex = 0) {
+  const K = ESH[ESH_KEYS[k]] || ESH.orb, add = (px, pz, ang, v, o) => { if (eshots.length < 900) eshots.push({ x: px, z: pz, vx: Math.sin(ang) * v, vz: Math.cos(ang) * v, k, r: K.r, t: 0, w: 0, dead: false, ...o }); };
+  if (pat === 'fan') for (let i = 0; i < n; i++) add(x, z, a + (n > 1 ? (i / (n - 1) - 0.5) * ex : 0), spd);
+  else if (pat === 'ring') for (let i = 0; i < n; i++) add(x, z, a + i / n * 6.2832, spd, { w: ex });
+  else if (pat === 'line') for (let i = 0; i < n; i++) add(x, z, a, spd * (1 - i * (ex || 0.12)));
+  else if (pat === 'wall') for (let i = -CWF.x; i <= CWF.x; i += ex || 2.2) { if (Math.abs(i - x) < 3.4) continue; add(i, z, 0, spd); }
+  else if (pat === 'mine') { const d = Math.max(20, ex); eshots.push({ x, z, vx: Math.sin(a) * spd, vz: Math.cos(a) * spd, k, r: K.r, t: 0, w: 0, fuse: d, n, slow: 0.965 }); }
+}
+function stepShots(dt) {
+  const mine = players.filter(cwMine).map(dogOf), guards = players.map(dogOf).filter(c => cwUp(c) && (c.loafT > 0 || c.twirlT > 0));  const discs = pshots.filter(q => q.k === 'frisbee');
+  for (let i = eshots.length - 1; i >= 0; i--) {
+    const b = eshots[i]; b.t += dt; if (b.w) { const c = Math.cos(b.w * dt), s = Math.sin(b.w * dt), x = b.vx * c + b.vz * s; b.vz = -b.vx * s + b.vz * c; b.vx = x; } if (b.slow) { const q = Math.pow(b.slow, dt); b.vx *= q; b.vz *= q; }
+    b.x += b.vx * dt; b.z += b.vz * dt; let gone = b.x < -CWF.x - 5 || b.x > CWF.x + 5 || b.z > CWF.bot + 6 || b.z < CWF.top - 14 || b.t > 900;
+    if (b.fuse && b.t >= b.fuse) { gone = true; boomFX(b.x, b.z, 0.8, 0xff4060); spawnShots('ring', b.x, b.z, 0.2, b.n, 0.15 * cwDiff().spd, 0); }
+    if (!gone) for (const c of guards) { const dx = b.x - c.p.x, dz = b.z - c.p.z, d = dx * dx + dz * dz; if (c.loafT > 0 && dz < 1.5 && d < 17) gone = true; else if (c.twirlT > 0 && d < 12) { gone = true; pshots.push({ k: 'back', x: b.x, z: b.z, vx: dx * 0.08, vz: -0.6, t: 0, life: 60, dmg: 14, r: 0.5, c, home: 0.05 }); } if (gone) { sparkFX(b.x, b.z, 0xffffff, 2); break; } }
+    if (!gone && !b.fuse) for (const q of discs) if ((q.x - b.x) ** 2 + (q.z - b.z) ** 2 < 1.7) { gone = true; sparkFX(b.x, b.z, 0xffc4ae, 2); break; }
+    if (!gone) for (const c of mine) { if (!cwUp(c) || c.inv > 0) continue; const dx = b.x - c.p.x, dz = b.z - c.p.z, R = b.r + 0.42; if (dx * dx + dz * dz < R * R) { gone = !b.fuse; hurtDog(c, 18); break; } }
+    if (gone) { eshots[i] = eshots[eshots.length - 1]; eshots.pop(); }
+  }
+}
+function clearShots(x, z, r) { for (let i = eshots.length - 1; i >= 0; i--) { const b = eshots[i]; if (r < 90 && Math.hypot(b.x - x, b.z - z) > r) continue; if (i % 3 === 0) VX.put(VX.SPARK, b.x, CWF.y, b.z, { s: 0.8, e: 0.1, life: 18, c: 0x9fe8ff, glow: 1.4, vy: 0.03, floor: false }); eshots.splice(i, 1); } danger = danger.filter(d => r < 90); }
+
+// ---------- danger areas: always drawn first, and only then do they hurt ----------
+//   beam: a line from (x, z) at angle a, w wide    lane: straight down at x    spot: a circle
+function spawnDanger(k, x, z, a, w, warn, on, va = 0, owner = 0) { danger.push({ k, x, z, a, w, warn, on, va, t: 0, owner }); if (warn > 20 && danger.length < 12) cwSnd('servo', x, 0.4, 1.2); }
+function stepDanger(dt) {
+  const mine = players.filter(cwMine).map(dogOf);
+  for (let i = danger.length - 1; i >= 0; i--) {
+    const d = danger[i], was = d.t; d.t += dt; if (d.va && d.t > d.warn * 0.7) d.a += d.va * dt; if (d.owner) { const o = d.owner === -1 ? cwBoss : foes.find(f => f.id === d.owner); if (o) { d.x = o.x + (d.ox || 0); d.z = o.z + 1; } else if (d.t < d.warn || d.owner > 0) { danger.splice(i, 1); continue; } }
+    const live = d.t >= d.warn && d.t < d.warn + d.on; if (was < d.warn && live) { if (d.k === 'spot') { boomFX(d.x, d.z, d.w / 2.4, 0xff4060); cwSnd('boom', d.x, 0.5, 1.2); addShake(0.12); } else cwSnd('sizzle', d.x, 0.7); }
+    if (live) for (const c of mine) { if (!cwUp(c) || c.inv > 0) continue; const dx = c.p.x - d.x, dz = c.p.z - d.z; let hit = false; if (d.k === 'spot') hit = dx * dx + dz * dz < (d.w + 0.2) ** 2; else if (d.k === 'lane') hit = Math.abs(dx) < d.w / 2 + 0.2; else { const s = Math.sin(d.a), q = Math.cos(d.a), f = dx * s + dz * q; hit = f > 0 && Math.abs(dx * q - dz * s) < d.w / 2 + 0.25; } if (hit) hurtDog(c, 27); }
+    if (d.t > d.warn + d.on + 10) danger.splice(i, 1);
+  }
+}
+
+// ---------- a dog gets hit. Each browser decides this for its own dog and tells the host ----------
+function hurtDog(c, n) {
+  if (c.inv > 0 || !cwUp(c) || cw.phase === 'clear' || cw.phase === 'over') return; n = Math.round(n * 1.12 * cwDiff().dmg * (1 + cw.wave * 0.06)); c.inv = 72; c.p.hurtT = 18; c.p.flash = 1; sfx.hit(); sfx.yelp(c.p.id); sparkFX(c.p.x, c.p.z, 0xff5c7a, 8, 1.4); if (c.p === localDog()) { addShake(0.45); hurtV = Math.max(hurtV, 0.55); }
+  if (netRole === 'client') { c.hd += n; } else takeHit(c, n);
+}
+function takeHit(c, n) {
+  if (!cwUp(c)) return; c.hits++; cw.combo = Math.floor(cw.combo * 0.6); if (c.shield > 0) { c.shield--; c.guard = 0; tell('snd', 'shieldHit'); return; } c.hp -= n; if (c.hp > 0) return;
+  if (perk(c, 'wind') > c.wind) { c.wind++; c.hp = Math.round(c.max * 0.5); c.inv = 150; tell('wind', c.p.id); return; }
+  c.hp = 0; c.down = 720; c.rev = 0; c.fire = false; if (c.lv[c.cur] > 1) c.lv[c.cur]--; c.p.st.deaths++; tell('down', c.p.id);
+}
+function getUp(c, hp, inv = 150) { c.down = 0; c.rev = 0; c.out = false; c.hp = Math.round(Math.min(c.max, hp)); c.inv = inv; c.up = (c.up | 0) + 1; }
+
+// ---------- special moves and bombs. Runs on every machine; only the host does damage, only the owner moves the dog ----------
+const spKey = c => SPECIALS[spIdx(c.p)].id, spTime = c => Math.round(CWS[spKey(c)][1] * (1 - 0.2 * Math.min(3, perk(c, 'show')) * 0.85));
+function doMove(c, k, x, z, dx, dz) {
+  const p = c.p, me = cwMine(p), H = airHost(), hitAll = (r, d, stun = 0) => { if (!H) return; for (const f of foes.slice()) if (Math.hypot(f.x - x, f.z - z) < r + f.r) { if (stun) f.st = stun; hitFoe(f, d, c); } if (cwBoss && bossDist(x, z) < r) hitBoss(d, c); };
+  if (k === 'bomb') { c.used++; addShake(0.8); ringFX(x, z, 0x6fe0ff, 26, 34); ringFX(x, z, 0xffffff, 18, 26); boomFX(x, z, 2.2, 0x6fe0ff); fxLocal('howl', p.id); cwSnd('boom', x, 1, 0.75); clearShots(x, z, 99); c.inv = Math.max(c.inv, 80); if (H) { const duo = cw.lastBomb && cw.time - cw.lastBomb.t < 100 && cw.lastBomb.c !== c; if (duo) { tell('tip', '🐺 PACK HOWL! Double bomb'); players.map(dogOf).forEach(q => { if (cwUp(q)) q.hp = Math.min(q.max, q.hp + 25); }); } hitAll(99, (duo ? 260 : 130) * (1 + cw.wave * 0.16)); cw.lastBomb = { t: cw.time, c }; } return; }
+  if (me) c.sp = spTime(c); p.st.specials++; ringFX(x, z, 0xffd54f, 4); const pw = 1 + cw.wave * 0.16;
+  if (k === 'slide') { c.loafT = 210; c.inv = Math.max(c.inv, 30); fxLocal('power'); }
+  else if (k === 'blink') { c.decoy = { x, z, t: 260 }; c.dbl = 110; boomFX(x, z, 0.8, 0xb388ff); if (me) { const l = Math.hypot(dx, dz); p.x = clamp(p.x + (l ? dx / l : 0) * 8, -CWF.x, CWF.x); p.z = clamp(p.z + (l ? dz / l : -0.6) * 8, CWF.top + 4, CWF.bot); c.inv = Math.max(c.inv, 40); } wplay('warp', 0.6); }
+  else if (k === 'snort') { let n = 0; for (let i = eshots.length - 1; i >= 0; i--) { const b = eshots[i]; if (Math.hypot(b.x - x, b.z - z) > 9) continue; eshots.splice(i, 1); if (n++ < 26) pshots.push({ k: 'back', x: b.x, z: b.z, vx: (b.x - x) * 0.05, vz: -0.55, t: 0, life: 90, dmg: 16 * pw, r: 0.5, c, home: 0.09 }); } for (let i = 0; i < 10; i++) pshots.push({ k: 'back', x, z: z - 1, vx: Math.sin((i - 4.5) * 0.16) * 0.7, vz: -Math.cos((i - 4.5) * 0.16) * 0.7, t: 0, life: 70, dmg: 14 * pw, r: 0.5, c, home: 0.05 }); c.inv = Math.max(c.inv, 30); wplay('grumble'); }
+  else if (k === 'charge') { c.ramT = 46; c.ram = new Set(); c.inv = Math.max(c.inv, 60); fxLocal('bark', p.id, 'kibble'); if (H) for (const q of loot) q.to = c; }
+  else if (k === 'tunnel') { c.digT = 85; c.inv = Math.max(c.inv, 100); boomFX(x, z, 0.9, 0xa67a46); fxLocal('whoosh'); }
+  else if (k === 'frenzy') { cw.howl = Math.max(cw.howl, 330); fxLocal('howl', p.id); ringFX(x, z, 0x90caf9, 20, 40); }
+  else if (k === 'bounce') { boomFX(x, z, 2, 0xffe08a); ringFX(x, z, 0xffe08a, 10); clearShots(x, z, 8); addShake(0.6); cwSnd('boom', x, 0.9, 0.9); c.inv = Math.max(c.inv, 50); hitAll(10, 75 * pw, 110); if (cwBoss && H) cwBoss.st = Math.max(cwBoss.st || 0, 25); }
+  else if (k === 'twirl') { c.twirlT = 100; c.inv = Math.max(c.inv, 25); fxLocal('squeak'); if (H) players.map(dogOf).forEach(q => { if (cwUp(q) && Math.hypot(q.p.x - x, q.p.z - z) < 10) q.hp = Math.min(q.max, q.hp + 25); }); }
+}
+function digUp(c) { const p = c.p; boomFX(p.x, p.z, 2, 0xa67a46); clearShots(p.x, p.z, 7); cwSnd('boom', p.x, 0.9); addShake(0.4); if (airHost()) { for (const f of foes.slice()) if (Math.hypot(f.x - p.x, f.z - p.z) < 7 + f.r) hitFoe(f, 110 * (1 + cw.wave * 0.16), c); if (cwBoss && bossDist(p.x, p.z) < 7) hitBoss(110 * (1 + cw.wave * 0.16), c); } }
+
+// ---------- reading the controls ----------
+function airInput(p, dt, pads) {
+  const o = { mx: 0, mz: 0, slow: false, roll: false, bomb: false, special: false, swap: false, a: null }, ci = netRole === 'client' ? 0 : ctlIdx(p), K = KEYMAP[ci]; if (ci < 0 || !K || chatOpen() || !$('settings').classList.contains('hidden') || !$('pause').classList.contains('hidden')) return o; const k = x => !!(x && keys[x]);
+  if (k(K.up)) o.mz--; if (k(K.down)) o.mz++; if (k(K.left)) o.mx--; if (k(K.right)) o.mx++; o.slow = k(K.bite); o.roll = k(K.dash); o.bomb = k(K.bomb); o.special = k(K.special); o.swap = k(K.reload); o.fire = k(K.shoot);
+  if (ci === 0) { const solo = netRole === 'client' || players.filter(q => !q.isBot && !q.remotePeer).length <= 1; if (solo) { if (keys.ArrowUp) o.mz--; if (keys.ArrowDown) o.mz++; if (keys.ArrowLeft) o.mx--; if (keys.ArrowRight) o.mx++; } o.fire = mouseDown || !!keys.Space; o.slow = o.slow || mouseRight; o.roll = o.roll || !!keys.ShiftRight; if (touch.active) { if (Math.hypot(touch.mx, touch.mz) > 0.15) { o.mx = touch.mx; o.mz = touch.mz; } o.fire = true; o.roll = o.roll || touch.dash; o.bomb = o.bomb || touch.bomb; o.special = o.special || touch.special; o.swap = o.swap || touch.reload; } }
+  const g = pads[ci]; if (g && g.connected) { const a = i => g.axes[i] || 0, b = i => !!(g.buttons[i] && g.buttons[i].pressed); if (Math.hypot(a(0), a(1)) > 0.2) { o.mx = a(0); o.mz = a(1); } if (b(12)) o.mz = -1; if (b(13)) o.mz = 1; if (b(14)) o.mx = -1; if (b(15)) o.mx = 1; o.fire = o.fire || b(7) || b(0); o.slow = o.slow || b(6); o.roll = o.roll || b(1) || b(4); o.swap = o.swap || b(2); o.special = o.special || b(3); o.bomb = o.bomb || b(5); }
+  // where to point the gun: the mouse, the right stick, or by itself if you have neither
+  const gx = g && g.connected ? g.axes[2] || 0 : 0, gz = g && g.connected ? g.axes[3] || 0 : 0; if (Math.hypot(gx, gz) > 0.35) o.a = cwAng(gx, gz); else if (ci === 0 && touch.active) { if (touch.aiming) o.a = cwAng(touch.ax, touch.az); } else if (ci === 0 && mouseSeen && !(g && g.connected)) o.a = cwAng(mouseWorld.x - p.x, mouseWorld.z - p.z);
+  if (settings.cwAuto !== false) o.fire = true; return o;
+}
+// aim: 0 is straight up the run, and nobody can point more than 70 degrees either side of it
+const CW_ARC = 1.22, cwAng = (dx, dz) => clamp(Math.atan2(dx, -dz), -CW_ARC, CW_ARC);
+function autoAim(c) { const p = c.p; let a = 0, bs = 1e9; for (const f of foes) { if (!cwIn(f) || f.z > p.z - 1) continue; const q = Math.atan2(f.x - p.x, p.z - f.z), d = Math.hypot(f.x - p.x, f.z - p.z) + Math.abs(q) * 9; if (Math.abs(q) < CW_ARC && d < bs) { bs = d; a = q; } } if (cwBoss && !cwBoss.gone && bs > 9) a = cwAng(cwBoss.x - p.x, Math.min(-1, cwBoss.z - p.z)); return a; }
+const edge = (c, k, on) => { const was = c.was[k]; c.was[k] = on; return on && !was; };
+// running: quick to answer, with a little glide. Everybody does this for the dogs they own
+function runDog(c, o, dt) {
+  const p = c.p; let l = Math.hypot(o.mx, o.mz), mx = o.mx, mz = o.mz; if (l > 1) { mx /= l; mz /= l; l = 1; } c.slow = !!o.slow; const sp = 0.29 * (1 + 0.1 * perk(c, 'zoom')) * (o.slow ? 0.48 : 1), g = 1 - Math.pow(0.62, dt);
+  if (edge(c, 'roll', o.roll) && c.rollCd <= 0 && c.ramT <= 0) { const q = l > 0.1 ? l : 1; c.dx = l > 0.1 ? mx / q : 0; c.dz = l > 0.1 ? mz / q : -1; if (Math.abs(c.dx) < 0.2 && l <= 0.1) c.dz = -1; c.roll = 16; c.rollCd = 78 * (1 - 0.2 * Math.min(3, perk(c, 'zoom'))); c.inv = Math.max(c.inv, 20); fxLocal('whoosh'); }
+  if (c.ramT > 0) { const up = c.ramT > 20 ? -0.62 : 0.5; c.vx += (mx * sp - c.vx) * g; c.vz = up; } else if (c.roll > 0) { const v = 0.72 * (c.roll > 5 ? 1 : 0.6); c.vx = c.dx * v; c.vz = c.dz * v; } else { c.vx += (mx * sp - c.vx) * g; c.vz += (mz * sp - c.vz) * g; }
+  p.x = clamp(p.x + c.vx * dt, -CWF.x, CWF.x); p.z = clamp(p.z + c.vz * dt, CWF.top + 3, CWF.bot); c.fire = !!o.fire && cw.phase !== 'clear' && c.digT <= 0 && c.ramT <= 0;
+}
+function useBomb(c) { if (c.bombs <= 0 || !cwUp(c)) return; c.bombs--; tell('move', c.p.id, 'bomb', r1(c.p.x), r1(c.p.z), 0, 0); }
+function useSp(c, dx = 0, dz = 0) { if (c.sp > 0 || !cwUp(c)) return; c.sp = spTime(c); tell('move', c.p.id, spKey(c), r1(c.p.x), r1(c.p.z), r2(dx), r2(dz)); }
+function swapGun(c) { if (!c.w[1]) return; c.cur = 1 - c.cur; c.cool = 8; if (c.p === localDog()) fxLocal('reloadDone', c.p.id, 'blaster'); }
+
+// ---------- weapons ----------
+const power = c => (1 + 0.15 * perk(c, 'big')) * (perk(c, 'pack') ? 1 + 0.05 * perk(c, 'pack') * players.map(dogOf).filter(q => q !== c && cwUp(q) && Math.hypot(q.p.x - c.p.x, q.p.z - c.p.z) < 9).length : 1);
+// one shot. d: how far off the aim it goes, s: how far to the side it starts, v: speed
+function bang(c, k, { d = 0, s = 0, v = 0.9, ...o }) { if (pshots.length > 700) return; const a = c.a + d, X = Math.sin(c.a), Z = -Math.cos(c.a); pshots.push({ k, x: c.p.x + X * 1.7 - Z * s, z: c.p.z + Z * 1.7 + X * s, vx: Math.sin(a) * v, vz: -Math.cos(a) * v, t: 0, life: 60, dmg: 5, r: 0.45, c, id: (cw.sid = (cw.sid | 0) + 1), ...o }); }
+const each = (n, f) => { for (let i = 0; i < n; i++) f(i - (n - 1) / 2, i); };
+const GUN = {
+  blaster: { rate: 9, go(c, L) { const n = [1, 2, 3, 3, 4][L - 1], d = [10, 6.6, 5.8, 6.9, 6.8][L - 1]; each(n, i => bang(c, 'blaster', { s: i * 0.95, d: i * 0.02, v: 0.95, dmg: d, r: 0.55 })); if (L >= 4) for (const s of [-1, 1]) bang(c, 'blaster', { d: s * 0.22, v: 0.95, dmg: d * 0.7, r: 0.55 }); }, vol: 0.34 },
+  kibble: { rate: 24, go(c, L) { const n = 6 + L; each(n, i => bang(c, 'kibble', { d: i / (n - 1) * (0.8 + L * 0.05), v: rr(0.76, 0.88), dmg: 4.2 + L * 0.8, life: 32, r: 0.42 })); }, vol: 0.5 },
+  tennis: { rate: 15, go(c, L) { const n = L >= 5 ? 3 : L >= 3 ? 2 : 1; each(n, i => bang(c, 'tennis', { s: i * 0.9, d: i * 0.1, v: 0.9, dmg: 8.8 + L * 0.8, hop: Math.min(4, 1 + L), wall: 2, r: 0.55, life: 80 })); }, vol: 0.45 },
+  squeaky: { rate: 28, go(c, L) { const n = 1 + Math.ceil(L / 2); each(n, i => bang(c, 'squeaky', { d: i * 0.5, v: 0.45, dmg: 11.8 + L * 1.7, life: 150, r: 0.6, home: 0.11, splash: 1.6 + L * 0.2 })); }, vol: 0.45 },
+  bone: { rate: 31, go(c, L) { const n = L >= 5 ? 3 : L >= 3 ? 2 : 1; each(n, i => bang(c, 'bone', { d: i * 0.32, v: 0.95, dmg: 13 + L * 1.95, life: 120, r: 1.0 + L * 0.07, back: 1, pierce: 1, hit: new Map() })); }, vol: 0.5 },
+  frisbee: { rate: 26, go(c, L) { const n = L >= 4 ? 2 : 1; each(n, i => bang(c, 'frisbee', { d: i * 0.24, s: i, v: 0.72, dmg: (15 + L * 4) / n, r: 0.85, pierce: 3 + L, wall: 2, hit: new Map(), life: 95 })); }, vol: 0.5 },
+  flea: { rate: 4, go(c, L) { const n = L >= 3 ? 2 : 1; each(n, i => bang(c, 'flea', { s: i * 0.5, d: rr(-0.07, 0.07), v: 1.1, dmg: [3.6, 5, 3.3, 4.2, 5.2][L - 1], r: 0.42, life: 38, itch: 1 })); }, vol: 0.3 },
+  hose: { rate: 3, go(c, L) { const s = 0.05 + L * 0.012; bang(c, 'hose', { d: rr(-s, s), v: rr(0.68, 0.76), dmg: 2.4 + L * 0.58, life: 19 + L * 1.8, r: 0.7, pierce: 1, hit: new Map(), wet: 1 }); }, vol: 0 },
+  sniper: { rate: 46, go(c, L) { bang(c, 'sniper', { v: 2.1, dmg: 31 + L * 8.4, r: 0.65 + L * 0.05, pierce: 99, hit: new Map(), life: 26 }); if (L >= 4) for (const s of [-1, 1]) bang(c, 'sniper', { s: s * 1.3, v: 1.95, dmg: 14 + L * 2, r: 0.4, pierce: 99, hit: new Map(), life: 26 }); }, vol: 0.55 },
+};
+function shoot(c, dt) {
+  c.cool -= dt; if (!c.fire || !cwUp(c)) return; const w = c.w[c.cur], G = GUN[w], L = clamp(c.lv[c.cur] || 1, 1, CW_LV), me = c.p === localDog(); if (w === 'hose') fxHose(c.p.id);
+  if (c.cool > 0) return; const q = 1 / (1 + 0.12 * perk(c, 'quick')) * (cw.howl > 0 ? 0.68 : 1) * (c.dbl > 0 ? 0.55 : 1); c.cool = Math.max(c.cool + G.rate * q, 0.5); G.go(c, L); c.p.recoil = Math.min(1, 0.3 + G.rate * 0.016); c.flash = w;
+  if (G.vol) { if (me) wplay(w, G.vol, 1, 0.25); else if (r01() < 0.35) cwSnd(w, c.p.x, G.vol * 0.35); if (r01() < (me ? 0.12 : 0.05)) playBark(c.p.id, w, me ? 0.35 : 0.2); }
+  if (c.pup > 0) for (let i = 0; i < c.pup; i++) if ((c.pc = (c.pc | 0) + 1) % 2 === 0 || G.rate > 10) bang(c, 'blaster', { s: i ? 2.2 : -2.2, v: 0.95, dmg: 2.6 + cw.wave * 0.25, r: 0.4, small: 1 });
+}
+const fxHose = id => { try { hoseOn(id); } catch (e) {} };
+// the nearest cat in front, for shots that steer
+function seek(b) { let best = null, bd = 900; for (const f of foes) { if (!cwIn(f)) continue; const d = (f.x - b.x) ** 2 + (f.z - b.z) ** 2; if (d < bd) { bd = d; best = f; } } if (cwBoss && !cwBoss.gone) { const d = (cwBoss.x - b.x) ** 2 + (cwBoss.z - b.z) ** 2; if (d < bd) best = cwBoss; } return best; }
+function stepBang(dt) {
+  const H = airHost();
+  for (let i = pshots.length - 1; i >= 0; i--) {
+    const b = pshots[i]; b.t += dt; if (b.home) { const f = seek(b); if (f) { const v = Math.hypot(b.vx, b.vz), dx = f.x - b.x, dz = f.z - b.z, l = Math.hypot(dx, dz) || 1, q = Math.min(1, b.home * dt), v2 = Math.min(0.85, v + 0.01 * dt); b.vx += (dx / l * v2 - b.vx) * q; b.vz += (dz / l * v2 - b.vz) * q; } }
+    if (b.back) { if (b.back === 1) { b.vz += 0.021 * dt; if (b.vz > 0.1) { b.back = 2; b.hit.clear(); } } else { const p = b.c.p, dx = p.x - b.x, dz = p.z - b.z, l = Math.hypot(dx, dz) || 1; b.vx += (dx / l * 0.9 - b.vx) * 0.12 * dt; b.vz += (dz / l * 0.9 - b.vz) * 0.12 * dt; if (l < 1.6) b.life = 0; } }
+    b.x += b.vx * dt; b.z += b.vz * dt; if (b.wall > 0 && Math.abs(b.x) > CWF.x + 0.6 && b.vx * b.x > 0) { b.wall--; b.vx *= -1; if (b.hit) b.hit.clear(); if (r01() < 0.4) cwSnd('bounce_' + (b.k === 'frisbee' ? 'frisbee' : 'tennis'), b.x, 0.3); }
+    let gone = b.t > b.life || b.z < CWF.top - 7 || Math.abs(b.x) > CWF.x + 6 || b.z > CWF.bot + 5;
+    if (!gone) for (const f of foes) { if (f.dead || !cwIn(f) || (b.hit && b.hit.has(f.id))) continue; const dx = f.x - b.x, dz = f.z - b.z, R = f.r + b.r + Math.abs(b.vz) * dt * 0.4; if (dx * dx + dz * dz > R * R) continue; if (H) { if (b.itch) { f.burn = 70; f.burnBy = b.c; } if (b.wet) { f.dot = 16; if (f.m !== 'swoop') f.z -= 0.05; } hitFoe(f, b.dmg, b.c); } gone = hitWith(b, f, f.x, f.z + f.r * 0.6, H); if (gone) break; }
+    if (!gone && cwBoss && !cwBoss.gone && !(b.hit && b.hit.has(-1))) { const R = bossTouch(b.x, b.z, b.r); if (R) { if (H) hitBoss(b.dmg * (ON_BOSS[b.k] || 1), b.c); gone = hitWith(b, cwBoss, b.x, b.z, H); if (b.hop !== undefined) gone = true; } }
+    if (gone) { pshots[i] = pshots[pshots.length - 1]; pshots.pop(); }
+  }
+}
+const ON_BOSS = { kibble: 1.2, squeaky: 0.88, tennis: 1.35, bone: 1.25, frisbee: 1.8, flea: 1.1, hose: 1.5, sniper: 1.3 };      // so no weapon is a waste of time against one big target
+function hitWith(b, f, x, z, H) {      // what a shot does once it has hit. True: it's used up
+  const fast = b.k === 'flea' || b.k === 'hose'; if (b.k === 'back') sparkFX(x, z, 0x9dffa8, 2); else if (HIT[b.k] && !b.small && VX.n < (b.c.p === localDog() ? 620 : 380) && (!fast || r01() < 0.3)) { const l = Math.hypot(b.vx, b.vz) || 1; HIT[b.k](x, CWF.y, z, -b.vx / l, -b.vz / l); } if (r01() < (fast ? 0.1 : 0.3)) cwSnd('hit_' + (b.k === 'back' ? 'blaster' : b.k), x, 0.3);
+  if (b.splash) { boomFX(x, z, 0.55, 0xffd23f); if (H) for (const g of foes.slice()) if (g !== f && Math.hypot(g.x - x, g.z - z) < b.splash + g.r) hitFoe(g, b.dmg * 0.5, b.c); }
+  if (b.hop) { let n = null, bd = 150; for (const g of foes) if (g !== f && !g.dead && cwIn(g)) { const d = (g.x - x) ** 2 + (g.z - z) ** 2; if (d < bd) { bd = d; n = g; } } if (!n && cwBoss && f !== cwBoss) n = cwBoss; if (n) { b.hop--; const l = Math.hypot(n.x - b.x, n.z - b.z) || 1; b.vx = (n.x - b.x) / l; b.vz = (n.z - b.z) / l; b.t = 30; return false; } return true; }
+  if (b.pierce) { b.hit.set(f === cwBoss ? -1 : f.id, 1); return --b.pierce <= 0 && b.k === 'frisbee'; } return true;
+}
+
+// ---------- hurting cats (host only) ----------
+function credit(c, d) { if (!c) return; c.dmg += d; c.p.st.dmg += d; }
+const cwIn = f => f.z > CWF.top + 0.6 && Math.abs(f.x) < CWF.x + 2.5;      // nobody gets shot before they've come on screen
+function hitFoe(f, d, c) { if (f.dead || !airHost() || !cwIn(f)) return; d *= c ? power(c) : 1; if (c && r01() < 0.12 * perk(c, 'crit')) d *= 2; if (f.k === 'umb' && f.open && !(c && c.w[c.cur] === 'sniper')) d *= 0.3; f.hp -= d; f.fl = 1; credit(c, Math.min(d, f.hp + d)); if (f.hp <= 0) killFoe(f, c); }
+function killFoe(f, c) {
+  f.dead = true; foes = foes.filter(q => q !== f); const F = FOES[f.k]; tell('die', r1(f.x), r1(f.z), FOE_KEYS.indexOf(f.k), f.v); cw.combo++; cw.comboT = 170; cw.best = Math.max(cw.best, cw.combo); const pts = F.pts * cwMult(); cw.score += pts; if (cw.stats) cw.stats.kills++;
+  if (c) { c.kills++; c.score += pts; c.p.score = c.kills; c.p.st.catKills++; if (perk(c, 'vamp') && ++c.vampN >= 7) { c.vampN = 0; c.hp = Math.min(c.max, c.hp + 4 * perk(c, 'vamp')); } }
+  if (f.k === 'yarn') { catFire('ring', f.x, f.z, r01(), 10 + cw.wave, 0.15, 'yarn'); dropLoot(f.x, f.z, r01() < 0.55 ? 'power' : 'crate'); } else if (f.gift) dropLoot(f.x, f.z, f.gift); else if (r01() < (F.hp > 60 ? 0.1 : 0.017)) dropLoot(f.x, f.z, r01() < 0.5 ? 'heal' : pick(['shield', 'bomb', 'power', 'pup', 'leash']));
+}
+const cwMult = () => Math.min(9, 1 + Math.floor(cw.combo / 20));
+
+// ---------- pickups (host moves them, everyone sees the same ones) ----------
+const lootGun = l => CWW_KEYS[1 + Math.floor((l.t / 78 + l.s) % (CWW_KEYS.length - 1))];
+function dropLoot(x, z, k) { if (loot.length < 12) loot.push({ id: cw.id++, k, x: clamp(x, -CWF.x + 2, CWF.x - 2), z: Math.max(z, CWF.top), vx: rr(-0.05, 0.05), vz: 0.045, t: 0, s: ri(9), got: 0 }); }
+function stepLoot(dt) {
+  for (let i = loot.length - 1; i >= 0; i--) {
+    const l = loot[i]; l.t += dt; l.x += l.vx * dt; l.z += l.vz * dt; if (Math.abs(l.x) > CWF.x - 1) l.vx = -Math.sign(l.x) * Math.abs(l.vx); if (l.z > CWF.bot - 1 && l.t < 700) l.vz = -0.05; else if (l.z < 0 && l.vz < 0) l.vz = 0.045;
+    if (!airHost()) continue; let need = 0; for (const p of players) { const c = dogOf(p); if (!cwUp(c)) continue; const bit = 1 << p.id; if (l.got & bit) continue; need++; const d = Math.hypot(p.x - l.x, p.z - l.z), pull = 6.5 * perk(c, 'magnet'); if (l.to === c || (pull && d < pull)) { l.x += (p.x - l.x) * 0.09 * dt; l.z += (p.z - l.z) * 0.09 * dt; } if (d < 2.3) { l.got |= bit; takeLoot(c, l); need--; } }
+    if (l.t > 900 || !need) loot.splice(i, 1);
+  }
+}
+function takeLoot(c, l) {
+  let ex = 0; const k = l.k; c.p.st.pickups++; if (k === 'heal') c.hp = Math.min(c.max, c.hp + 30 + 20 * perk(c, 'magnet')); else if (k === 'bomb') c.bombs = Math.min(c.bag, c.bombs + 1); else if (k === 'shield') c.shield = Math.min(3, c.shield + 2); else if (k === 'pup') c.pup = Math.min(2, c.pup + 1); else if (k === 'leash') cw.leash = Math.max(cw.leash, 780);
+  else if (k === 'power') gainXp(c); else if (k === 'crate') { const g = lootGun(l); ex = CWW_KEYS.indexOf(g); const at = c.w.indexOf(g); if (at >= 0) { c.cur = at; gainXp(c, 2); } else { const s = c.w[1] ? c.cur : 1; const keep = c.w[1] ? Math.max(1, c.lv[c.cur] - 1) : Math.max(1, c.lv[0] - 1); c.w[s] = g; c.lv[s] = keep; c.xp[s] = 0; c.cur = s; } }
+  tell('got', c.p.id, CWP_KEYS.indexOf(k), ex);
+}
+function gainXp(c, n = 1) { const i = c.cur; if (c.lv[i] >= CW_LV) { cw.score += 100 * n; c.score += 100 * n; return; } c.xp[i] += n; if (c.xp[i] >= c.lv[i]) { c.xp[i] = 0; c.lv[i]++; tell('up', c.p.id, c.lv[i]); } }
+
+// ---------- one small step of everything ----------
+function airStep(dt, pads) {
+  const H = airHost(); cw.time += dt; if (cw.howl > 0) cw.howl -= dt; if (cw.leash > 0) cw.leash -= dt;
+  for (const p of players) {
+    const c = dogOf(p); for (const k of ['inv', 'roll', 'rollCd', 'sp', 'loafT', 'ramT', 'twirlT', 'dbl', 'hitFlash']) if (c[k] > 0) c[k] = Math.max(0, c[k] - dt); if (c.digT > 0 && (c.digT -= dt) <= 0) { c.digT = 0; digUp(c); } c.spin += 0.085 * dt; if (c.decoy && (c.decoy.t -= dt) <= 0) { boomFX(c.decoy.x, c.decoy.z, 0.6, 0xb388ff); c.decoy = null; }
+    if (c.out) continue; const ox = p.x, oz = p.z;
+    if (cwMine(p)) {
+      if (c.down > 0) { const o = p.isBot ? { mx: 0, mz: 0 } : airInput(p, dt, pads); p.x = clamp(p.x + clamp(o.mx, -1, 1) * 0.05 * dt, -CWF.x, CWF.x); p.z = clamp(p.z + clamp(o.mz, -1, 1) * 0.05 * dt, CWF.top + 6, CWF.bot); c.fire = false; }
+      else { const o = p.isBot ? cwBot(c, dt) : airInput(p, dt, pads); if (cw.phase === 'intro' && !p.isBot && !o.mx && !o.mz) { const [hx, hz] = cwSpot(p.id, players.length); o.mx = clamp((hx - p.x) * 0.3, -1, 1); o.mz = clamp((hz - p.z) * 0.3, -1, 1); } c.ta = cw.phase === 'clear' || cw.phase === 'intro' ? 0 : p.isBot ? autoAim(c) + Math.sin(cw.time * 0.05 + p.id * 2) * BOT_SKILL[BOT_SKILL[difficulty] ? difficulty : 'normal'].wob : o.a ?? autoAim(c); runDog(c, o, dt); if (!cwBusy()) { if (edge(c, 'bomb', o.bomb)) { if (H) useBomb(c); else if (c.bombs > 0) c.n.b++; } if (edge(c, 'special', o.special) && c.sp <= 0) { if (H) useSp(c, o.mx, o.mz); else { c.sp = spTime(c); c.n.q++; c.sdx = o.mx; c.sdz = o.mz; doMove(c, spKey(c), p.x, p.z, o.mx, o.mz); } } if (edge(c, 'swap', o.swap)) { if (H) swapGun(c); else if (c.w[1]) c.n.k++; } } }
+    } else if (c.tx !== undefined) { const q = Math.min(1, 0.32 * dt); p.x += (c.tx - p.x) * q; p.z += (c.tz - p.z) * q; if (Math.hypot(c.tx - p.x, c.tz - p.z) > 9) { p.x = c.tx; p.z = c.tz; } }
+    c.bank += (clamp((p.x - ox) / dt * 3.2, -1, 1) - c.bank) * Math.min(1, 0.18 * dt); c.a += (c.ta - c.a) * Math.min(1, (p.isBot ? 0.2 : 0.45) * dt); c.gx = (p.x - ox) / dt; c.gz = (p.z - oz) / dt - cw.v; shoot(c, dt);
+    if (H && cwUp(c)) {
+      if (perk(c, 'guard') && c.shield < 1 && (c.guard += dt) > 1080 / perk(c, 'guard')) { c.guard = 0; c.shield = 1; }
+      if (c.ramT > 0) { for (const f of foes.slice()) if (!c.ram.has(f.id) && Math.hypot(f.x - p.x, f.z - p.z) < f.r + 2) { c.ram.add(f.id); hitFoe(f, 90 * (1 + cw.wave * 0.16), c); } if (cwBoss && !c.ram.has(-1) && bossTouch(p.x, p.z, 1.6)) { c.ram.add(-1); hitBoss(150 * (1 + cw.wave * 0.16), c); } }
+    }
+    if (cwMine(p) && cwUp(c) && c.inv <= 0) { for (const f of foes) if (Math.hypot(f.x - p.x, f.z - p.z) < f.r * 0.72 + 0.5) { hurtDog(c, 20); break; } if (cwBoss && !cwBoss.gone && bossTouch(p.x, p.z, 0.1)) hurtDog(c, 27); }
+  }
+  if (H) stepRescue(dt); stepBang(dt); H ? stepFoes(dt) : easeFoes(dt); stepShots(dt); stepDanger(dt); stepLoot(dt); if (cw.leash > 0) stepLeash(dt);
+}
+// down but not out: a friend who stays close gets them up
+function stepRescue(dt) {
+  let up = 0, down = 0; for (const p of players) { const c = dogOf(p); if (c.out) continue; if (!(c.down > 0)) { up++; continue; } down++; let who = null; for (const q of players) { const d = dogOf(q); if (cwUp(d) && Math.hypot(q.x - p.x, q.z - p.z) < 3.4) { if (!who || perk(d, 'medic') > perk(who, 'medic')) who = d; } } if (who) { c.rev += dt * (perk(who, 'medic') ? 2 : 1); if (c.rev >= 70) { getUp(c, c.max * 0.6); who.saves++; if (perk(who, 'medic')) who.hp = Math.min(who.max, who.hp + 25); tell('saved', p.id, who.p.id); continue; } } else c.rev = Math.max(0, c.rev - dt * 0.5); if (!who) c.down -= dt; if (c.down <= 0) { if (cw.lives > 0) { cw.lives--; getUp(c, c.max); tell('life', cw.lives); } else { c.out = true; c.down = 0; tell('out', p.id); } } }
+  if (!up && cw.phase !== 'clear' && cw.phase !== 'over') { cw.wipe += dt; if (cw.wipe > 75) { cw.wipe = 0; if (cw.lives > 0) { cw.lives--; tell('wipeShots', 0, 0, 99); showCenter('🐾', cw.lives === 0 ? 'Back on your paws. That was your last spare life' : `Back on your paws. Spare lives left: ${cw.lives}`, 90); players.map(dogOf).forEach(c => getUp(c, c.max * 0.8, 200)); } else cwLose(); } } else cw.wipe = 0;
+}
+// a live wire between neighbours: hurts cats and stops their shots
+function leashLinks() { const l = cwLive().sort((a, b) => a.p.x - b.p.x), out = []; for (let i = 1; i < l.length; i++) { const a = l[i - 1].p, b = l[i].p; if (Math.hypot(a.x - b.x, a.z - b.z) < 17) out.push([l[i - 1], l[i]]); } return out; }
+const segD = (x, z, a, b) => { const dx = b.x - a.x, dz = b.z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(x - a.x - dx * t, z - a.z - dz * t); };
+function stepLeash(dt) { cw.lt = (cw.lt || 0) + dt; const L = leashLinks(); for (let i = eshots.length - 1; i >= 0; i--) { const b = eshots[i]; if (L.some(([a, c]) => segD(b.x, b.z, a.p, c.p) < 0.7)) { sparkFX(b.x, b.z, 0x9f8bff, 2); eshots.splice(i, 1); } } if (cw.lt > 8) { cw.lt = 0; if (airHost()) for (const [a, c] of L) { for (const f of foes.slice()) if (segD(f.x, f.z, a.p, c.p) < f.r + 0.6) hitFoe(f, 9 * (1 + cw.wave * 0.16), a); if (cwBoss && segD(cwBoss.x, cwBoss.z, a.p, c.p) < 4) hitBoss(9 * (1 + cw.wave * 0.16), a); } } }
+

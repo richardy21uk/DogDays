@@ -106,5 +106,14 @@
  "ui/big-match",
  "core/playtest",
  "arena/show-hall",
+ "waves/data",
+ "waves/models",
+ "waves/world",
+ "waves/sky",
+ "waves/cats",
+ "waves/pups",
+ "waves/view",
+ "waves/screens",
+ "waves/link",
  "core/start"
 ]

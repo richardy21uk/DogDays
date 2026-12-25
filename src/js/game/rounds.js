@@ -103,10 +103,9 @@ function endMatch() {
     title = winners.length > 1 ? `🤝 Shared crown at ${top}s!` : `👑 ${winners[0].name} is King of the Hill!`;
     sub = byScore(p => p.score).map(p => `${p.name} ${p.score}s`).join(' • ');
   } else if (mode === 'waves') {
-    const w = waveState ? waveState.wave : 0;
-    winners = [byScore(p => p.score)[0]];
-    title = `🐱 The cats won after ${w} wave${w === 1 ? '' : 's'}`;
-    sub = byScore(p => p.score).map(p => `${p.name} ${p.score} cats`).join(' • ');
+    winners = byScore(p => dogOf(p).score).slice(0, 2);
+    title = !cw.won ? `🐱 The cats won on wave ${cw.wave + 1}` : cwOnRoad() ? '🏆 Wave cleared!' : '🏆 All nine waves cleared!';
+    sub = `${Math.round(cw.score).toLocaleString('en-GB')} points and ${players.reduce((n, p) => n + dogOf(p).kills, 0)} cats between you. ${byScore(p => dogOf(p).score).slice(0, 4).map(p => `${p.netName || p.name} ${dogOf(p).kills}`).join(' • ')}`;
   } else {
     winners = [players.reduce((a, b) => (b.score > a.score ? b : a))];
     title = `🏆 ${winners[0].name} wins the match!`; sub = players.map(p => `${p.name} ${p.score}`).join(' • ');

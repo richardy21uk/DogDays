@@ -5,7 +5,7 @@ const k3 = v => Math.round(v * 1000) / 1000;
 function catFire(pat, x, z, a, n, spd, kind, ex = 0) { tell('shot', pat, r1(x), r1(z), r2(a), n, k3(spd * cwDiff().spd * (1 + cw.wave * 0.022)), Math.max(0, ESH_KEYS.indexOf(kind)), k3(ex)); }
 function catZone(k, x, z, a, w, warn, on, va = 0, owner = 0) { tell('zone', k, r1(x), r1(z), r2(a), r1(w), Math.round(warn / Math.min(1.1, cwDiff().spd)), on, Math.round(va * 1e4) / 1e4, owner); }
 const lureOf = () => { const d = players.map(dogOf).find(c => c.decoy && cwUp(c)); return d ? d.decoy : null; }, target = () => { const l = lureOf(); if (l) return l; const c = cwLive(); return c.length ? pick(c).p : { x: 0, z: 6 }; }, aimAt = (x, z, t = target()) => Math.atan2(t.x - x, t.z - z);
-const foeHp = k => FOES[k].hp * 1.25 * (1 + cw.wave * 0.24) * packHp(players.length) * cwDiff().hp;
+const foeHp = k => FOES[k].hp * 1.5 * (1 + cw.wave * 0.27) * packHp(players.length) * cwDiff().hp;
 function spawnFoe(k, x, z, o = {}) { if (foes.length > 44) return null; const F = FOES[k], h = foeHp(k), f = { id: cw.id++, k, v: ri(3), x, z, vx: 0, vz: F.spd, hp: h, max: h, r: F.r, t: 0, x0: x, m: 'down', cd: rr(20, 90), fl: 0, st: 0, ph: rr(0, 6.28), ry: 0, open: true, ...o }; foes.push(f); return f; }
 
 // ---------- everyday cats ----------
@@ -14,6 +14,7 @@ function stepFoes(dt) {
   for (const f of foes.slice()) {
     if (f.dead) continue; f.fl = Math.max(0, f.fl - 0.16 * dt); if (f.dot > 0) f.dot -= dt; if (f.burn > 0) { f.burn -= dt; f.bt = (f.bt || 0) + dt; if (f.bt > 12) { f.bt = 0; hitFoe(f, (2.4 + cw.wave * 0.7) * (f.itchy || 1), f.burnBy); if (f.dead) continue; } }
     if (f.st > 0) { f.st -= dt; f.z += 0.02 * dt; continue; } const s = (f.dot > 0 ? 0.6 : 1) * dt; f.t += s; f.cd -= s; const F = FOES[f.k];
+    if (stepBark(f, s)) { if (f.z > CWF.bot + 5 || f.z < CWF.top - 18) { f.dead = true; foes = foes.filter(q => q !== f); } continue; }
     if (f.m === 'dance') { const a = f.ph + f.t * 0.02; if (!f.still) { f.x = Math.cos(a) * 9; f.z = -8 + Math.sin(a) * 5; } continue; }
     if (f.m === 'zig') { f.x = clamp(Math.sin(f.t * 0.045) * 13 + Math.sin(f.t * 0.11) * 3, -15, 15); f.z = -9 + Math.sin(f.t * 0.021) * 9 - Math.max(0, f.t - 470) * 0.4; if (f.t > 540) f.z = -99; continue; }
     if (f.m === 'down') { f.z += F.spd * (f.sp || 1) * s; f.x = f.x0 + Math.sin(f.t * 0.035 + f.ph) * (f.amp || 0); }
@@ -36,7 +37,7 @@ function stepFoes(dt) {
   if (cwBoss) stepBoss(dt);
 }
 // friends' screens glide between what the host sends
-function easeFoes(dt) { const q = Math.min(1, 0.28 * dt); for (const f of foes) { f.t += dt; f.fl = Math.max(0, f.fl - 0.16 * dt); const ox = f.x, oz = f.z; f.x += (f.tx - f.x) * q; f.z += (f.tz - f.z) * q; if (f.k === 'glide' || f.k === 'dart') { const vx = f.x - ox, vz = f.z - oz; if (Math.hypot(vx, vz) > 0.03 * dt) f.ry += wrapAngle(Math.atan2(vx, vz) - f.ry) * 0.15 * dt; } } if (cwBoss) { const b = cwBoss; b.t += dt; b.fl = Math.max(0, b.fl - 0.1 * dt); if (b.tx !== undefined) { b.x += (b.tx - b.x) * q; b.z += (b.tz - b.z) * q; } } }
+function easeFoes(dt) { const q = Math.min(1, 0.28 * dt); for (const f of foes) { f.t += dt; f.fl = Math.max(0, f.fl - 0.16 * dt); const ox = f.x, oz = f.z; f.x += (f.tx - f.x) * q; f.z += (f.tz - f.z) * q; if (f.k === 'glide' || f.k === 'dart' || (BARK_KINDS.has(f.k) && f.k !== 'bike')) { const vx = f.x - ox, vz = f.z - oz; if (Math.hypot(vx, vz) > 0.03 * dt) f.ry += wrapAngle(Math.atan2(vx, vz) - f.ry) * 0.15 * dt; } } if (cwBoss) { const b = cwBoss; b.t += dt; b.fl = Math.max(0, b.fl - 0.1 * dt); if (b.tx !== undefined) { b.x += (b.tx - b.x) * q; b.z += (b.tz - b.z) * q; } } }
 
 // ---------- groups that arrive together ----------
 const GROUPS = {
@@ -52,7 +53,8 @@ const GROUPS = {
   slow: (k, n) => { for (let i = 0; i < n; i++) spawnFoe(k, rr(-11, 11), CWF.top - 4 - i * 5, { amp: 2 }); },
 };
 function sendGroup(u) {      // u: how far through the section, 0 to 1
-  const W = WAVES[cw.wave], more = packMore(players.length), F = pick(W.foes), n = q => Math.max(1, Math.round(q * more * (1.05 + u * 0.4 + cw.wave * 0.04)));
+  const W = WAVES[cw.wave], more = packMore(players.length), F = r01() < 0.45 ? pick(BARKS[W.map]) : pick(W.foes), n = q => Math.max(1, Math.round(q * more * (1.2 + u * 0.4 + cw.wave * 0.04)));
+  if (BARK_KINDS.has(F)) { sendBarks(F, n(2)); if (r01() < 0.5) GROUPS.vee('kit', n(3)); return; }
   if (F === 'kit') GROUPS[pick(['vee', 'snake', 'rows', 'vee'])]('kit', n(6)); else if (F === 'glide') GROUPS[pick(['arc', 'pincer'])]('glide', n(4)); else if (F === 'dart') GROUPS.darts('dart', n(3)); else if (F === 'box') GROUPS.boxes('box', n(2)); else if (F === 'vac') GROUPS.cross('vac', n(2)); else if (F === 'yarn') GROUPS.slow('yarn', 1); else if (F === 'bub') for (let i = 0; i < n(3); i++) spawnFoe('bub', rr(-11, 11), CWF.top - 4 - i * 2, { amp: 4 }); else if (F === 'stack') GROUPS.rows('stack', n(2)); else if (F === 'trojan' || F === 'piano') GROUPS.slow(F, 1); else if (F === 'fat') { GROUPS.sit('fat', n(1)); GROUPS.vee('kit', n(3)); } else GROUPS.sit(F, n(2));
   if (r01() < 0.3 + u * 0.35 + cw.wave * 0.04) GROUPS[pick(['vee', 'snake', 'rows'])]('kit', n(4));
 }
@@ -61,7 +63,7 @@ function sendGroup(u) {      // u: how far through the section, 0 to 1
 const bossSpots = b => BOSSES[b.k].r;
 const bossDist = (x, z) => { const b = cwBoss; if (!b || b.gone) return 999; let m = 999; for (const [dx, dz, r] of bossSpots(b)) m = Math.min(m, Math.hypot(b.x + dx - x, b.z + dz - z) - r); return Math.max(0, m); };
 const bossTouch = (x, z, r) => { const b = cwBoss; if (!b || b.gone) return false; for (const [dx, dz, R] of bossSpots(b)) if ((b.x + dx - x) ** 2 + (b.z + dz - z) ** 2 < (R + r) ** 2) return true; return false; };
-const FIREPOWER = { mid: 330, end: 340 };      // what four dogs manage in a second on wave 1, found by playing it out with bots
+const FIREPOWER = { mid: 540, end: 560 };      // what four dogs manage in a second on wave 1, found by playing it out with bots
 function bossEnter(k, end) { const B = BOSSES[k], n = players.length, hp = B.hp * FIREPOWER[end ? 'end' : 'mid'] * (1 + cw.wave * 0.2) * packHp(n) * cwDiff().hp; cwBoss = { k, end, x: 0, z: end ? CW_BZ : CWF.top - 14, hp, max: hp, ph: 0, t: 0, fl: 0, mv: 'enter', mt: 0, last: '', rest: 0, inv: 0, hx: 0, st: 0, n: 0 }; tell('boss', BOSS_KEYS.indexOf(k), end ? 1 : 0); }
 function hitBoss(d, c) { const b = cwBoss; if (!b || b.gone || b.inv > 0 || b.mv === 'enter' || !airHost()) return; d *= c ? power(c) : 1; if (c && r01() < 0.12 * perk(c, 'crit')) d *= 2; b.hp -= d; if (b.fl < 0.15) b.fl = 1; credit(c, d); cw.comboT = Math.max(cw.comboT, 90); const P = BOSSES[b.k].phases.length; if (b.hp <= 0) return bossFall(); if (b.hp < b.max * (1 - (b.ph + 1) / P)) { b.ph++; b.inv = 100; b.mv = 'rest'; b.mt = 0; b.rest = 80; tell('wipeShots', 0, 0, 99); tell('phase', r1(b.x), r1(b.z)); dropLoot(b.x - 3, b.z + 3, 'power'); dropLoot(b.x + 3, b.z + 3, pick(['heal', 'crate', 'bomb', 'heal'])); if (b.ph === P - 1) tell('tip', `😾 ${BOSSES[b.k].name} is furious!`); } }
 function bossFall() { const b = cwBoss; b.gone = true; b.hp = 0; b.mt = 0; cw.score += (b.end ? 2000 : 800) * (cw.wave + 1); tell('wipeShots', 0, 0, 99); for (const f of foes.slice()) killFoe(f, null); tell('bossDown', r1(b.x), r1(b.z), b.end ? 1 : 0); players.map(dogOf).forEach(c => { if (c.out || c.down > 0) getUp(c, c.max * 0.7); else c.hp = Math.min(c.max, c.hp + 30); c.score += 250; }); if (!b.end) for (const [dx, k] of [[-6, 'power'], [0, 'crate'], [6, 'heal']]) dropLoot(b.x + dx, b.z + 2, k); }
@@ -105,8 +107,8 @@ function stepWave(dt) {
   if (cw.dock || P === 'clear' || P === 'pick' || P === 'over') cw.v = 0; else cw.v += (want - cw.v) * 0.03 * dt; cw.S += cw.v * dt;
   if (P === 'intro') { if (netRole === 'host' && cw.t < 5 && !gateOpen(dt)) { cw.t = 0; return; } if (cw.t > 170) { setPhase('fly1'); cw.moN = 0; cwBanner(...TWISTS[waveMap(cw.wave)]); } }
   else if (P === 'fly1' || P === 'fly2') {
-    const T = FLY[P === 'fly1' ? 0 : 1], u = cw.t / T; cw.beat -= dt; if (cw.t < T - 200 && stepMoment(dt, u)) cw.beat = Math.max(cw.beat, 80); else if (cw.t >= T - 200) endMoment(); if (cw.t < T && cw.beat <= 0) { sendGroup(u + (P === 'fly2' ? 0.25 : 0)); cw.beat = (80 - cw.wave * 2.2 - u * 16) * Math.sqrt(cwDiff().rate); if (foes.length > 20) cw.beat += 50; } cw.drop -= dt; if (cw.drop <= 0 && cw.t < T) { cw.drop = 760; cw.nd = (cw.nd | 0) + 1; dropLoot(rr(-10, 10), CWF.top - 1, ['crate', 'power', 'crate', 'heal', 'power', 'leash', 'pup', 'power', 'bomb'][cw.nd % 9]); }
-    if (cw.t > T && (!foes.length || cw.t > T + 420)) { endMoment(); if (P === 'fly1') { setPhase('mid'); bossEnter(WAVES[cw.wave].mid, false); } else { setPhase('near'); tell('tip', '📍 Coming up on ' + THEMES[waveMap(cw.wave)].name.replace(/^\S+\s/, '')); } }
+    const T = FLY[P === 'fly1' ? 0 : 1], u = cw.t / T; cw.beat -= dt; if (cw.t < T - 200 && stepMoment(dt, u)) cw.beat = Math.max(cw.beat, 80); else if (cw.t >= T - 200) endMoment(); if (cw.t < T && cw.beat <= 0) { sendGroup(u + (P === 'fly2' ? 0.25 : 0)); cw.beat = (62 - cw.wave * 1.7 - u * 12) * Math.sqrt(cwDiff().rate); if (foes.length > 20) cw.beat += 50; } cw.drop -= dt; if (cw.drop <= 0 && cw.t < T) { cw.drop = 760; cw.nd = (cw.nd | 0) + 1; dropLoot(rr(-10, 10), CWF.top - 1, ['crate', 'power', 'crate', 'heal', 'power', 'leash', 'pup', 'power', 'bomb'][cw.nd % 9]); }
+    if (cw.t > T && (!foes.length || cw.t > T + 420)) { endMoment(); if (P === 'fly1') { setPhase('mid'); bossEnter(cw.midK || WAVES[cw.wave].mid, false); } else { setPhase('near'); tell('tip', '📍 Coming up on ' + THEMES[waveMap(cw.wave)].name.replace(/^\S+\s/, '')); } }
   }
   else if (P === 'mid') { if (!cwBoss) { setPhase('fly2'); cw.moN = 0; cw.beat = 100; } }
   else if (P === 'near') { if (cw.t > 48 && !cw.dock) { cw.dock = 1; things = []; cw.thS = 0; cw.q = []; foes = []; eshots = []; pshots = []; loot = []; danger = []; } if (cw.t > 125) { setPhase('end'); bossEnter(WAVES[cw.wave].end, true); } }
@@ -116,9 +118,10 @@ function stepWave(dt) {
   else if (P === 'over') { if (cw.t > 170) endMatch(); }
 }
 const cwOnRoad = () => onRoad() && ROAD[road.at].mode === 'waves';
-function cwClear() { endMoment(); cw.q = []; setPhase('clear'); tell('wipeShots', 0, 0, 99); cw.lives = Math.min(6, cw.lives + 1); const bonus = 1000 * (cw.wave + 1); cw.score += bonus; players.map(dogOf).forEach(c => { if (c.down > 0 || c.out) getUp(c, c.max); c.hp = c.max; c.inv = 400; }); tell('cleared', cw.wave); }
+function cwClear() { endMoment(); cw.q = []; setPhase('clear'); tell('wipeShots', 0, 0, 99); cw.lives = Math.min(6, cw.lives + 1); const bonus = 1000 * (cw.wave + 1); cw.score += bonus; const n = players.length, S = cw.wst || {}, D = players.map(dogOf), hits = (D.reduce((a, c) => a + c.hits, 0) - (S.hits || 0)) / n, downs = players.reduce((a, p) => a + p.st.deaths, 0) - (S.downs || 0), mark = 100 - hits * 4 - downs * 9 + Math.min(4, (cw.fuses | 0) - (S.fuses || 0)) * 4, rank = mark >= 92 ? 0 : mark >= 76 ? 1 : mark >= 55 ? 2 : 3; players.map(dogOf).forEach(c => { if (c.down > 0 || c.out) getUp(c, c.max); c.hp = c.max; c.inv = 400; }); cw.score += [2000, 1200, 600, 0][rank]; tell('cleared', cw.wave, rank, (cw.fuses | 0) - (S.fuses || 0), Object.entries(cw.seen || {}).filter(([k]) => BARK_ICON[k]).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => k + ':' + v).join(',')); }
 function cwLose() { if (cw.phase === 'over') return; setPhase('over'); tell('wipeShots', 0, 0, 99); showCenter('🙀', 'The cats got everyone!', 170); }
 function rollOffer(c) { const l = shuffle(PERK_KEYS.filter(k => perk(c, k) < PERK_MAX)).slice(0, 3); return l.map(k => PERK_KEYS.indexOf(k)); }
-function cwOffer() { setPhase('pick'); cw.offers = players.map(p => rollOffer(dogOf(p))); players.forEach(p => { const c = dogOf(p); c.pick = p.isBot ? ri(3) : -1; }); tell('offer', cw.offers); }
-function cwTake() { players.forEach((p, i) => { const c = dogOf(p), k = PERK_KEYS[cw.offers[i][c.pick >= 0 ? c.pick : 0]]; if (!k) return; c.perks[k] = perk(c, k) + 1; if (k === 'fur') { c.max += 25; c.hp = c.max; } if (k === 'bag') { c.bag++; c.bombs++; } }); cw.offers = null; cwWave(cw.wave + 1); }
+// the third card is the same for everybody. If at least half the pack takes it, the whole pack gets it
+function cwOffer() { setPhase('pick'); const open = PERK_KEYS.filter(k => players.every(p => perk(dogOf(p), k) < PERK_MAX)), all = open.length ? PERK_KEYS.indexOf(pick(open)) : -1; cw.offers = players.map(p => { const l = rollOffer(dogOf(p)); if (all >= 0) return [...l.filter(k => k !== all).slice(0, 2), all]; return l; }); cw.shared = all; const solo = players.every(p => p.isBot); players.forEach(p => { const c = dogOf(p); c.pick = p.isBot ? (solo ? ri(3) : -1) : -1; c.botPick = r01() < 0.5 ? 2 : ri(2); }); tell('offer', cw.offers); }
+function cwTake() { const ppl = players.filter(p => !p.isBot), lead = ppl.filter(p => dogOf(p).pick === 2).length * 2 >= ppl.length && ppl.length; players.forEach(p => { const c = dogOf(p); if (p.isBot && c.pick < 0) c.pick = lead ? 2 : c.botPick; }); const got = cw.shared >= 0 && players.filter(p => dogOf(p).pick === 2).length * 2 >= players.length, give = (c, k) => { if (perk(c, k) >= PERK_MAX) return; c.perks[k] = perk(c, k) + 1; if (k === 'fur') { c.max += 25; c.hp = c.max; } if (k === 'bag') { c.bag++; c.bombs++; } }; if (got) { players.forEach(p => { if (dogOf(p).pick !== 2) give(dogOf(p), PERK_KEYS[cw.shared]); }); tell('packed', cw.shared); } players.forEach((p, i) => { const c = dogOf(p), k = PERK_KEYS[cw.offers[i][c.pick >= 0 ? c.pick : 0]]; if (k) give(c, k); }); cw.offers = null; cwWave(cw.wave + 1); }
 

@@ -22,7 +22,7 @@ let things = [], nutfall = [];
 const tkey = (p, a) => TKINDS.findIndex(q => q[0] === p && q[1] === a), tact = o => TKINDS[o.k][1], tr = o => THING_R[TKINDS[o.k][0]] || 1.35, tScale = () => (1 + cw.wave * 0.24) * packHp(players.length);
 // the state of the world, eased by the host and sent to everybody. edge: how far in the tide is. big: how big the dogs are. belt: which way the floor runs
 const TW0 = { edge: -40, wx: 0, slip: 0, dark: 0, big: 1, belt: 0, roll: 0, low: 0, party: 0 }, tw = { ...TW0, de: 0 }, tgo = { ...TW0 };
-const twReset = () => { Object.assign(tw, TW0, { de: 0 }); Object.assign(tgo, TW0); cw.twT = 420; cw.tide = -1; cw.gust = 0; cw.mo = null; cw.act = ''; };
+const twReset = () => { Object.assign(tw, TW0, { de: 0 }); Object.assign(tgo, TW0); cw.twT = 420; cw.ch = null; cw.chCd = 0; fz = []; cw.tide = -1; cw.gust = 0; cw.mo = null; cw.act = ''; };
 
 // ---------- putting things down ----------
 function addThing(k, x, z, o = {}) { if (k < 0 || things.length > 15) return null; const a = TKINDS[k][1], h = T_HP[a] * (a === 'boom' || a === 'cuke' ? 1 : tScale()), q = { id: cw.id++, k, x, z, hp: h, max: h, st: 0, vx: 0, vz: 0, t: 0, fl: 0, ...o }; things.push(q); return q; }
@@ -38,7 +38,7 @@ function stepTrack(dt) {
     if (!moving || a === 'roll' && !o.st) o.z += cw.v * dt; if (o.z > CWF.bot + 7 || o.z < CWF.top - 9 || Math.abs(o.x) > CWF.x + 12) { dropThing(o); continue; }
     if (SOLID.has(a) && cwBoss && !cwBoss.gone && cwBoss.mv !== 'enter' && bossTouch(o.x, o.z, R * 0.5)) breakThing(o, null);
   }
-  for (let i = nutfall.length - 1; i >= 0; i--) { const n = nutfall[i]; if ((n.t -= dt) <= 0) { nutfall.splice(i, 1); tell('boom', r1(n.x), r1(n.z), 1.5); cwBlast(n.x, n.z, 3.6, n.d, n.c, 0.4); } }
+  for (let i = nutfall.length - 1; i >= 0; i--) { const n = nutfall[i]; if ((n.t -= dt) <= 0) { nutfall.splice(i, 1); if (n.small) { tell('crumb', r1(n.x), r1(n.z)); cwBlast(n.x, n.z, 2.3, n.d, n.c, 0.5); } else { tell('boom', r1(n.x), r1(n.z), 1.5); cwBlast(n.x, n.z, 3.6, n.d, n.c, 0.4); } } }
   for (const p of players) { const c = dogOf(p); if (c.landed) { c.landed = 0; cwBlast(p.x, p.z, 4.2, 45 * tScale(), c, 0.6); tell('stomp', r1(p.x), r1(p.z)); } }
 }
 const dropThing = o => { things = things.filter(q => q !== o); };
@@ -121,7 +121,7 @@ function stepMoment(dt, u) {
 // ---------- what everybody sees ----------
 Object.assign(CWE, {
   twist(a, b) { cwTwist(String(a), String(b)); }, warn(k, x, z, a, w, t) { spawnDanger(k === 'lane' ? 'lane' : 'beam', x, z, a, w, t, 0); cwSnd('servo', x, 0.6, 0.8); },
-  smash(x, z) { boomFX(x, z, 0.9, 0xd8b27a); vBits(VX.CHIP, 12, x, 1, z, { v0: 0.05, v1: 0.18, u0: 0.06, u1: 0.22, g: 0.011, c: [0xb98452, 0xe0c79a, 0x8a5a34], s: 0.3, life: 50, vr: 0.4 }); cwSnd('hit_bone', x, 0.8, 0.8); }, kick(x, z) { ringFX(x, z, 0xffffff, 4); cwSnd('bounce_tennis', x, 0.9, 0.6); }, stomp(x, z) { ringFX(x, z, 0xffe08a, 5); addShake(0.2); cwSnd('thud', x, 0.8, 0.8); for (let i = 0; i < 8; i++) { const a = i * 0.785; VX.put(VX.PUFF, x, 0.4, z, { vx: Math.cos(a) * 0.13, vz: Math.sin(a) * 0.13, drag: 0.06, s: 0.7, e: 1.8, life: 24, c: 0xe8dcc4, a: 0.6 }); } },
+  smash(x, z) { boomFX(x, z, 0.9, 0xd8b27a); vBits(VX.CHIP, 12, x, 1, z, { v0: 0.05, v1: 0.18, u0: 0.06, u1: 0.22, g: 0.011, c: [0xb98452, 0xe0c79a, 0x8a5a34], s: 0.3, life: 50, vr: 0.4 }); cwSnd('hit_bone', x, 0.8, 0.8); }, kick(x, z) { ringFX(x, z, 0xffffff, 4); cwSnd('bounce_tennis', x, 0.9, 0.6); }, crumb(x, z) { HIT.kibble(x, 1, z, 0, 0); if (r01() < 0.3) cwSnd('hit_kibble', x, 0.4); }, stomp(x, z) { ringFX(x, z, 0xffe08a, 5); addShake(0.2); cwSnd('thud', x, 0.8, 0.8); for (let i = 0; i < 8; i++) { const a = i * 0.785; VX.put(VX.PUFF, x, 0.4, z, { vx: Math.cos(a) * 0.13, vz: Math.sin(a) * 0.13, drag: 0.06, s: 0.7, e: 1.8, life: 24, c: 0xe8dcc4, a: 0.6 }); } },
   spill(x, z, id) { const c = dogOf(players[id] || players[0]); for (let i = 0; i < 14; i++) { const a = -Math.PI / 2 + (i / 13 - 0.5) * 3.6; pshots.push({ k: 'tennis', x, z, vx: Math.cos(a) * 0.7, vz: Math.sin(a) * 0.7, t: 0, life: 150, dmg: 16 * tScale(), r: 0.6, hop: 3, wall: 3, c, id: i }); } boomFX(x, z, 0.8, 0xd4ff3a); cwSnd('tennis', x, 0.8); },
   cuke(x, z) { ringFX(x, z, 0x5bbf6a, 26, 40); boomFX(x, z, 1.2, 0x5bbf6a); sfx.hiss(); fxLocal('squeak'); if (r01() < 0.6) cwToast('🥒 Cucumber! The cats are horrified'); }, nut(x, z) { spawnDanger('spot', x, z, 0, 3.2, 40, 0); nutsV.push({ x, z, t: 40 }); },
 });

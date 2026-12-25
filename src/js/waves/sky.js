@@ -63,7 +63,7 @@ function stepShots(dt) {
     if (b.fuse && b.t >= b.fuse) { gone = true; boomFX(b.x, b.z, 0.8, 0xff4060); spawnShots('ring', b.x, b.z, 0.2, b.n, 0.15 * cwDiff().spd, 0); }
     if (!gone) for (const c of guards) { const dx = b.x - c.p.x, dz = b.z - c.p.z, d = dx * dx + dz * dz; if (c.loafT > 0 && dz < 1.5 && d < 17) gone = true; else if (c.twirlT > 0 && d < 12) { gone = true; pshots.push({ k: 'back', x: b.x, z: b.z, vx: dx * 0.08, vz: -0.6, t: 0, life: 60, dmg: 14, r: 0.5, c, home: 0.05 }); } if (gone) { sparkFX(b.x, b.z, 0xffffff, 2); break; } }
     if (!gone && !b.fuse && coverAt(b)) { gone = true; if (r01() < 0.4) sparkFX(b.x, b.z, 0xffffff, 1); }
-    if (!gone && !b.fuse) for (const q of discs) if ((q.x - b.x) ** 2 + (q.z - b.z) ** 2 < (q.eat ? q.r * q.r : 1.7)) { gone = true; sparkFX(b.x, b.z, 0xffc4ae, 2); break; }
+    if (!gone && !b.fuse) for (const q of discs) if ((q.x - b.x) ** 2 + (q.z - b.z) ** 2 < (q.eatR ? q.eatR : q.eat ? q.r * q.r : 1.7)) { gone = true; sparkFX(b.x, b.z, 0xffc4ae, 2); break; }
     if (!gone) for (const c of mine) { if (!cwUp(c) || c.inv > 0) continue; const dx = b.x - c.p.x, dz = b.z - c.p.z, R = b.r + 0.42 * tw.big; if (dx * dx + dz * dz < R * R) { gone = !b.fuse; hurtDog(c, 18); break; } }
     if (gone) { eshots[i] = eshots[eshots.length - 1]; eshots.pop(); }
   }
@@ -135,11 +135,11 @@ function runDog(c, o, dt) {
   p.x = clamp(p.x + c.vx * dt, -CWF.x, CWF.x); p.z = clamp(p.z + c.vz * dt, CWF.top + 3, CWF.bot); c.fire = !!o.fire && cw.phase !== 'clear' && c.digT <= 0 && c.ramT <= 0;
 }
 function useBomb(c) { if (c.bombs <= 0 || !cwUp(c)) return; c.bombs--; tell('move', c.p.id, 'bomb', r1(c.p.x), r1(c.p.z), 0, 0); }
-function useSp(c, dx = 0, dz = 0) { if (c.sp > 0 || !cwUp(c)) return; c.sp = spTime(c); tell('move', c.p.id, spKey(c), r1(c.p.x), r1(c.p.z), r2(dx), r2(dz)); }
+function useSp(c, dx = 0, dz = 0) { if (c.sp > 0 || !cwUp(c)) return; c.sp = spTime(c); tell('move', c.p.id, spKey(c), r1(c.p.x), r1(c.p.z), r2(dx), r2(dz)); joinChain(c, 10 + spIdx(c.p)); }
 function swapGun(c) { if (!c.w[1]) return; c.cur = 1 - c.cur; c.cool = 8; if (c.p === localDog()) fxLocal('reloadDone', c.p.id, 'blaster'); }
 
 // ---------- weapons ----------
-const power = c => (tw.big > 1.3 ? 1.35 : 1) * (1 + 0.15 * perk(c, 'big')) * (perk(c, 'pack') ? 1 + 0.05 * perk(c, 'pack') * players.map(dogOf).filter(q => q !== c && cwUp(q) && Math.hypot(q.p.x - c.p.x, q.p.z - c.p.z) < 9).length : 1);
+const power = c => (c.bond || 1) * (c.lv[c.cur] >= CW_GOLD ? 1.35 : 1) * (tw.big > 1.3 ? 1.35 : 1) * (1 + 0.15 * perk(c, 'big')) * (perk(c, 'pack') ? 1 + 0.05 * perk(c, 'pack') * players.map(dogOf).filter(q => q !== c && cwUp(q) && Math.hypot(q.p.x - c.p.x, q.p.z - c.p.z) < 9).length : 1);
 // one shot. d: how far off the aim it goes, s: how far to the side it starts, v: speed
 function bang(c, k, { d = 0, s = 0, v = 0.9, ...o }) { if (pshots.length > 700) return; const a = c.a + d, X = Math.sin(c.a), Z = -Math.cos(c.a); pshots.push({ k, x: c.p.x + X * 1.7 - Z * s, z: c.p.z + Z * 1.7 + X * s, vx: Math.sin(a) * v, vz: -Math.cos(a) * v, t: 0, life: 60, dmg: 5, r: 0.45, c, id: (cw.sid = (cw.sid | 0) + 1), ...o }); }
 const each = (n, f) => { for (let i = 0; i < n; i++) f(i - (n - 1) / 2, i); };
@@ -175,8 +175,8 @@ const ALT = {
   hose(c, k) { for (let i = -8; i <= 8; i++) pshots.push({ k: 'hose', x: i * 2, z: Math.min(CWF.bot, c.p.z + 2) + Math.abs(i) * 0.15, vx: 0, vz: -0.5, t: 0, life: 75, dmg: 60 * k, bs: 0.55, r: 1.5, pierce: 1, hit: new Map(), wet: 1, shove: 5, eat: 1, wall: 0, c, id: i, big: 1 }); fxHose(c.p.id); },
   sniper(c, k) { if (!airHost()) return; const T = foes.filter(cwIn).sort((a, b) => b.hp - a.hp).slice(0, 8).map(f => [f.x, f.z + 1.5]); while (T.length < (cwBoss ? 8 : 5)) T.push(cwBoss ? [cwBoss.x + rr(-3, 3), cwBoss.z + rr(-2, 3)] : [rr(-12, 12), rr(-15, 0)]); T.forEach(([x, z], i) => { nutfall.push({ x, z, t: 40, d: 62 * k, c }); tell('nut', r1(x), r1(z)); }); },
 };
-function powerShot(c, a) { const w = c.w[c.cur], was = c.a; c.pow = 0; c.a = a; ALT[w](c, 1 + cw.wave * 0.23); c.a = was; c.p.recoil = 1; c.flash = w; c.p.st.specials++; ringFX(c.p.x, c.p.z, CWW[w].col, 5); cwSnd(w === 'hose' ? 'boom' : w, c.p.x, 1, 0.7); playBark(c.p.id, w, 0.9); if (c.p === localDog()) cwToast(`${CWW[w].icon} ${CWW[w].alt[0]}!`); }
-function useAlt(c, a) { if (c.pow < 100 || !cwUp(c)) return; tell('move', c.p.id, 'alt', r1(c.p.x), r1(c.p.z), r2(Math.sin(a)), r2(-Math.cos(a))); }
+function powerShot(c, a) { const w = c.w[c.cur], was = c.a; c.pow = Math.max(0, c.pow - altCost(c)); c.a = a; ALT[w](c, 1 + cw.wave * 0.23); c.a = was; c.p.recoil = 1; c.flash = w; c.p.st.specials++; ringFX(c.p.x, c.p.z, CWW[w].col, 5); cwSnd(w === 'hose' ? 'boom' : w, c.p.x, 1, 0.7); playBark(c.p.id, w, 0.9); if (c.p === localDog()) cwToast(`${CWW[w].icon} ${CWW[w].alt[0]}!`); }
+function useAlt(c, a) { if (c.pow < altCost(c) || !cwUp(c)) return; tell('move', c.p.id, 'alt', r1(c.p.x), r1(c.p.z), r2(Math.sin(a)), r2(-Math.cos(a))); joinChain(c, CWW_KEYS.indexOf(c.w[c.cur])); }
 const fxHose = id => { try { hoseOn(id); } catch (e) {} };
 // the nearest cat in front, for shots that steer
 function seek(b) { let best = null, bd = 900; for (const f of foes) { if (!cwIn(f)) continue; const d = (f.x - b.x) ** 2 + (f.z - b.z) ** 2; if (d < bd) { bd = d; best = f; } } if (cwBoss && !cwBoss.gone) { const d = (cwBoss.x - b.x) ** 2 + (cwBoss.z - b.z) ** 2; if (d < bd) best = cwBoss; } return best; }
@@ -188,8 +188,8 @@ function stepBang(dt) {
     if (b.re && b.t > (b.rt || 0) + b.re) { b.rt = b.t; b.hit.clear(); } if (b.park && b.t > b.park) { b.vx = b.vz = 0; } if (b.sway) b.x = clamp(b.x + Math.sin(b.t * 0.06) * 0.34 * dt, -CWF.x, CWF.x); if (b.orb !== undefined) { const q = b.orb + b.t * 0.085, R = 2.4 + b.t * 0.03, p = b.c.p; b.vx = b.vz = 0; b.x = p.x + Math.cos(q) * R; b.z = p.z + Math.sin(q) * R; }
     b.x += b.vx * dt; b.z += b.vz * dt; if (b.wall > 0 && Math.abs(b.x) > CWF.x + 0.6 && b.vx * b.x > 0) { b.wall--; b.vx *= -1; if (b.k === 'tennis') b.dmg *= 1.3; if (b.hit) b.hit.clear(); if (r01() < 0.4) cwSnd('bounce_' + (b.k === 'frisbee' ? 'frisbee' : 'tennis'), b.x, 0.3); }
     let gone = b.t > b.life || b.z < CWF.top - 7 || Math.abs(b.x) > CWF.x + 6 || b.z > CWF.bot + 5;
-    if (!gone && things.length && shotThing(b, H)) gone = true;
-    if (!gone) for (const f of foes) { if (f.dead || !cwIn(f) || (b.hit && b.hit.has(f.id))) continue; const dx = f.x - b.x, dz = f.z - b.z, R = f.r + b.r + Math.abs(b.vz) * dt * 0.4; if (dx * dx + dz * dz > R * R) continue; if (H) { if (b.itch) { f.burn = 70; f.burnBy = b.c; } if (b.wet) f.dot = 16; const sh = b.shove || b.wet; if (sh && !f.s && f.m !== 'swoop') f.z = Math.max(CWF.top + 1, f.z - sh * (F_HEAVY.has(f.k) ? 0.3 : 1)); hitFoe(f, b.dmg, b.c); } gone = hitWith(b, f, f.x, f.z + f.r * 0.6, H); if (gone) break; }
+    if (!gone) passShot(b); if (!gone && things.length && b.k !== 'pup' && shotThing(b, H)) gone = true;
+    if (!gone) for (const f of foes) { if (f.dead || !cwIn(f) || (b.hit && b.hit.has(f.id))) continue; const dx = f.x - b.x, dz = f.z - b.z, R = f.r + b.r + Math.abs(b.vz) * dt * 0.4; if (dx * dx + dz * dz > R * R) continue; if (barkGuard(b, f)) break; if (H) { if (b.itch) { f.burn = 70; f.burnBy = b.c; } if (b.wet) f.dot = 16; const sh = b.shove || b.wet; if (sh && !f.s && f.m !== 'swoop') f.z = Math.max(CWF.top + 1, f.z - sh * (F_HEAVY.has(f.k) ? 0.3 : 1)); hitFoe(f, b.dmg, b.c); } gone = hitWith(b, f, f.x, f.z + f.r * 0.6, H); if (gone) break; }
     if (!gone && cwBoss && !cwBoss.gone && !(b.hit && b.hit.has(-1))) { const R = bossTouch(b.x, b.z, b.r); if (R) { if (H) hitBoss(b.dmg * (ON_BOSS[b.k] || 1) * (b.bs || 1), b.c); gone = hitWith(b, cwBoss, b.x, b.z, H); if (b.hop !== undefined) gone = true; } }
     if (gone) { pshots[i] = pshots[pshots.length - 1]; pshots.pop(); }
   }
@@ -199,15 +199,15 @@ function hitWith(b, f, x, z, H) {      // what a shot does once it has hit. True
   const fast = b.k === 'flea' || b.k === 'hose'; if (b.k === 'back') sparkFX(x, z, 0x9dffa8, 2); else if (HIT[b.k] && !b.small && VX.n < (b.c.p === localDog() ? 620 : 380) && (!fast || r01() < 0.3)) { const l = Math.hypot(b.vx, b.vz) || 1; HIT[b.k](x, CWF.y, z, -b.vx / l, -b.vz / l); } if (r01() < (fast ? 0.1 : 0.3)) cwSnd('hit_' + (b.k === 'back' ? 'blaster' : b.k), x, 0.3);
   if (b.splash) { boomFX(x, z, 0.55, 0xffd23f); if (H) for (const g of foes.slice()) if (g !== f && Math.hypot(g.x - x, g.z - z) < b.splash + g.r) hitFoe(g, b.dmg * 0.5, b.c); }
   if (b.hop) { let n = null, bd = 150; for (const g of foes) if (g !== f && !g.dead && cwIn(g)) { const d = (g.x - x) ** 2 + (g.z - z) ** 2; if (d < bd) { bd = d; n = g; } } if (!n && cwBoss && f !== cwBoss) n = cwBoss; if (n) { b.hop--; const l = Math.hypot(n.x - b.x, n.z - b.z) || 1; b.vx = (n.x - b.x) / l; b.vz = (n.z - b.z) / l; b.t = Math.min(b.t, 30); b.dmg *= 1.15; return false; } return true; }
-  if (b.pierce) { b.hit.set(f === cwBoss ? -1 : f.id, 1); return --b.pierce <= 0 && b.k === 'frisbee'; } return true;
+  if (b.pierce) { b.hit.set(f === cwBoss ? -1 : f.id, 1); return --b.pierce <= 0 && (b.k === 'frisbee' || b.k === 'pup'); } return true;
 }
 
 // ---------- hurting cats (host only) ----------
-function credit(c, d) { if (!c) return; c.pow = Math.min(100, c.pow + Math.max(0, d) / (11 * tScale()) * (1 + 0.25 * perk(c, 'juice'))); c.dmg += d; c.p.st.dmg += d; }
+function credit(c, d) { if (!c) return; c.pow = Math.min(100, c.pow + Math.max(0, d) / (17 * tScale()) * (fz.length ? 0.3 : 1) * (1 + 0.25 * perk(c, 'juice'))); c.dmg += d; c.p.st.dmg += d; }
 const cwIn = f => f.z > CWF.top + 0.6 && Math.abs(f.x) < CWF.x + 2.5;      // nobody gets shot before they've come on screen
-function hitFoe(f, d, c) { if (f.dead || !airHost() || !cwIn(f)) return; d *= c ? power(c) : 1; if (c && r01() < 0.12 * perk(c, 'crit')) d *= 2; if (f.k === 'umb' && f.open && !(c && c.w[c.cur] === 'sniper')) d *= 0.3; f.hp -= d; f.fl = 1; credit(c, Math.min(d, f.hp + d)); if (f.hp <= 0) killFoe(f, c); }
+function hitFoe(f, d, c) { if (f.dead || !airHost() || !cwIn(f)) return; d *= c ? power(c) : 1; if (c && r01() < 0.12 * perk(c, 'crit')) d *= 2; if (f.k === 'umb' && f.open && !(c && c.w[c.cur] === 'sniper')) d *= 0.3; if (f.k === 'hoover' && !f.open) d *= 0.4; if (f.k === 'hog' && !f.open) d *= 0.15; f.hp -= d; f.fl = 1; credit(c, Math.min(d, f.hp + d)); if (f.hp <= 0) killFoe(f, c); }
 function killFoe(f, c) {
-  f.dead = true; foes = foes.filter(q => q !== f); if (f.k === 'bub') { const n = spawnFoe('kit', f.x, f.z); if (n) n.st = 60; } else if (f.k === 'trojan') for (let i = 0; i < 6; i++) { const n = spawnFoe('kit', f.x + (i - 2.5) * 1.3, f.z + (i % 2) * 1.2, { sp: 1.35 }); if (n) n.st = 25; } else if (f.k === 'mouse') for (let i = 0; i < 4; i++) dropLoot(f.x + (i - 1.5) * 3, f.z, ['power', 'heal', 'power', 'bomb'][i]); const F = FOES[f.k]; tell('die', r1(f.x), r1(f.z), FOE_KEYS.indexOf(f.k), f.v); cw.combo++; cw.comboT = 170; cw.best = Math.max(cw.best, cw.combo); const pts = F.pts * cwMult() * (f.m === 'dance' ? 3 : 1) * (f.s ? 5 : 1); cw.score += pts; if (cw.stats) cw.stats.kills++;
+  f.dead = true; foes = foes.filter(q => q !== f); if (f.k === 'bub') { const n = spawnFoe('kit', f.x, f.z); if (n) n.st = 60; } else if (f.k === 'trojan') for (let i = 0; i < 6; i++) { const n = spawnFoe('kit', f.x + (i - 2.5) * 1.3, f.z + (i % 2) * 1.2, { sp: 1.35 }); if (n) n.st = 25; } else if (f.k === 'mouse') for (let i = 0; i < 4; i++) dropLoot(f.x + (i - 1.5) * 3, f.z, ['power', 'heal', 'power', 'bomb'][i]); const F = FOES[f.k]; tell('die', r1(f.x), r1(f.z), FOE_KEYS.indexOf(f.k), f.v); cw.combo++; cw.comboT = 170; cw.best = Math.max(cw.best, cw.combo); if (BARK_KINDS.has(f.k)) { cw.seen = cw.seen || {}; cw.seen[f.k] = (cw.seen[f.k] | 0) + 1; } const pts = F.pts * cwMult() * (f.m === 'dance' ? 3 : 1) * (f.s ? 5 : 1); cw.score += pts; if (cw.stats) cw.stats.kills++;
   if (c) { c.kills++; c.score += pts; c.p.score = c.kills; c.p.st.catKills++; if (perk(c, 'vamp') && ++c.vampN >= 7) { c.vampN = 0; c.hp = Math.min(c.max, c.hp + 4 * perk(c, 'vamp')); } }
   if (f.k === 'yarn') { catFire('ring', f.x, f.z, r01(), 10 + cw.wave, 0.15, 'yarn'); dropLoot(f.x, f.z, r01() < 0.55 ? 'power' : 'crate'); } else if (f.gift) dropLoot(f.x, f.z, f.gift); else if (r01() < (F.hp > 60 ? 0.1 : 0.017)) dropLoot(f.x, f.z, r01() < 0.5 ? 'heal' : pick(['shield', 'bomb', 'power', 'pup', 'leash']));
 }
@@ -225,10 +225,10 @@ function stepLoot(dt) {
 }
 function takeLoot(c, l) {
   let ex = 0; const k = l.k; c.p.st.pickups++; if (k === 'heal') c.hp = Math.min(c.max, c.hp + 30 + 20 * perk(c, 'magnet')); else if (k === 'bomb') c.bombs = Math.min(c.bag, c.bombs + 1); else if (k === 'shield') c.shield = Math.min(3, c.shield + 2); else if (k === 'pup') c.pup = Math.min(2, c.pup + 1); else if (k === 'leash') cw.leash = Math.max(cw.leash, 780);
-  else if (k === 'power') gainXp(c); else if (k === 'crate') { const g = lootGun(l); ex = CWW_KEYS.indexOf(g); const at = c.w.indexOf(g); if (at >= 0) { c.cur = at; gainXp(c, 2); } else { const s = c.w[1] ? c.cur : 1; const keep = c.w[1] ? Math.max(1, c.lv[c.cur] - 1) : Math.max(1, c.lv[0] - 1); c.w[s] = g; c.lv[s] = keep; c.xp[s] = 0; c.cur = s; } }
+  else if (k === 'power') gainXp(c); else if (k === 'crate') { const g = lootGun(l); ex = CWW_KEYS.indexOf(g); const at = c.w.indexOf(g); if (at >= 0) { c.cur = at; gainXp(c, 2); } else { const s = c.w[1] ? c.cur : 1; const keep = c.w[1] ? clamp(c.lv[c.cur] - 1, 1, CW_LV) : clamp(c.lv[0] - 1, 1, CW_LV); c.w[s] = g; c.lv[s] = keep; c.xp[s] = 0; c.cur = s; } }
   tell('got', c.p.id, CWP_KEYS.indexOf(k), ex);
 }
-function gainXp(c, n = 1) { const i = c.cur; if (c.lv[i] >= CW_LV) { cw.score += 100 * n; c.score += 100 * n; return; } c.xp[i] += n; if (c.xp[i] >= c.lv[i]) { c.xp[i] = 0; c.lv[i]++; tell('up', c.p.id, c.lv[i]); } }
+function gainXp(c, n = 1) { const i = c.cur; if (c.lv[i] >= CW_LV) { handDown(c, n); return; } c.xp[i] += n; if (c.xp[i] >= c.lv[i]) { c.xp[i] = 0; c.lv[i]++; tell('up', c.p.id, c.lv[i]); } }
 
 // ---------- one small step of everything ----------
 function airStep(dt, pads) {
@@ -238,17 +238,17 @@ function airStep(dt, pads) {
     if (c.out) continue; const ox = p.x, oz = p.z;
     if (cwMine(p)) {
       if (c.down > 0) { const o = p.isBot ? { mx: 0, mz: 0 } : airInput(p, dt, pads); p.x = clamp(p.x + clamp(o.mx, -1, 1) * 0.05 * dt, -CWF.x, CWF.x); p.z = clamp(p.z + clamp(o.mz, -1, 1) * 0.05 * dt, CWF.top + 6, CWF.bot); c.fire = false; }
-      else { const o = p.isBot ? cwBot(c, dt) : airInput(p, dt, pads); if (cw.phase === 'intro' && !p.isBot && !o.mx && !o.mz) { const [hx, hz] = cwSpot(p.id, players.length); o.mx = clamp((hx - p.x) * 0.3, -1, 1); o.mz = clamp((hz - p.z) * 0.3, -1, 1); } c.ta = cw.phase === 'clear' || cw.phase === 'intro' ? 0 : p.isBot ? autoAim(c) + Math.sin(cw.time * 0.05 + p.id * 2) * BOT_SKILL[BOT_SKILL[difficulty] ? difficulty : 'normal'].wob : o.a ?? autoAim(c); runDog(c, o, dt); if (!cwBusy()) { if (edge(c, 'bomb', o.bomb)) { if (H) useBomb(c); else if (c.bombs > 0) c.n.b++; } if (edge(c, 'special', o.special) && c.sp <= 0) { if (H) useSp(c, o.mx, o.mz); else { c.sp = spTime(c); c.n.q++; c.sdx = o.mx; c.sdz = o.mz; doMove(c, spKey(c), p.x, p.z, o.mx, o.mz); } } if (edge(c, 'alt', o.alt) && c.pow >= 100) { if (H) useAlt(c, c.a); else c.n.p++; } if (edge(c, 'swap', o.swap)) { if (H) swapGun(c); else if (c.w[1]) c.n.k++; } } }
+      else { const o = p.isBot ? cwBot(c, dt) : airInput(p, dt, pads); if (cw.phase === 'intro' && !p.isBot && !o.mx && !o.mz) { const [hx, hz] = cwSpot(p.id, players.length); o.mx = clamp((hx - p.x) * 0.3, -1, 1); o.mz = clamp((hz - p.z) * 0.3, -1, 1); } c.ta = cw.phase === 'clear' || cw.phase === 'intro' ? 0 : p.isBot ? autoAim(c) + Math.sin(cw.time * 0.05 + p.id * 2) * BOT_SKILL[BOT_SKILL[difficulty] ? difficulty : 'normal'].wob : o.a ?? autoAim(c); runDog(c, o, dt); if (!cwBusy()) { if (edge(c, 'bomb', o.bomb)) { if (H) useBomb(c); else if (c.bombs > 0) c.n.b++; } if (edge(c, 'special', o.special) && c.sp <= 0) { if (H) useSp(c, o.mx, o.mz); else { c.sp = spTime(c); c.n.q++; c.sdx = o.mx; c.sdz = o.mz; doMove(c, spKey(c), p.x, p.z, o.mx, o.mz); } } if (edge(c, 'alt', o.alt) && c.pow >= altCost(c)) { if (H) useAlt(c, c.a); else c.n.p++; } if (edge(c, 'swap', o.swap)) { if (H) swapGun(c); else if (c.w[1]) c.n.k++; } } }
     } else if (c.tx !== undefined) { const q = Math.min(1, 0.32 * dt); p.x += (c.tx - p.x) * q; p.z += (c.tz - p.z) * q; if (Math.hypot(c.tx - p.x, c.tz - p.z) > 9) { p.x = c.tx; p.z = c.tz; } }
-    c.bank += (clamp((p.x - ox) / dt * 3.2, -1, 1) - c.bank) * Math.min(1, 0.18 * dt); c.a += (c.ta - c.a) * Math.min(1, (p.isBot ? 0.2 : 0.45) * dt); trackDog(c, dt); c.gx = (p.x - ox) / dt; c.gz = (p.z - oz) / dt - cw.v; shoot(c, dt);
+    c.bank += (clamp((p.x - ox) / dt * 3.2, -1, 1) - c.bank) * Math.min(1, 0.18 * dt); c.a += (c.ta - c.a) * Math.min(1, (p.isBot ? 0.2 : 0.45) * dt); trackDog(c, dt); if (cwMine(p) && !cwBusy() && c.down <= 0) { barkPull(c, dt); p.x = clamp(p.x, -CWF.x, CWF.x); p.z = clamp(p.z, CWF.top + 3, CWF.bot); } c.gx = (p.x - ox) / dt; c.gz = (p.z - oz) / dt - cw.v; shoot(c, dt);
     if (H && cwUp(c)) {
       if (perk(c, 'guard') && c.shield < 1 && (c.guard += dt) > 1080 / perk(c, 'guard')) { c.guard = 0; c.shield = 1; }
       if (tw.big > 1.4 && (c.tr = (c.tr || 0) + dt) > 8) { c.tr = 0; for (const f of foes.slice()) if (f.r < 1.7 && Math.hypot(f.x - p.x, f.z - p.z) < f.r + 1.3) hitFoe(f, 40 * tScale(), c); }
       if (c.ramT > 0) { for (const f of foes.slice()) if (!c.ram.has(f.id) && Math.hypot(f.x - p.x, f.z - p.z) < f.r + 2) { c.ram.add(f.id); hitFoe(f, 90 * (1 + cw.wave * 0.16), c); } if (cwBoss && !c.ram.has(-1) && bossTouch(p.x, p.z, 1.6)) { c.ram.add(-1); hitBoss(150 * (1 + cw.wave * 0.16), c); } }
     }
-    if (cwMine(p) && cwUp(c) && c.inv <= 0) { for (const f of foes) if (f.k !== 'mouse' && f.m !== 'dance' && !(f.st > 0) && !(tw.big > 1.4 && f.r < 1.3) && Math.hypot(f.x - p.x, f.z - p.z) < f.r * 0.72 + 0.5 * tw.big) { hurtDog(c, 20); break; } if (cwBoss && !cwBoss.gone && bossTouch(p.x, p.z, 0.1)) hurtDog(c, 27); }
+    if (cwMine(p) && cwUp(c) && c.inv <= 0) { for (const f of foes) if (!HARMLESS.has(f.k) && f.m !== 'dance' && !(f.st > 0) && !(tw.big > 1.4 && f.r < 1.3) && Math.hypot(f.x - p.x, f.z - p.z) < f.r * 0.72 + 0.5 * tw.big) { hurtDog(c, 20); break; } if (cwBoss && !cwBoss.gone && bossTouch(p.x, p.z, 0.1)) hurtDog(c, 27); }
   }
-  if (H) stepRescue(dt); stepBang(dt); H ? stepFoes(dt) : easeFoes(dt); stepShots(dt); stepDanger(dt); stepLoot(dt); if (cw.leash > 0) stepLeash(dt);
+  if (H) { stepRescue(dt); stepChain(dt); packBond(); } stepFuse(dt); stepBang(dt); H ? stepFoes(dt) : easeFoes(dt); stepShots(dt); stepDanger(dt); stepLoot(dt); if (cw.leash > 0) stepLeash(dt);
 }
 // down but not out: a friend who stays close gets them up
 function stepRescue(dt) {

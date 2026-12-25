@@ -35,6 +35,18 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Cat Waves: everything dogs bark at, and pack attacks (0.92)
+
+- **Nine new troublemakers besides the cats:** squirrels who steal your pickups, postmen who throw the post but run from dogs who get close, birds who aim from above, charging geese, vacuum cleaners that pull you in, bikes, a doorbell that keeps bringing visitors, hedgehogs who curl up, and gardeners with leaf blowers.
+- **Four new halfway bosses** may turn up instead of the cat you expected: King Chestnut, the Postmaster General, Gander the Terrible and the Dust Devourer. Seven new set pieces too.
+- **Pack attacks.** Use a power shot or special and everybody has a few seconds to add theirs, for half a bar. The mix decides what happens and every dog makes it bigger, from two ingredients up to sixteen. 21 pairs have names of their own, such as Flea Bath, Duck, Duck, Goose and Thunderstorm.
+- **Pass your shots.** Shoot through a friend's ring and your shot picks up part of their weapon.
+- **Hand-me-downs.** A full weapon passes its upgrades to whoever needs them most. When everybody's full, weapons turn gold.
+- **Pack card.** The third upgrade is the same for everyone. If half the pack takes it, the whole pack gets it.
+- Mixed weapons make everyone hit harder, and so does standing by a dog with the same one.
+- **Presentation:** slow motion and close-ups for pack attacks, end bosses and knockouts, a rank from S to C for every wave (shown when you choose a wave), and new sounds.
+- Everyone needs to refresh before playing online.
+
 ## Cat Waves: hold to fire, power shots and a track that fights back (0.91)
 
 - **You pull the trigger.** Hold the left button, Space or RT to shoot, or push the right thumb on a phone. Dogs run a bit faster while they aren't shooting. Automatic fire is still there under Choose a wave, switched off.

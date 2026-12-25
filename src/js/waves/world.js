@@ -118,7 +118,7 @@ const CWV = (() => {
 })();
 
 // ---------- the camera: high up behind the dogs and tipped forward, never turns, and pulls back until the whole track fits ----------
-const CWC = { pitch: 0.94, dist: 40, w: 0, h: 0, sway: 0, near: 0, kick: 0, fov: 40, dz: 0 };
+const CWC = { pitch: 0.94, dist: 40, w: 0, h: 0, sway: 0, near: 0, kick: 0, fov: 40, dz: 0, focus: null, fo: 0, fx: 0, fz: 0, fk: 1 };
 const CW_UP = [Math.cos(CWC.pitch), -Math.sin(CWC.pitch)]; CWM.faceCam(...CW_UP);
 function cwFit() {
   if (CWC.w === innerWidth && CWC.h === innerHeight) return; CWC.w = innerWidth; CWC.h = innerHeight; CWC.dz = touchMode && innerWidth < innerHeight ? 7 : 0; const c = camera.clone(), v = new THREE.Vector3(), short = innerHeight < 520; c.fov = CWC.fov; c.aspect = innerWidth / innerHeight; let lo = 20, hi = 160;
@@ -126,7 +126,7 @@ function cwFit() {
 }
 const cwPose = (c, d, x) => { const z = CWF.mid + 1 + CWC.dz; c.position.set(x, Math.sin(CWC.pitch) * d, z + Math.cos(CWC.pitch) * d); c.up.set(0, 1, 0); c.lookAt(x, 0, z); };
 function cwCamera(dt, t) {
-  cwFit(); const me = localDog(), want = me && !cw.calm ? me.x * 0.12 : 0; CWC.sway += (want - CWC.sway) * Math.min(1, 0.05 * dt); if (Math.abs(camera.fov - CWC.fov) > 0.01) { camera.fov = CWC.fov; camera.updateProjectionMatrix(); } CWC.near += ((cw.phase === 'intro' ? 1 : 0) - CWC.near) * Math.min(1, 0.03 * dt); cwPose(camera, CWC.dist * (1 - 0.22 * CWC.near), CWC.sway);
+  cwFit(); const me = localDog(), want = me && !cw.calm ? me.x * 0.12 : 0; CWC.sway += (want - CWC.sway) * Math.min(1, 0.05 * dt); if (Math.abs(camera.fov - CWC.fov) > 0.01) { camera.fov = CWC.fov; camera.updateProjectionMatrix(); } CWC.near += ((cw.phase === 'intro' ? 1 : 0) - CWC.near) * Math.min(1, 0.03 * dt); { const F = CWC.focus; if (F && (F.t -= dt) <= 0) CWC.focus = null; const on = CWC.focus && !document.body.classList.contains('calm') ? 1 : 0; CWC.fo += (on - CWC.fo) * Math.min(1, (on ? 0.09 : 0.05) * dt); if (on) { CWC.fx = F.x; CWC.fz = F.z; CWC.fk = F.k; } } cwPose(camera, CWC.dist * (1 - 0.22 * CWC.near) * lerp(1, CWC.fk, CWC.fo), CWC.sway + (CWC.fx - CWC.sway) * 0.5 * CWC.fo); if (CWC.fo > 0.002) { const q = (CWC.fz - (CWF.mid + 1 + CWC.dz)) * 0.5 * CWC.fo; camera.position.z += q; }
   if (shake > 0.004) { cm.q += dt; const q = cm.q, a = Math.min(0.8, shake) * 0.9; camera.position.x += (Math.sin(q * 0.83) * 0.55 + Math.sin(q * 1.51) * 0.45) * a; camera.position.z += (Math.sin(q * 0.83 + 4) * 0.55 + Math.sin(q * 1.51 + 9) * 0.45) * a; shake *= Math.pow(0.87, dt); } else shake = 0;
   if (Math.abs(tw.roll) > 0.002 && !document.body.classList.contains('calm')) camera.rotateZ(Math.sin(t * 0.0011) * tw.roll); camPos.copy(camera.position); camLook.set(CWC.sway, 0, CWF.mid); camera.updateMatrixWorld(); aimCam.position.copy(camera.position); aimCam.quaternion.copy(camera.quaternion); aimCam.fov = CWC.fov; aimCam.aspect = camera.aspect; aimCam.updateProjectionMatrix(); aimCam.updateMatrixWorld(); cm.view = 'air'; if (!$('spectate').classList.contains('hidden')) hide('spectate'); raycaster.setFromCamera(mouseNDC, aimCam); raycaster.ray.intersectPlane(aimPlane, mouseWorld);
   scene.fog.near = CWC.dist + 28; scene.fog.far = CWC.dist + 120;

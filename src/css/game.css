@@ -221,6 +221,10 @@
   @media (min-width: 600px) and (max-width: 999px), (min-width: 600px) and (max-height: 560px) {
     #menu .panel.mx { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); grid-template-areas: "logo go" "play side"; } #menu .mxLogo img { width: auto; max-width: 100%; height: min(120px, 22vh); margin: 0; } #menu .mxGo { bottom: auto; top: 0; align-self: center; }
   }
+  /* short screens: nothing sits on top of anything else */
+  @media (max-width: 999px), (max-height: 560px) { #menu .mxGo #roadBtn { transition: opacity 0.15s; } #menu.down .mxGo #roadBtn { opacity: 0; pointer-events: none; visibility: hidden; } }
+  body:has(#loadBox:not(.hidden)) #intro { visibility: hidden; }
+  @media (max-height: 480px) { #centerMsg { top: 44% !important; } #centerSub { font-size: 0.98rem !important; } #intro { bottom: 12px !important; } #intro .inTitle { font-size: 19px !important; margin-bottom: 5px; } #intro .inCard { padding: 5px 10px !important; } #announce { top: 104px !important; font-size: 1.05rem !important; } html #killcamTag { top: auto !important; bottom: 84px; font-size: 17px !important; } html body #wxTag.fresh, html body #wxTag, html body.many #wxTag { top: auto !important; bottom: 118px; right: auto !important; left: 14px; } body.atEnd #replayToast { display: none; } }
   #gfxLost { position: fixed; inset: 0; z-index: 500; display: flex; align-items: center; justify-content: center; background: rgba(15,12,40,0.8); } #gfxLost.hidden { display: none; }
   #menu #startBtn { white-space: nowrap; }
   body.atEnd #topbar { display: none; }

@@ -27,7 +27,8 @@ function inTheWay(p, sees) {
 }
 const menuHid = { sig: '', L: [] };
 onFrame(() => {
-  const p = state === 'menu' && menuOv() ? players[hostSlot] || players[0] : null, sig = p ? [arenaId, layoutKey, obstacles.length, p.x.toFixed(1), p.z.toFixed(1), menuOv.d.toFixed(1)].join() : ''; if (sig !== menuHid.sig) { for (const o of menuHid.L) o.mesh.visible = true; menuHid.L = []; menuHid.sig = sig; if (p) { const a = Math.atan2(-p.x, -p.z), d = menuOv.d; menuHid.L = inTheWay(p, [-0.35, -0.12, 0.12, 0.35].map(q => [p.x + Math.sin(a + q) * d, 3, p.z + Math.cos(a + q) * d])).filter(o => o.mesh.visible); } } for (const o of menuHid.L) o.mesh.visible = false;
+  const pod = state === 'matchEnd' && podium && podium.group.visible;      // the same for the winner: a tall tree sunk into the floor still sticks out over the podium
+  const p = state === 'menu' && menuOv() ? players[hostSlot] || players[0] : null, sig = p ? [arenaId, layoutKey, obstacles.length, p.x.toFixed(1), p.z.toFixed(1), menuOv.d.toFixed(1)].join() : pod ? 'pod' + arenaId + layoutKey + obstacles.length : ''; if (sig !== menuHid.sig) { for (const o of menuHid.L) o.mesh.visible = true; menuHid.L = []; menuHid.sig = sig; if (p) { const a = Math.atan2(-p.x, -p.z), d = menuOv.d; menuHid.L = inTheWay(p, [-0.35, -0.12, 0.12, 0.35].map(q => [p.x + Math.sin(a + q) * d, 3, p.z + Math.cos(a + q) * d])).filter(o => o.mesh.visible); } else if (pod) menuHid.L = [...new Set([...inTheWay({ x: 0, z: 0 }, [-5, -1, 3, 7].map(x => [x, 3, 14])), ...obstacles.filter(o => o.mesh && Math.abs(o.x) - o.hx < 6 && Math.abs(o.z) - o.hz < 4)])].filter(o => o.mesh.visible); } for (const o of menuHid.L) o.mesh.visible = false;
 });
 // your chosen dog stands in the middle of the menu
 const menuWide = matchMedia('(min-width: 1000px) and (min-height: 561px)');

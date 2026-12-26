@@ -4,7 +4,7 @@
 const CWM = (() => {
   const V = THREE.Vector3, _p = new V(), _s = new V(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
   // what each colour is made of, so fur looks like fur and tin looks like tin. k.as('cloth', () => ...) overrides it
-  const KIND = { plain: 0, fur: 1, cloth: 2, metal: 3, wood: 4, card: 5, rubber: 6, skin: 7, gloss: 8, feather: 9, gold: 10, lamp: 11, belly: 12, leather: 13 }, OF = {};
+  const KIND = { plain: 0, fur: 1, cloth: 2, metal: 3, wood: 4, card: 5, rubber: 6, skin: 7, gloss: 8, feather: 9, gold: 10, lamp: 11, belly: 12, leather: 13, timber: 14 }, OF = {};
   for (const [k, L] of Object.entries({ metal: 'c9d0d8 9aa4ad dfe5ea d9dee6 8f99a6 e6ecf0 dfe6ec dfe8ee c9d0d6 e9eef2 6b7683 7d8590', gold: 'ffc93c c9962f d2a23c ffd76b ffcf40 e0a010 c8a24a', wood: 'b98552 8a5d34 d8a566 8a5a34 6b4226 a8763e 8a5d2c 6b4a2f 5a4630 c8935c a8783c 5a3a20 4a3524', card: 'c99a62 a67a46 c8a06a', rubber: '22252e 23252e 1c1e24 22252c 2b2f38 15171d 2e323c', gloss: '101014 15151c 1a1a1a 15151d', skin: 'e8b48c' })) for (const h of L.split(' ')) OF['#' + h] = KIND[k];
   const lite = () => settings.quality === 'low' || window.__autoLow || touchMode;
   // a box with its corners rounded by the same amount however it's stretched
@@ -52,6 +52,7 @@ const CWM = (() => {
           else if (k == 2) { float fine = 1.0 - smoothstep(0.006, 0.017, px), w = sin(P.x * 95.0) * sin(P.y * 95.0 + P.z * 95.0) * fine, b = cwN(P * 3.0); v = 0.92 + 0.14 * b + w * 0.05; cwB = w * 0.002 + b * 0.03 * near; cwR = 0.93; cwF = 0.12; }
           else if (k == 3 || k == 10) { float a = cwN(P * vec3(4.0, 60.0, 4.0)); v = 0.95 + 0.1 * a * near; cwR = k == 10 ? 0.24 : 0.32 + 0.12 * a; cwM = k == 10 ? 0.62 : 0.5; }
           else if (k == 4) { float b = cwN(P * vec3(1.6, 5.0, 1.6)), g = sin((P.x + P.y * 1.3 + b * 1.1) * 14.0), f = cwN(P * vec3(9.0, 60.0, 5.0)); v = 0.9 + 0.07 * g * near + 0.12 * f; cwB = (g * 0.006 + f * 0.006) * near; cwR = 0.72; }
+          else if (k == 14) { float b = cwN(P * vec3(3.0, 1.2, 3.0)), g = sin((P.x + P.z + b * 0.5) * 34.0), f = cwN(P * vec3(42.0, 3.0, 42.0)); v = 0.9 + 0.05 * g * near + 0.14 * f + 0.05 * b; cwB = (g * 0.003 + f * 0.004) * near; cwR = 0.74; }
           else if (k == 5) { float a = cwN(P * vec3(40.0, 5.0, 40.0)), b = cwN(P * 2.2); v = 0.9 + 0.1 * a * near + 0.12 * b; cwB = a * 0.005 * near; cwR = 0.92; }
           else if (k == 6) { float a = cwN(P * 34.0); v = 0.95 + 0.14 * a * near; cwB = a * 0.004 * near; cwR = 0.78; }
           else if (k == 7) { v = 0.97 + 0.06 * cwN(P * 5.0); cwR = 0.62; cwF = 0.2; }
@@ -60,7 +61,7 @@ const CWM = (() => {
           diffuseColor.rgb *= v; }`).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n roughnessFactor = cwR; metalnessFactor = cwM;').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if (cwB != 0.0) { vec3 sX = dFdx(-vViewPosition), sY = dFdy(-vViewPosition), R1 = cross(sY, normal), R2 = cross(normal, sX); float dt = dot(sX, R1); vec3 gr = sign(dt) * (dFdx(cwB) * R1 + dFdy(cwB) * R2); normal = normalize(abs(dt) * normal - gr); }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += diffuseColor.rgb * (cwE + cwF * pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0));`);
-    }; m.customProgramCacheKey = () => 'cwskin2'; return m;
+    }; m.customProgramCacheKey = () => 'cwskin3'; return m;
   }
   const skin = () => matCacheGet('cwskin' + (lite() ? 'l' : ''), () => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }); m.userData.fold = null; return dressSkin(m); });
   const tag = (g, o) => { Object.assign(g.userData, o); return g; };

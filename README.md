@@ -35,6 +35,15 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Whole-game inspection: finer props, floors and a new winners' stand (0.97)
+
+- **`art/finer-props.js`** rebuilds the plainest things in the arenas, using the kit and the surface material from Cat Waves: crates, swings, seesaw, slide, hoop, bird bath, waiting-room chairs, kitchen table, solar panels, the health treat, and everything that lies on the floor (flowers, bouquets on the Dog Show carpet, puddles, oil, ice, leaves, shells, starfish, nuts and bolts, towels, paddling pool, toys, bowls, papers, vegetables, flour). Footprints are unchanged, so cover and layouts are as they were.
+- **The postman** you call in a match is the new one from Cat Waves, and he walks. His poses are made while the menu is idle.
+- **Floors.** A proper frozen pond at the Snowy Kennels, raked sand with a paw at the beach, worn paint and woven carpet elsewhere.
+- **Winners' stand** with columns, a red carpet and rosettes. Tall trees can no longer stand between you and the winner.
+- **Snow** settles on the rocks, the mountains have rock faces and gullies instead of square patches, stone has thin joints instead of black straps, and the pigeons' colours blend.
+- **Fixed:** big white squares when the sun caught a wet floor (the glow is capped in `game/extras.js`); overlapping text and buttons on small screens in the menu, the countdown, the kill cam and the results.
+
 ## Cat Waves: five cameras, a new postman, and a model and texture pass (0.96)
 
 - **Cameras.** Classic, From above, Low, Close up and Behind my dog. V, the View button on a controller, the camera button on a phone, or Choose a wave on the menu. Remembered for next time. `CW_VIEWS` in `waves/world.js`. No view can see further than where things set off from, so nothing pops in, and arrows point at anybody off the edge when the camera follows you. Two people on one keyboard share the views that show the whole track.

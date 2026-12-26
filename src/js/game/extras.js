@@ -414,6 +414,8 @@ function updateAmbient(dt, t) {
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.3, 0.4, 1.0);
+// one blinding pixel (sun on a wet floor) would come out of the glow as a big white square: cap what goes in
+{ const hp = bloomPass.materialHighPassFilter, a = 'vec4 texel = texture2D( tDiffuse, vUv );'; if (hp && hp.fragmentShader.includes(a)) { hp.fragmentShader = hp.fragmentShader.replace(a, a + ' texel.rgb = clamp( texel.rgb, vec3( 0.0 ), vec3( 5.0 ) );'); hp.needsUpdate = true; } }
 composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
 window.addEventListener('resize', () => { composer.setSize(innerWidth, innerHeight); });

@@ -169,3 +169,6 @@ Object.assign(window.__dbgX = window.__dbgX || {}, { vox, voxFind, voxWarm, cast
 
 
 // =====================================================================
+
+// on short and narrow screens the menu scrolls under the Start button, so the button below it steps aside
+{ const P = document.querySelector('#menu .panel'); if (P) P.addEventListener('scroll', () => $('menu').classList.toggle('down', P.scrollTop > 24), { passive: true }); }

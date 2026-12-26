@@ -8,11 +8,12 @@
 const LIGHT = new Set(['kit', 'bird', 'squirrel', 'bub']), heft = f => (f.dead || f.k === 'mouse' || f.m === 'dance' ? 0 : LIGHT.has(f.k) && !f.s && !f.cap ? 0.6 : F_HEAVY.has(f.k) || f.s || f.cap ? 1.7 : 1);
 let paceT = 0;
 // host: how many cats there ought to be right now. Beginners get fewer, bigger packs and later waves get more
-const cwWant = u => (cw.lk === 2 ? 1.2 : 2.2 + u * 1.1 + cw.wave * 0.26) * (difficulty === 'hard' ? 1.2 : 1) * packMore(players.length) / Math.sqrt(Math.max(0.6, cwDiff().rate));
+const cwWant = u => (cw.lk === 2 ? 1.2 : CWB.want[0] + u * CWB.want[1] + cw.wave * CWB.want[2]) * (cwLevel() === 'hard' ? 1.2 : 1) * (cw.rough ? 1.3 : 1) * (WAVES[cw.m].busy || 1) * packMore(players.length) / Math.sqrt(Math.max(0.6, cwDiff().rate));
 function keepBusy(dt) {
   if (cw.phase !== 'fly1' && cw.phase !== 'fly2') return; const T = FLY[cw.phase === 'fly1' ? 0 : 1], u = cw.t / T; if (paceT > 0) paceT -= dt; if (cw.t < 8 || cw.t > T - 90) return;
-  if (cw.capN === 0 && cw.wave > 0 && !cw.lk && !cw.mo && u > cw.capAt) { cw.capN = 1; sendCaptain(); if (difficulty === 'hard' && cw.wave > 2) sendCaptain(); }
-  if (paceT > 0 || foes.reduce((a, f) => a + heft(f), 0) >= cwWant(u)) return; paceT = 48; if (!cw.mo) { cw.beat = 0; return; }
+  if (cw.capN === 0 && cw.wave > 0 && !cw.lk && !cw.mo && u > cw.capAt) { cw.capN = 1; sendCaptain(); if (cwLevel() === 'hard' && cw.wave > 2) sendCaptain(); }
+  if (paceT > 0 || foes.reduce((a, f) => a + heft(f) * (f.en || f.z < CWF.top ? 0.55 : 1), 0) >= cwWant(u)) return;      // the ones still on their way only half count, so there's no gap while you wait for them
+  paceT = 48; if (!cw.mo) { cw.beat = 0; return; }
   const k = pick(WAVES[cw.m].foes.filter(q => q === 'kit' || q === 'glide' || q === 'dart')) || 'kit', n = Math.max(2, Math.round(3.4 * packMore(players.length))); if (k === 'glide') GROUPS[pick(['arc', 'pincer'])]('glide', n); else if (k === 'dart') GROUPS.darts('dart', Math.max(1, n - 1)); else GROUPS[pick(['vee', 'snake', 'rows'])]('kit', n + 1);
 }
 { const b = setPhase; setPhase = function (p) { b(p); if (p === 'fly1' || p === 'fly2') { cw.capN = 0; cw.capAt = rr(0.42, 0.62); } }; }
@@ -28,7 +29,7 @@ function stepCaptains(dt) {
   }
 }
 { const b = killFoe; killFoe = function (f, c) {
-  if (f.dead) return; b(f, c); if (cw.wst) cw.wst.best = Math.max(cw.wst.best | 0, Math.floor(cw.combo)); if (!f.cap) return; const pts = 250 * cwMult(); cw.score += pts; if (c) c.score += pts; for (const q of foes) if (!q.en && Math.hypot(q.x - f.x, q.z - f.z) < 14) q.st = Math.max(q.st, 170); tell('wipeShots', r1(f.x), r1(f.z), 10); dropLoot(f.x - 2, f.z, 'power'); dropLoot(f.x + 2, f.z, 'crate'); tell('capDown', r1(f.x), r1(f.z), f.id, pts); }; }
+  if (f.dead) return; b(f, c); if (cw.wst) cw.wst.best = Math.max(cw.wst.best | 0, Math.floor(cw.combo)); if (!f.cap) return; const pts = 250 * cwMult(); cw.score += pts; if (c) c.score += pts; for (const q of foes) if (!q.en && Math.hypot(q.x - f.x, q.z - f.z) < 14) q.st = Math.max(q.st, 170); tell('wipeShots', r1(f.x), r1(f.z), 10); dropLoot(f.x - 2, f.z, 'power'); dropLoot(f.x + 2, f.z, cwTreat()); tell('capDown', r1(f.x), r1(f.z), f.id, pts); }; }
 Object.assign(CWE, {
   capIn(id) { cwTwist('👑 ' + CAPTAINS[(id | 0) % CAPTAINS.length], 'Beat the captain and the others fall apart'); catSnd('vb_toff', 0, 0.8, 1.25, 1); },
   capCall(x, z) { ringFX(x, z, 0xffd54f, 8, 30); catSnd('mv_call', x, 0.7, 1.2, 1); cwPop(x, z, 'Reinforcements!', 'warn'); },

@@ -6,14 +6,14 @@ const AIR = 'air';      // this mode's own game state, so none of the arena's ow
 const CWF = { x: 16, top: -21, bot: 11, y: 1.5, chunk: 48, mid: -5 };      // the run: how wide, how far up and down the screen, the height shots travel at, and the length of one piece of scenery
 const CW_BZ = -9.5;      // where a boss likes to stand
 
-// ---------- the nine waves, easiest first ----------
+// ---------- the nine waves, easiest first. busy and fire: more or fewer cats and shots than usual, where a map's own mix came out too rough or too quiet ----------
 const WAVES = [
   { map: 'park', mid: 'quacks', other: 'nutking', end: 'catnip', foes: ['kit', 'glide', 'dart'], hat: 'flower', furs: ['#f09a3c', '#9a9a9a', '#f3ece0'] },
   { map: 'yard', mid: 'mower', other: 'postmaster', end: 'grill', foes: ['kit', 'glide', 'box', 'dart'], hat: 'straw', furs: ['#8c8c94', '#e8b25a', '#4a4a52'] },
   { map: 'beach', mid: 'jetski', other: 'gander', end: 'galleon', foes: ['kit', 'glide', 'fat', 'bub', 'vac'], hat: 'shades', furs: ['#f3ece0', '#e58a3a', '#c9a27e'] },
-  { map: 'snow', mid: 'snowmeow', other: 'postmaster', end: 'yeti', foes: ['kit', 'glide', 'umb', 'stack', 'yarn'], hat: 'santa', furs: ['#7f8ea3', '#d98a4a', '#55565e'] },
-  { map: 'night', mid: 'fork', other: 'dustup', end: 'mech', foes: ['kit', 'dart', 'box', 'snip', 'stack', 'trojan'], hat: 'hard', furs: ['#c97b3a', '#8a8f98', '#e6d3b0'] },
-  { map: 'vet', mid: 'gurney', other: 'dustup', end: 'drpurr', foes: ['kit', 'umb', 'bub', 'fat', 'vac', 'stack'], hat: 'cone', furs: ['#f3ece0', '#a9a9b2', '#e0964a'] },
+  { map: 'snow', busy: 0.9, fire: 0.85, mid: 'snowmeow', other: 'postmaster', end: 'yeti', foes: ['kit', 'glide', 'umb', 'stack', 'yarn'], hat: 'santa', furs: ['#7f8ea3', '#d98a4a', '#55565e'] },
+  { map: 'night', busy: 1.8, fire: 1.3, mid: 'fork', other: 'dustup', end: 'mech', foes: ['kit', 'dart', 'box', 'snip', 'stack', 'trojan'], hat: 'hard', furs: ['#c97b3a', '#8a8f98', '#e6d3b0'] },
+  { map: 'vet', busy: 1.65, fire: 1.3, mid: 'gurney', other: 'dustup', end: 'drpurr', foes: ['kit', 'umb', 'bub', 'fat', 'vac', 'stack'], hat: 'cone', furs: ['#f3ece0', '#a9a9b2', '#e0964a'] },
   { map: 'kitchen', mid: 'mixer', other: 'nutking', end: 'chef', foes: ['glide', 'dart', 'yarn', 'stack', 'fat', 'piano'], hat: 'chef', furs: ['#55565e', '#f0a04a', '#cfc6b8'] },
   { map: 'rooftop', mid: 'heli', other: 'gander', end: 'blimp', foes: ['dart', 'glide', 'snip', 'umb', 'bub', 'trojan'], hat: 'mask', furs: ['#3f414a', '#8e8f9a', '#c0793a'] },
   { map: 'show', mid: 'judges', other: 'postmaster', end: 'whiskers', foes: ['kit', 'glide', 'dart', 'snip', 'stack', 'piano', 'trojan', 'bub', 'yarn'], hat: 'bow', furs: ['#f3ece0', '#d8b07e', '#4a4a52'] },
@@ -32,6 +32,11 @@ const CWW = {      // the same nine weapons as every other mode, reworked for ru
   hose: { col: 0x4fc3f7, say: 'Goes through everybody and pushes them back.', alt: ['Burst Main', 'A wall of water sweeps the whole track'] },
   sniper: { col: 0xffa35c, say: 'Hold to charge, let go to fire. A full charge goes through everything.', alt: ['Nutfall', 'Giant acorns drop on the eight biggest cats'] },
 };
+// how hard one shot hits, at each of the five levels, and how much of that a boss feels. Set by playing every weapon out with four bots until they all came to about the same
+const CWD = {
+  blaster: [11.7, 7.7, 7.1, 7.2, 6.9], kibble: [6.8, 7.8, 9.4, 10.1, 12], tennis: [7.8, 7.1, 4.8, 6, 6.6], squeaky: [20.5, 22, 23, 25.5, 23], bone: [48, 60, 42, 48, 40], frisbee: [15, 18, 24.5, 15.4, 19.5], flea: [3.6, 5.3, 3.9, 4.8, 6.2], hose: [3, 3.6, 5.3, 6.2, 7.2], sniper: [22, 30, 44, 45, 60],
+};
+const ON_BOSS = { blaster: 0.8, kibble: 0.95, squeaky: 0.84, tennis: 2.6, bone: 0.84, frisbee: 1.8, flea: 0.88, hose: 1.25, sniper: 1.45 };
 for (const k in CWW) Object.assign(CWW[k], { name: WEAPONS[k].name, icon: WEAPONS[k].icon });
 const CWW_KEYS = Object.keys(CWW), CW_LV = 5, CW_GOLD = 6;      // a golden weapon is one step beyond level five
 
@@ -41,14 +46,20 @@ const CWP = {
   pup: { icon: '🐶', name: 'Puppy pal', col: 0xb7ff7a }, leash: { icon: '🔗', name: 'Leash link', col: 0x9f8bff }, shield: { icon: '🛡️', name: 'Shield', col: 0x40c4ff },
 };
 const CWP_KEYS = Object.keys(CWP);
+// ---------- how much there is to pick up ----------
+//   need: Weapon ups to get from this level to the next. gold: from five to golden, once everybody's on five. kill: how often a small cat, a big cat and a smashed bit of cover drop something
+//   gap: at least this many other things between two with something inside. heal, shield: what one is worth. guard: seconds between Guard Dog's shields
+const CWG = { need: [0, 5, 9, 13, 17], gold: 14, kill: [0.006, 0.045], block: 0.08, gap: 6, heal: 24, snack: 0.35, shield: 1, guard: 30, drop: 860 };
+// what turns up when nobody's chosen: treats when the pack's hurt, other things when it isn't
+const cwTreat = () => { const l = cwLive(), hurt = l.length ? 1 - l.reduce((a, c) => a + c.hp / c.max, 0) / l.length : 0; return Math.random() < 0.06 + hurt * 0.8 ? 'heal' : pick(['power', 'power', 'power', 'pup', 'pup', 'leash', 'leash', 'leash', 'bomb', 'bomb', 'shield']); };
 
 // ---------- upgrades: pick one of three after every wave ----------
 const PERKS = {
   big: ['💥', 'Big Bark', '+15% damage'], quick: ['🐾', 'Quick Paws', 'Shoot 12% faster'], fur: ['🧥', 'Thick Fur', '+25 health'], bag: ['💣', 'Bomb Bag', 'Carry one more bomb, and get one now'],
   medic: ['🚑', 'Good Medic', 'Rescue twice as fast, and heal you both'], zoom: ['💨', 'Zoomies', 'Run 10% faster, dash more often'], show: ['⭐', 'Show-off', 'Special move ready 20% sooner'], magnet: ['🧲', 'Treat Magnet', 'Pickups come to you, treats heal more'],
-  crit: ['🎯', 'Sharp Nose', '12% chance to hit for double'], pack: ['🐕', 'Pack Animal', '+5% damage for each dog close by'], guard: ['🛡️', 'Guard Dog', 'A shield grows back every 18 seconds'], vamp: ['🦷', 'Chew Toy', 'Heal a little with every few cats'],
+  crit: ['🎯', 'Sharp Nose', '12% chance to hit for double'], pack: ['🐕', 'Pack Animal', '+6% damage for each dog close by, up to four'], guard: ['🛡️', 'Guard Dog', 'A shield grows back every 30 seconds. More of these make it quicker'], vamp: ['🦷', 'Chew Toy', 'Heal a little with every few cats'],
   pal: ['🐶', 'Puppy Pal', 'Start every wave with a puppy that shoots'], wind: ['🍀', 'Second Wind', 'Survive one knock-out each wave'],
-  juice: ['⚡', 'Pumped Up', 'Power shots charge 25% faster'], dare: ['😼', 'Daredevil', 'Close calls charge twice as much, and heal a little'], wreck: ['🧨', 'Demolition Dog', 'Exploding scenery hurts cats 35% more'],
+  juice: ['⚡', 'Pumped Up', 'Power shots charge 25% faster'], dare: ['😼', 'Daredevil', 'Close calls charge twice as much, and heal a little'], wreck: ['🧨', 'Demolition Dog', 'Exploding scenery hurts cats 70% more'],
 };
 const PERK_KEYS = Object.keys(PERKS), PERK_MAX = 3;
 
@@ -99,9 +110,15 @@ const BOSSES = {
   whiskers: { name: 'Mr. Whiskers', line: 'Nine lives. Best in Show in all of them.', hp: 82, r: [[0, 0, 4.8]], shot: 'fish', phases: [['fan', 'ring', 'swipe'], ['turn', 'spots', 'volley'], ['curl', 'lanes', 'help'], ['flower', 'wall', 'beams', 'swipe']] },
 };
 const BOSS_KEYS = Object.keys(BOSSES);
+const CW_TOUGH = [0.31, 0.26];      // how much tougher cats and bosses get with every wave
+const CW_HURT = 0.12;      // how much more a hit hurts with every wave
+// how busy the track is. want: cats about at the start of a wave, how much that grows through a section and per wave. beat: frames between groups. rate: how quickly they shoot
+const CWB = { want: [3.0, 1.4, 0.48], beat: 64, rate: 0.8 };
 const CW_PACE = { spd: 0.9, rate: 1.14, run: 0.8 };      // how fast everything goes: cats and their shots, how long between shots, and the ground
-const CW_DIFF = { sleepy: { dmg: 0.45, hp: 0.6, spd: 0.68, rate: 1.7 }, easy: { dmg: 0.7, hp: 0.8, spd: 0.84, rate: 1.3 }, normal: { dmg: 1, hp: 1, spd: 1, rate: 1 }, hard: { dmg: 1.65, hp: 1.25, spd: 1.14, rate: 0.72 } };
-const packHp = n => 0.5 + 0.125 * n + Math.max(0, n - 4) * 0.15, packMore = n => Math.sqrt(n / 4);      // more dogs: tougher cats, and more of them
+const CW_DIFF = {      // lives: how many spares you start with, how many you can carry, and whether clearing a wave earns one
+  sleepy: { dmg: 0.45, hp: 0.6, spd: 0.68, rate: 1.7, lives: [5, 6, 1] }, easy: { dmg: 0.7, hp: 0.8, spd: 0.84, rate: 1.3, lives: [4, 6, 1] }, normal: { dmg: 1.15, hp: 1, spd: 1, rate: 1, lives: [3, 4, 1] }, hard: { dmg: 2.4, hp: 1.35, spd: 1.14, rate: 0.64, lives: [2, 3, 0] },
+};
+const packHp = n => 0.5 + 0.125 * n + Math.max(0, n - 4) * 0.21 + Math.max(0, n - 6) * 0.12, packMore = n => (n / 4) ** (n > 4 ? 0.66 : 0.5);      // more dogs: tougher cats, and more of them
 for (const k in CW_DIFF) { CW_DIFF[k].spd *= CW_PACE.spd; CW_DIFF[k].rate *= CW_PACE.rate; } for (const k in FOES) FOES[k].spd *= CW_PACE.spd;
 // nothing may appear or vanish where anybody can see it. Tall phones see furthest up the track, wide screens furthest to the sides
 const CW_FAR = -82, CW_SIDE = 84, CW_GONE = 38, cwRush = x => (Math.abs(x) > 44 ? 3 : 1), cwSide = () => (themeKey === 'rooftop' ? (cw.dock ? HALF + 3 : 27) : CW_SIDE);

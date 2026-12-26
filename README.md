@@ -35,6 +35,15 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Cat Waves: balance pass (0.98)
+- **Upgrades last the whole run.** Weapons used to be golden by the end of wave 1. They now climb about a level a wave and top out around wave 6 or 7. The next pip on the weapon bar fills up as you go.
+- **Fewer pickups, worth more.** Less than half as many drops, shields are rarer, and treats turn up more when the pack is hurt.
+- **All nine weapons do about the same damage at each level**, and so do their power shots. The bone could be thrown far too fast once it threw three at a time; fixed.
+- **Difficulties mean something.** Sleepy and Easy are relaxed, Normal knocks you down now and then, and Hard can be lost. Each has its own number of spare lives.
+- **The harder route is no longer the easier one.** Golden weapons used to outweigh its tougher cats.
+- **Maps evened out:** Snowy Kennels is calmer and less slippery, Junkyard and Vet Clinic are busier. Bosses take a similar time for four, six or eight dogs.
+- **Fixes:** online, everybody now takes damage at the host's difficulty; opening a crate during a golden wave no longer keeps the gold for good.
+
 ## Whole-game inspection: finer props, floors and a new winners' stand (0.97)
 
 - **`art/finer-props.js`** rebuilds the plainest things in the arenas, using the kit and the surface material from Cat Waves: crates, swings, seesaw, slide, hoop, bird bath, waiting-room chairs, kitchen table, solar panels, the health treat, and everything that lies on the floor (flowers, bouquets on the Dog Show carpet, puddles, oil, ice, leaves, shells, starfish, nuts and bolts, towels, paddling pool, toys, bowls, papers, vegetables, flour). Footprints are unchanged, so cover and layouts are as they were.

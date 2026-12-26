@@ -3,14 +3,16 @@
 // =====================================================================
 const k3 = v => Math.round(v * 1000) / 1000;
 function catFire(pat, x, z, a, n, spd, kind, ex = 0) { tell('shot', pat, r1(x), r1(z), r2(a), n, k3(spd * cwDiff().spd * (1 + cw.wave * 0.022)), Math.max(0, ESH_KEYS.indexOf(kind)), k3(ex)); }
+const cwRate = () => cwDiff().rate * CWB.rate * (cw.rough ? 0.82 : 1) / (WAVES[cw.m].fire || 1);
 function catZone(k, x, z, a, w, warn, on, va = 0, owner = 0) { tell('zone', k, r1(x), r1(z), r2(a), r1(w), Math.round(warn / Math.min(1.1, cwDiff().spd)), on, Math.round(va * 1e4) / 1e4, owner); }
 const lureOf = () => { const d = players.map(dogOf).find(c => c.decoy && cwUp(c)); return d ? d.decoy : null; }, target = () => { const l = lureOf(); if (l) return l; const c = cwLive(); return c.length ? pick(c).p : { x: 0, z: 6 }; }, aimAt = (x, z, t = target()) => Math.atan2(t.x - x, t.z - z);
-const foeHp = k => FOES[k].hp * 1.5 * (1 + cw.wave * 0.27) * packHp(players.length) * cwDiff().hp * (cw.rough ? 1.2 : 1);
+const cwRough = () => (cw.rough ? 1.5 + 0.12 * Math.max(0, 6 - cw.wave) : 1);      // the harder way: gold helps most early on, when everybody's own weapons are still small
+const foeHp = k => FOES[k].hp * 1.5 * (1 + cw.wave * CW_TOUGH[0]) * packHp(players.length) * cwDiff().hp * cwRough();
 function spawnFoe(k, x, z, o = {}) { if (foes.length > 44) return null; const F = FOES[k], h = foeHp(k), f = { id: cw.id++, k, v: ri(3), x, z, vx: 0, vz: F.spd, hp: h, max: h, r: F.r, t: 0, x0: x, m: 'down', cd: rr(20, 90), fl: 0, st: 0, ph: rr(0, 6.28), ry: 0, open: true, ...o }; foes.push(f); return f; }
 
 // ---------- everyday cats ----------
 function stepFoes(dt) {
-  const rate = cwDiff().rate * (1 - cw.wave * 0.035);
+  const rate = cwRate() * (1 - cw.wave * 0.035);
   for (const f of foes.slice()) {
     if (f.dead) continue; f.fl = Math.max(0, f.fl - 0.16 * dt); if (f.dot > 0) f.dot -= dt; if (f.burn > 0) { f.burn -= dt; f.bt = (f.bt || 0) + dt; if (f.bt > 12) { f.bt = 0; hitFoe(f, (2.4 + cw.wave * 0.7) * (f.itchy || 1), f.burnBy); if (f.dead) continue; } }
     if (f.en) { stepWay(f, dt); continue; }
@@ -31,7 +33,7 @@ function stepFoes(dt) {
     else if (F.shot === 'aim') { f.cd = rr(120, 190) * rate; catFire('fan', f.x, f.z, aimAt(f.x, f.z), L > 3 ? 3 : 1, 0.17, 'fish', 0.36); }
     else if (F.shot === 'fan') { f.cd = 110 * rate; catFire('fan', f.x, f.z + 1, aimAt(f.x, f.z), 3 + (L > 4 ? 2 : 0), 0.15, 'milk', 0.7); }
     else if (F.shot === 'mine') { f.cd = 130 * rate; catFire('mine', f.x, f.z, rr(-0.5, 0.5), 8 + (L >> 1), 0.2, 'mine', 95); }
-    else if (F.shot === 'ring') { if (!f.open) { f.cd = 105 * rate; catFire('ring', f.x, f.z, r01(), 10 + L, 0.13, 'orb'); } else f.cd = 8; }
+    else if (F.shot === 'ring') { if (!f.open) { f.cd = 105 * rate; catFire('ring', f.x, f.z, r01(), 8 + L, 0.13, 'orb'); } else f.cd = 8; }
     else if (F.shot === 'beam') { f.cd = 190 * rate; catZone('beam', f.x, f.z, aimAt(f.x, f.z), 0.9, 58, 26, 0, f.id); }
     else if (F.shot === 'notes') { f.n = (f.n | 0) + 1; f.cd = f.n % 9 ? 8 : 105 * rate; catFire('fan', f.x, f.z + 1.5, Math.sin(f.n * 0.75) * 1.0 + aimAt(f.x, f.z) * 0.4, 1 + (L > 7), 0.16, f.n % 2 ? 'star' : 'orb', 0.4); }
     else if (F.shot === 'spray') { f.n = (f.n | 0) + 1; f.cd = f.n % 7 ? 9 : 120 * rate; catFire('fan', f.x, f.z + 1, Math.sin(f.n * 0.9) * 0.75, 2, 0.14, 'yarn', 0.5); }
@@ -66,11 +68,11 @@ const bossSpots = b => BOSSES[b.k].r;
 const bossDist = (x, z) => { const b = cwBoss; if (!b || b.gone) return 999; let m = 999; for (const [dx, dz, r] of bossSpots(b)) m = Math.min(m, Math.hypot(b.x + dx - x, b.z + dz - z) - r); return Math.max(0, m); };
 const bossTouch = (x, z, r) => { const b = cwBoss; if (!b || b.gone) return false; for (const [dx, dz, R] of bossSpots(b)) if ((b.x + dx - x) ** 2 + (b.z + dz - z) ** 2 < (R + r) ** 2) return true; return false; };
 const FIREPOWER = { mid: 540, end: 560 };      // what four dogs manage in a second on wave 1, found by playing it out with bots
-function bossEnter(k, end) { const B = BOSSES[k], n = players.length, hp = B.hp * FIREPOWER[end ? 'end' : 'mid'] * (1 + cw.wave * 0.2) * packHp(n) * cwDiff().hp * (cw.rough ? 1.15 : 1); cwBoss = { k, end, x: 0, z: end ? CW_BZ : CW_FAR, hp, max: hp, ph: 0, t: 0, fl: 0, mv: 'enter', mt: 0, last: '', rest: 0, inv: 0, hx: 0, st: 0, n: 0 }; tell('boss', BOSS_KEYS.indexOf(k), end ? 1 : 0); }
-function hitBoss(d, c) { const b = cwBoss; if (!b || b.gone || b.inv > 0 || b.mv === 'enter' || !airHost()) return; d *= c ? power(c) : 1; if (c && r01() < 0.12 * perk(c, 'crit')) d *= 2; b.hp -= d; if (b.fl < 0.15) b.fl = 1; credit(c, d); cw.comboT = Math.max(cw.comboT, 90); const P = BOSSES[b.k].phases.length; if (b.hp <= 0) return bossFall(); if (b.hp < b.max * (1 - (b.ph + 1) / P)) { b.ph++; b.inv = 100; b.mv = 'rest'; b.mt = 0; b.rest = 80; tell('wipeShots', 0, 0, 99); tell('phase', r1(b.x), r1(b.z)); dropLoot(b.x - 3, b.z + 3, 'power'); dropLoot(b.x + 3, b.z + 3, pick(['heal', 'crate', 'bomb', 'heal'])); if (b.ph === P - 1) tell('tip', `😾 ${BOSSES[b.k].name} is furious!`); } }
-function bossFall() { const b = cwBoss; b.gone = true; b.hp = 0; b.mt = 0; cw.score += (b.end ? 2000 : 800) * (cw.wave + 1); tell('wipeShots', 0, 0, 99); for (const f of foes.slice()) killFoe(f, null); tell('bossDown', r1(b.x), r1(b.z), b.ret ? 2 : b.end ? 1 : 0); players.map(dogOf).forEach(c => { if (c.out || c.down > 0) getUp(c, c.max * 0.7); else c.hp = Math.min(c.max, c.hp + 30); c.score += 250; }); if (!b.end) for (const [dx, k] of [[-6, 'power'], [0, 'crate'], [6, 'heal']]) dropLoot(b.x + dx, b.z + 2, k); }
+function bossEnter(k, end) { const B = BOSSES[k], n = players.length, hp = B.hp * FIREPOWER[end ? 'end' : 'mid'] * (1 + cw.wave * CW_TOUGH[1]) * packHp(n) * cwDiff().hp * (cw.rough ? cwRough() * 0.88 : 1); cwBoss = { k, end, x: 0, z: end ? CW_BZ : CW_FAR, hp, max: hp, ph: 0, t: 0, fl: 0, mv: 'enter', mt: 0, last: '', rest: 0, inv: 0, hx: 0, st: 0, n: 0 }; tell('boss', BOSS_KEYS.indexOf(k), end ? 1 : 0); }
+function hitBoss(d, c) { const b = cwBoss; if (!b || b.gone || b.inv > 0 || b.mv === 'enter' || !airHost()) return; d *= c ? power(c) : 1; if (c && r01() < 0.12 * perk(c, 'crit')) d *= 2; b.hp -= d; if (b.fl < 0.15) b.fl = 1; credit(c, d); cw.comboT = Math.max(cw.comboT, 90); const P = BOSSES[b.k].phases.length; if (b.hp <= 0) return bossFall(); if (b.hp < b.max * (1 - (b.ph + 1) / P)) { b.ph++; b.inv = 100; b.mv = 'rest'; b.mt = 0; b.rest = 80; tell('wipeShots', 0, 0, 99); tell('phase', r1(b.x), r1(b.z)); dropLoot(b.x - 3, b.z + 3, b.end ? 'power' : cwTreat()); if (b.end) dropLoot(b.x + 3, b.z + 3, r01() < 0.4 ? 'crate' : cwTreat()); if (b.ph === P - 1) tell('tip', `😾 ${BOSSES[b.k].name} is furious!`); } }
+function bossFall() { const b = cwBoss; b.gone = true; b.hp = 0; b.mt = 0; cw.score += (b.end ? 2000 : 800) * (cw.wave + 1); tell('wipeShots', 0, 0, 99); for (const f of foes.slice()) killFoe(f, null); tell('bossDown', r1(b.x), r1(b.z), b.ret ? 2 : b.end ? 1 : 0); players.map(dogOf).forEach(c => { if (c.out || c.down > 0) getUp(c, c.max * 0.7); else c.hp = Math.min(c.max, c.hp + 20); c.score += 250; }); if (!b.end) for (const [dx, k] of [[-6, 'power'], [0, 'crate'], [6, 'heal']]) dropLoot(b.x + dx, b.z + 2, k); }
 const every = (b, n, dt) => Math.floor(b.mt / n) !== Math.floor((b.mt - dt) / n);
-const L_ = () => cw.wave, bossRate = b => cwDiff().rate * 0.76 * (1 - L_() * 0.02) * (b.ph ? 0.9 : 1);
+const L_ = () => cw.wave, bossRate = b => cwDiff().rate * (0.76 - Math.max(0, players.length - 4) * 0.03) * (1 - L_() * 0.02) * (b.ph ? 0.9 : 1);
 // each move: how long it takes, and what happens every step. b.mt counts up, b.n is free for the move to use
 const MOVES = {
   fan: [130, (b, s, dt) => { if (every(b, 30 * bossRate(b), dt)) catFire('fan', b.x, b.z + 2, aimAt(b.x, b.z), 5 + (L_() >> 1) + b.ph, 0.17, s, 0.95); }],
@@ -86,7 +88,7 @@ const MOVES = {
   beams: [190, (b, s, dt) => { if (b.mt - dt < 1) { b.hold = 1; for (const q of [-1, 1]) catZone('beam', b.x, b.z, q * 1.15, 1.6, 60, 105, -q * 0.0066, -1); } if (every(b, 40 * bossRate(b), dt) && b.mt > 60) catFire('fan', b.x, b.z + 2, 0, 3, 0.15, s, 0.5); }],
   turn: [260, (b, s, dt) => { if (b.mt - dt < 1) { b.hold = 1; const v = (r01() < 0.5 ? -1 : 1) * 0.0085 * cwDiff().spd, o = r01() * 2; for (let i = 0; i < 3; i++) catZone('beam', b.x, b.z, o + i * 2.094, 1.4, 70, 165, v, -1); } b.hx = 0; }],
   spots: [170, (b, s, dt) => { if (every(b, 34 * bossRate(b), dt)) for (let i = 0; i < 1 + Math.round(packMore(players.length)) + (b.ph > 0); i++) { const t = target(); catZone('spot', clamp(t.x + rr(-2.5, 2.5), -CWF.x, CWF.x), clamp(t.z + rr(-2.5, 2.5), CWF.top + 6, CWF.bot), 0, 3.1, 56, 8); } }],
-  swipe: [150, (b, s, dt) => { if (every(b, 46 * bossRate(b), dt)) { const q = b.n++ % 2 ? 1 : -1; b.arm = q; for (let i = 0; i < 3; i++) catFire('fan', b.x + q * (4 + i), b.z + 2 - i, -q * 0.45 + aimAt(b.x, b.z) * 0.5, 5 + (L_() > 4), 0.19 - i * 0.025, 'claw', 1.0); } }],
+  swipe: [150, (b, s, dt) => { if (every(b, 46 * bossRate(b), dt)) { const q = b.n++ % 2 ? 1 : -1; b.arm = q; for (let i = 0; i < 3; i++) catFire('fan', b.x + q * (4 + i), b.z + 2 - i, -q * 0.45 + aimAt(b.x, b.z) * 0.5, 4 + (L_() > 4), 0.19 - i * 0.025, 'claw', 1.0); } }],
   volley: [170, (b, s, dt) => { if (every(b, 24 * bossRate(b), dt)) { const q = b.n++ % 2 ? 1 : -1, x = b.x + q * 4; catFire('line', x, b.z + 1, aimAt(x, b.z), 3 + (b.ph > 0), 0.21, s, 0.13); if (L_() > 3) catFire('line', b.x - q * 4, b.z + 1, q * 0.5, 2, 0.17, s, 0.15); } }],
   sweep: [200, (b, s, dt) => { b.hx = Math.sin(b.mt * 0.034 + (b.n || (b.n = pick([0.01, 3.14])))) * 11; if (every(b, 12 * bossRate(b), dt)) catFire('fan', b.x, b.z + 2, 0, 2 + (b.ph > 0), 0.16, s, 0.5); }],
   dive: [190, (b, s, dt) => { if (b.mt - dt < 1) { b.hold = 1; b.hx = clamp(target().x, -12, 12); b.dx = b.hx; } if (b.mt < 26) b.hx = b.dx; else if (b.mt - dt < 26) { b.hx = b.x; catZone('lane', b.x, CWF.top - 6, 0, 6.5, 50, 4); } if (b.mt > 78 && b.mt < 112) b.z += (6 - b.z) * 0.14 * dt; else if (b.mt >= 112) { if (b.mt - dt < 112) { catFire('ring', b.x, b.z, r01(), 12 + L_(), 0.14, s); tell('boom', r1(b.x), r1(b.z), 1.6); } b.z += (CW_BZ - b.z) * 0.05 * dt; } b.free = b.mt > 78; }],
@@ -97,7 +99,7 @@ function stepBoss(dt) {
   if (b.mv === 'enter') { b.z += (hz - b.z) * 0.035 * dt; if (b.mt > 170) { b.mv = 'rest'; b.mt = 0; b.rest = 20; } return; }
   b.x += clamp((b.hx - b.x) * 0.045, -0.24, 0.24) * dt; if (!b.free) b.z += (hz - b.z) * 0.05 * dt;
   if (b.mv === 'rest') { if (b.mt > b.rest * cwDiff().rate) { const P = BOSSES[b.k].phases, l = P[Math.min(b.ph, P.length - 1)]; let m; do m = pick(l); while (m === b.last && l.length > 1); b.last = b.mv = m; tell('bmove', MOVE_KEYS.indexOf(m)); b.mt = 0; b.n = 0; b.hold = b.free = 0; b.arm = 0; } return; }
-  const M = MOVES[b.mv]; M[1](b, BOSSES[b.k].shot, dt); if (b.mt > M[0]) { b.mv = 'rest'; b.mt = 0; b.free = 0; b.arm = 0; b.rest = rr(26, 48); b.hx = rr(-9, 9); if (r01() < 0.22) dropLoot(rr(-10, 10), 0, pick(['heal', 'power', 'heal', 'bomb']), true); }
+  const M = MOVES[b.mv]; M[1](b, BOSSES[b.k].shot, dt); if (b.mt > M[0]) { b.mv = 'rest'; b.mt = 0; b.free = 0; b.arm = 0; b.rest = rr(26, 48); b.hx = rr(-9, 9); if (r01() < 0.18) dropLoot(rr(-10, 10), 0, cwTreat(), true); }
 }
 
 // ---------- how a wave unfolds ----------
@@ -109,7 +111,7 @@ function stepWave(dt) {
   if (cw.dock || P === 'clear' || P === 'pick' || P === 'over') cw.v = 0; else cw.v += (want - cw.v) * 0.03 * dt; cw.S += cw.v * dt;
   if (P === 'intro') { if (netRole === 'host' && cw.t < 5 && !gateOpen(dt)) { cw.t = 0; return; } if (cw.t > 170) { setPhase('fly1'); cw.moN = 0; cwBanner(...TWISTS[waveMap(cw.m)]); } }
   else if (P === 'fly1' || P === 'fly2') {
-    const T = FLY[P === 'fly1' ? 0 : 1], u = cw.t / T; cw.beat -= dt; if (cw.t < T - 200 && stepMoment(dt, u)) cw.beat = Math.max(cw.beat, 80); else if (cw.t >= T - 200) endMoment(); if (cw.t < T && cw.beat <= 0) { sendGroup(u + (P === 'fly2' ? 0.25 : 0)); cw.beat = (72 - cw.wave * 1.9 - u * 13) * Math.sqrt(cwDiff().rate); if (foes.length > 20) cw.beat += 50; } cw.drop -= dt; if (cw.drop <= 0 && cw.t < T) { cw.drop = 760; cw.nd = (cw.nd | 0) + 1; dropLoot(rr(-10, 10), 0, ['crate', 'power', 'crate', 'heal', 'power', 'leash', 'pup', 'power', 'bomb'][cw.nd % 9], true); }
+    const T = FLY[P === 'fly1' ? 0 : 1], u = cw.t / T; cw.beat -= dt; if (cw.t < T - 200 && stepMoment(dt, u)) cw.beat = Math.max(cw.beat, 80); else if (cw.t >= T - 200) endMoment(); if (cw.t < T && cw.beat <= 0) { sendGroup(u + (P === 'fly2' ? 0.25 : 0)); cw.beat = (CWB.beat - cw.wave * 1.7 - u * 11) * Math.sqrt(cwDiff().rate); if (foes.length > 20) cw.beat += 50; } cw.drop -= dt; if (cw.drop <= 0 && cw.t < T) { cw.drop = CWG.drop; cw.nd = (cw.nd | 0) + 1; dropLoot(rr(-10, 10), 0, ['crate', 'power', 'leash', 'heal', 'crate', 'power', 'pup', 'bomb', 'heal'][cw.nd % 9], true); }
     if (cw.t > T && (!foes.length || cw.t > T + 420)) { endMoment(); if (P === 'fly1') { setPhase('mid'); bossEnter(cw.midK || WAVES[cw.m].mid, false); } else { setPhase('near'); tell('tip', '📍 Coming up on ' + THEMES[waveMap(cw.m)].name.replace(/^\S+\s/, '')); } }
   }
   else if (P === 'mid') { if (!cwBoss) { setPhase('fly2'); cw.moN = 0; cw.beat = 100; } }
@@ -120,7 +122,9 @@ function stepWave(dt) {
   else if (P === 'over') { if (cw.t > 170) endMatch(); }
 }
 const cwOnRoad = () => onRoad() && ROAD[road.at].mode === 'waves';
-function cwClear() { endMoment(); cw.q = []; setPhase('clear'); tell('wipeShots', 0, 0, 99); cw.lives = Math.min(6, cw.lives + 1); const bonus = 1000 * (cw.wave + 1); cw.score += bonus; const n = players.length, S = cw.wst || {}, D = players.map(dogOf), hits = (D.reduce((a, c) => a + c.hits, 0) - (S.hits || 0)) / n, downs = players.reduce((a, p) => a + p.st.deaths, 0) - (S.downs || 0), mark = 100 - hits * 4 - downs * 9 + Math.min(4, (cw.fuses | 0) - (S.fuses || 0)) * 4, rank = mark >= 92 ? 0 : mark >= 76 ? 1 : mark >= 55 ? 2 : 3; players.map(dogOf).forEach(c => { if (c.down > 0 || c.out) getUp(c, c.max); c.hp = c.max; c.inv = 400; }); cw.score += [2000, 1200, 600, 0][rank]; tell('cleared', cw.wave, rank, (cw.fuses | 0) - (S.fuses || 0), Object.entries(cw.seen || {}).filter(([k]) => BARK_ICON[k]).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => k + ':' + v).join(','), cw.wst && cw.wst.best | 0); }
+// spare lives, up to as many as this difficulty lets you carry
+const cwLife = n => { cw.lives = Math.max(cw.lives, Math.min(cwDiff().lives[1], cw.lives + n)); };
+function cwClear() { endMoment(); cw.q = []; setPhase('clear'); tell('wipeShots', 0, 0, 99); cwLife(cwDiff().lives[2]); const bonus = 1000 * (cw.wave + 1); cw.score += bonus; const n = players.length, S = cw.wst || {}, D = players.map(dogOf), hits = (D.reduce((a, c) => a + c.hits, 0) - (S.hits || 0)) / n, downs = players.reduce((a, p) => a + p.st.deaths, 0) - (S.downs || 0), mark = 100 - hits * 4 - downs * 9 + Math.min(4, (cw.fuses | 0) - (S.fuses || 0)) * 4, rank = mark >= 92 ? 0 : mark >= 76 ? 1 : mark >= 55 ? 2 : 3; players.map(dogOf).forEach(c => { if (c.down > 0 || c.out) getUp(c, c.max); c.hp = c.max; c.inv = 400; }); cw.score += [2000, 1200, 600, 0][rank]; tell('cleared', cw.wave, rank, (cw.fuses | 0) - (S.fuses || 0), Object.entries(cw.seen || {}).filter(([k]) => BARK_ICON[k]).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => k + ':' + v).join(','), cw.wst && cw.wst.best | 0); }
 function cwLose() { if (cw.phase === 'over') return; setPhase('over'); tell('wipeShots', 0, 0, 99); showCenter('🙀', 'The cats got everyone!', 170); }
 function rollOffer(c) { const l = shuffle(PERK_KEYS.filter(k => perk(c, k) < PERK_MAX && !(k === 'dare' && c.p.isBot))).slice(0, 3); return l.map(k => PERK_KEYS.indexOf(k)); }
 // the third card is the same for everybody. If at least half the pack takes it, the whole pack gets it

@@ -117,7 +117,7 @@ function sendBarks(k, n) {
 }
 // true: this one looks after itself this step
 function stepBark(f, s) {
-  if (f.m !== 'own') return false; const rate = cwDiff().rate * (1 - cw.wave * 0.03), sp = cwDiff().spd, L = cw.wave, go = (a, v) => { f.x += Math.sin(a) * v * s; f.z += Math.cos(a) * v * s; f.ry += wrapAngle(a - f.ry) * Math.min(1, 0.2 * s); }, K = f.k, [D, dd] = nearDog(f); f.open = true;
+  if (f.m !== 'own') return false; const rate = cwRate() * (1 - cw.wave * 0.03), sp = cwDiff().spd, L = cw.wave, go = (a, v) => { f.x += Math.sin(a) * v * s; f.z += Math.cos(a) * v * s; f.ry += wrapAngle(a - f.ry) * Math.min(1, 0.2 * s); }, K = f.k, [D, dd] = nearDog(f); f.open = true;
   if (K === 'squirrel') {      // after your pickups. Get it before it gets away and you'll have them back
     if (f.gift) { go(Math.atan2((f.x > 0 ? 1 : -1) * 110 - f.x, -3), (Math.abs(f.x) > CWF.x + 1 ? 0.5 * cwRush(f.x) : 0.27) * sp); if (Math.abs(f.x) > cwSide()) f.z = 99; return true; } const l = loot.filter(q => q.z > CWF.top + 2 && !q.got).sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z))[0];
     if (l) { go(Math.atan2(l.x - f.x, l.z - f.z), 0.25 * sp); if (Math.hypot(l.x - f.x, l.z - f.z) < 1.4) { f.gift = l.k; loot = loot.filter(q => q !== l); tell('snd2', 'chitter', r1(f.x)); tell('tip', '🐿️ Thief! Get that squirrel'); } } else { go(Math.sin(f.t * 0.07 + f.ph) * 1.2, 0.2 * sp); if (f.cd <= 0 && f.z > CWF.top + 1 && f.z < 4) { f.cd = rr(80, 130) * rate; catFire('fan', f.x, f.z, aimAt(f.x, f.z), L > 4 ? 2 : 1, 0.2, 'nut', 0.3); } } f.x = clamp(f.x, -CWF.x, CWF.x); return true;

@@ -35,6 +35,10 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Vet Clinic windows
+
+- The windows round the clinic were almost up at the ceiling. They now sit just above the bench, below the green stripe, in line with the cages and cabinets.
+
 ## Cat Waves: ways in, link shots, choosing your route, and a proper ending (0.93)
 
 - **Cats arrive from everywhere.** They leap the fence, dig up through the ground (or lift a drain cover on hard floors), parachute in, burst out of the scenery, stroll in from the side, or run up from behind. Each has a warning: rustling, a mound, a circle on the ground, red paw prints. Nobody can hurt you until they've landed. Only about one in ten still walks on from the top. `waves/arrive.js`

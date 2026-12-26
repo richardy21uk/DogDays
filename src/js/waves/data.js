@@ -48,7 +48,7 @@ const PERKS = {
   medic: ['🚑', 'Good Medic', 'Rescue twice as fast, and heal you both'], zoom: ['💨', 'Zoomies', 'Run 10% faster, dash more often'], show: ['⭐', 'Show-off', 'Special move ready 20% sooner'], magnet: ['🧲', 'Treat Magnet', 'Pickups come to you, treats heal more'],
   crit: ['🎯', 'Sharp Nose', '12% chance to hit for double'], pack: ['🐕', 'Pack Animal', '+5% damage for each dog close by'], guard: ['🛡️', 'Guard Dog', 'A shield grows back every 18 seconds'], vamp: ['🦷', 'Chew Toy', 'Heal a little with every few cats'],
   pal: ['🐶', 'Puppy Pal', 'Start every wave with a puppy that shoots'], wind: ['🍀', 'Second Wind', 'Survive one knock-out each wave'],
-  juice: ['⚡', 'Pumped Up', 'Power shots charge 25% faster'], wreck: ['🧨', 'Demolition Dog', 'Exploding scenery hurts cats 35% more'],
+  juice: ['⚡', 'Pumped Up', 'Power shots charge 25% faster'], dare: ['😼', 'Daredevil', 'Close calls charge twice as much, and heal a little'], wreck: ['🧨', 'Demolition Dog', 'Exploding scenery hurts cats 35% more'],
 };
 const PERK_KEYS = Object.keys(PERKS), PERK_MAX = 3;
 
@@ -100,7 +100,7 @@ const BOSSES = {
 };
 const BOSS_KEYS = Object.keys(BOSSES);
 const CW_PACE = { spd: 0.9, rate: 1.14, run: 0.8 };      // how fast everything goes: cats and their shots, how long between shots, and the ground
-const CW_DIFF = { sleepy: { dmg: 0.45, hp: 0.6, spd: 0.68, rate: 1.7 }, easy: { dmg: 0.7, hp: 0.8, spd: 0.84, rate: 1.3 }, normal: { dmg: 1, hp: 1, spd: 1, rate: 1 }, hard: { dmg: 1.3, hp: 1.25, spd: 1.14, rate: 0.8 } };
+const CW_DIFF = { sleepy: { dmg: 0.45, hp: 0.6, spd: 0.68, rate: 1.7 }, easy: { dmg: 0.7, hp: 0.8, spd: 0.84, rate: 1.3 }, normal: { dmg: 1, hp: 1, spd: 1, rate: 1 }, hard: { dmg: 1.65, hp: 1.25, spd: 1.14, rate: 0.72 } };
 const packHp = n => 0.5 + 0.125 * n + Math.max(0, n - 4) * 0.15, packMore = n => Math.sqrt(n / 4);      // more dogs: tougher cats, and more of them
 for (const k in CW_DIFF) { CW_DIFF[k].spd *= CW_PACE.spd; CW_DIFF[k].rate *= CW_PACE.rate; } for (const k in FOES) FOES[k].spd *= CW_PACE.spd;
 // nothing may appear or vanish where anybody can see it. Tall phones see furthest up the track, wide screens furthest to the sides

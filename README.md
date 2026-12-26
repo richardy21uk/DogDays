@@ -35,6 +35,16 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Cat Waves: captains, close calls and no dead air (0.95)
+
+- **No more empty track.** The game watches how many cats are about and sends the next lot early if the track is about to empty. `cwWant` in `waves/captains.js` sets how busy it gets.
+- **Captains.** From wave 2, one crowned cat turns up in each stretch. Cats near it move and shoot faster, and it calls for reinforcements. Beat it and the others fall about in a daze.
+- **Close calls.** A shot that only just misses you charges your power bar. New upgrade: Daredevil.
+- **Worn out.** After its biggest moves a boss stops for breath and takes half as much damage again.
+- **Easier to read.** Health bars on the bigger cats, points that pop up, a trail on the boss's bar, a timer under your streak, one message at a time, and pick-up messages at the top instead of over the dogs. Fixed the wave title hiding behind the team list on phones.
+- **Feel.** Controller rumble, red edges and a heartbeat when you're nearly out, and stronger music for captains and set pieces.
+- **Hard** is harder: hits hurt more, cats shoot more often, and there are more of them.
+
 ## Menu: nothing in front of your dog
 
 On the main menu, any prop standing between the camera and your dog (a trophy cabinet, an ice wall, a tunnel) is taken away while the menu is open, for the whole sway of the camera. Everything is back in its place before the match starts.

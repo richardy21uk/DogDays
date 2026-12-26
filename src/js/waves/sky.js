@@ -10,7 +10,7 @@ const inAir = () => state === AIR, airHost = () => netRole !== 'client', cwMine 
 const r01 = () => Math.random(), rr = (a, b) => a + Math.random() * (b - a), ri = n => Math.floor(Math.random() * n);
 
 function newDog(p) {
-  const c = cwDogs[p.id]; Object.assign(c, { p, hp: 100, max: 100, w: ['blaster', null], lv: [1, 0], xp: [0, 0], cur: 0, cool: 0, bombs: 2, bag: 3, pup: 0, sp: 240, pow: 30, leap: 0, leapCd: 0, chg: 0, heat: 0, nb: 0, inv: 0, roll: 0, rollCd: 0, dx: 0, dz: 0, down: 0, rev: 0, out: false, shield: 0, guard: 0, decoy: null, loafT: 0, ramT: 0, digT: 0, twirlT: 0, dbl: 0, burnT: 0, perks: {}, wind: 0, hd: 0, seenHd: 0, fire: false, kills: 0, score: 0, hits: 0, saves: 0, used: 0, dmg: 0, bank: 0, a: 0, ta: 0, gx: 0, gz: 0, n: { b: 0, q: 0, k: 0, p: 0 }, was: {}, seen: null, aim: 0, vx: 0, vz: 0, spin: 0, ang: 0, tx: undefined, tz: undefined, hitFlash: 0, vampN: 0, ai: {}, pick: -1 }); return c;
+  const c = cwDogs[p.id]; Object.assign(c, { p, hp: 100, max: 100, w: ['blaster', null], lv: [1, 0], xp: [0, 0], cur: 0, cool: 0, bombs: 2, bag: 3, pup: 0, sp: 240, pow: 30, leap: 0, leapCd: 0, chg: 0, heat: 0, nb: 0, inv: 0, roll: 0, rollCd: 0, dx: 0, dz: 0, down: 0, rev: 0, out: false, shield: 0, guard: 0, decoy: null, loafT: 0, ramT: 0, digT: 0, twirlT: 0, dbl: 0, burnT: 0, perks: {}, wind: 0, hd: 0, seenHd: 0, fire: false, kills: 0, score: 0, hits: 0, saves: 0, used: 0, dmg: 0, bank: 0, a: 0, ta: 0, gx: 0, gz: 0, n: { b: 0, q: 0, k: 0, p: 0, g: 0 }, gr: 0, gc: 0, grN: 0, grT: -999, was: {}, seen: null, aim: 0, vx: 0, vz: 0, spin: 0, ang: 0, tx: undefined, tz: undefined, hitFlash: 0, vampN: 0, ai: {}, pick: -1 }); return c;
 }
 const perk = (c, k) => (c.perks ? c.perks[k] | 0 : 0);
 const cwSpot = (i, n) => [(i - (n - 1) / 2) * Math.min(5, 27 / n), 5.5 + (i % 2) * 2.2];
@@ -64,7 +64,7 @@ function stepShots(dt) {
     if (!gone) for (const c of guards) { const dx = b.x - c.p.x, dz = b.z - c.p.z, d = dx * dx + dz * dz; if (c.loafT > 0 && dz < 1.5 && d < 17) gone = true; else if (c.twirlT > 0 && d < 12) { gone = true; pshots.push({ k: 'back', x: b.x, z: b.z, vx: dx * 0.08, vz: -0.6, t: 0, life: 60, dmg: 14, r: 0.5, c, home: 0.05 }); } if (gone) { sparkFX(b.x, b.z, 0xffffff, 2); break; } }
     if (!gone && !b.fuse && coverAt(b)) { gone = true; shotSplat(ESH_KEYS[b.k], b.x, b.z, false); }
     if (!gone && !b.fuse) for (const q of discs) if ((q.x - b.x) ** 2 + (q.z - b.z) ** 2 < (q.eatR ? q.eatR : q.eat ? q.r * q.r : 1.7)) { gone = true; sparkFX(b.x, b.z, 0xffc4ae, 2); break; }
-    if (!gone) for (const c of mine) { if (!cwUp(c) || c.inv > 0) continue; const dx = b.x - c.p.x, dz = b.z - c.p.z, R = b.r + 0.42 * tw.big; if (dx * dx + dz * dz < R * R) { gone = !b.fuse; shotSplat(ESH_KEYS[b.k], b.x, b.z, true); hurtDog(c, 18); break; } }
+    if (!gone) for (const c of mine) { if (!cwUp(c) || c.inv > 0) continue; const dx = b.x - c.p.x, dz = b.z - c.p.z, R = b.r + 0.42 * tw.big, q = dx * dx + dz * dz; if (q >= R * R && q < (R + NEAR_MISS) ** 2 && !c.p.isBot && !((b.gz | 0) & 1 << c.p.id)) { b.gz = (b.gz | 0) | 1 << c.p.id; closeCall(c, b); } if (q < R * R) { gone = !b.fuse; shotSplat(ESH_KEYS[b.k], b.x, b.z, true); hurtDog(c, 18); break; } }
     if (gone) { eshots[i] = eshots[eshots.length - 1]; eshots.pop(); }
   }
 }
@@ -189,7 +189,7 @@ function stepBang(dt) {
     b.x += b.vx * dt; b.z += b.vz * dt; if (b.wall > 0 && Math.abs(b.x) > CWF.x + 0.6 && b.vx * b.x > 0) { b.wall--; b.vx *= -1; if (b.k === 'tennis') b.dmg *= 1.3; if (b.hit) b.hit.clear(); if (r01() < 0.4) cwSnd('bounce_' + (b.k === 'frisbee' ? 'frisbee' : 'tennis'), b.x, 0.3); }
     let gone = b.t > b.life || b.z < CWF.top - 7 || Math.abs(b.x) > CWF.x + 6 || b.z > CWF.bot + 5;
     if (!gone && things.length && b.k !== 'pup' && shotThing(b, H)) gone = true;
-    if (!gone) for (const f of foes) { if (f.dead || !cwIn(f) || (b.hit && b.hit.has(f.id))) continue; const dx = f.x - b.x, dz = f.z - b.z, R = f.r + b.r + Math.abs(b.vz) * dt * 0.4; if (dx * dx + dz * dz > R * R) continue; if (barkGuard(b, f)) break; if (H) { if (b.itch) { f.burn = 70; f.burnBy = b.c; } if (b.wet) f.dot = 16; const sh = b.shove || b.wet; if (sh && !f.s && f.m !== 'swoop') f.z = Math.max(CWF.top + 1, f.z - sh * (F_HEAVY.has(f.k) ? 0.3 : 1)); hitFoe(f, b.dmg, b.c); } gone = hitWith(b, f, f.x, f.z + f.r * 0.6, H); if (gone) break; }
+    if (!gone) for (const f of foes) { if (f.dead || !cwIn(f) || (b.hit && b.hit.has(f.id))) continue; const dx = f.x - b.x, dz = f.z - b.z, R = f.r + b.r + Math.abs(b.vz) * dt * 0.4; if (dx * dx + dz * dz > R * R) continue; if (barkGuard(b, f)) break; if (H) { if (b.itch) { f.burn = 70; f.burnBy = b.c; } if (b.wet) f.dot = 16; const sh = b.shove || b.wet; if (sh && !f.s && !f.cap && f.m !== 'swoop') f.z = Math.max(CWF.top + 1, f.z - sh * (F_HEAVY.has(f.k) ? 0.3 : 1)); hitFoe(f, b.dmg, b.c); } gone = hitWith(b, f, f.x, f.z + f.r * 0.6, H); if (gone) break; }
     if (!gone && cwBoss && !cwBoss.gone && !(b.hit && b.hit.has(-1))) { const R = bossTouch(b.x, b.z, b.r); if (R) { if (H) hitBoss(b.dmg * (ON_BOSS[b.k] || 1) * (b.bs || 1), b.c); gone = hitWith(b, cwBoss, b.x, b.z, H); if (b.hop !== undefined) gone = true; } }
     if (gone) { pshots[i] = pshots[pshots.length - 1]; pshots.pop(); }
   }

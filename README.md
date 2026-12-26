@@ -35,6 +35,13 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Cat Waves: nothing pops in, a slower pace and new enemy shots (0.94)
+
+- **Nothing pops in.** Scenery, cats, bosses and pickups now start well past the furthest point any screen can see (`CW_FAR`, `CW_SIDE` and `CW_GONE` in `waves/data.js`) and roll or run into view. On the rooftop, cats climb over the edge.
+- **A slower pace.** The ground moves 20% slower, cats and their shots 10% slower, and groups and attacks come a little further apart. `CW_PACE` in `waves/data.js` sets it.
+- **Enemy shots** are models with glowing tails instead of flat circles: spirits, fish, yarn, milk, claws, throwing stars, acorns, letters, honks and cat bombs. `waves/catfx.js`
+- **Ground warnings.** Circles bring down a giant paw. Lanes get running arrows, then a paw rakes the whole lane. Lasers charge up first.
+
 ## Vet Clinic windows
 
 - The windows round the clinic were almost up at the ceiling. They now sit just above the bench, below the green stripe, in line with the cages and cabinets.

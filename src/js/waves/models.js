@@ -99,18 +99,6 @@ const CWM = (() => {
   const S = 128, pic = (key, f) => canvasTex('cwp_' + key, S, S, (c, w) => { c.clearRect(0, 0, w, w); c.translate(w / 2, w / 2); c.lineJoin = c.lineCap = 'round'; f(c); });
   const ringed = (c, path, col, core) => { c.lineWidth = 16; c.strokeStyle = 'rgba(20,4,24,.92)'; path(1); c.stroke(); c.fillStyle = col; path(1); c.fill(); c.fillStyle = core || '#fff'; path(0.56); c.fill(); };
   const circ = (c, r) => k => { c.beginPath(); c.arc(0, 0, r * k, 0, 7); };
-  const ESHOT = {
-    orb: c => ringed(c, circ(c, 46), '#ff3fa4'),
-    star: c => ringed(c, k => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 - 1.571, r = (i % 2 ? 27 : 52) * k; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); }, '#ffb300'),
-    milk: c => ringed(c, k => { c.beginPath(); c.moveTo(-52 * k, 0); c.quadraticCurveTo(-8 * k, -32 * k, 16 * k, -31 * k); c.arc(16 * k, 0, 31 * k, -1.571, 1.571); c.quadraticCurveTo(-8 * k, 32 * k, -52 * k, 0); c.closePath(); }, '#29b6ff'),
-    fish: c => { ringed(c, k => { c.beginPath(); c.ellipse(10, 0, 42 * k, 23 * k, 0, 0, 7); c.moveTo(-24, 0); c.lineTo(-24 - 30 * k, -24 * k); c.lineTo(-24 - 30 * k, 24 * k); c.closePath(); }, '#ff7a1a', '#fff3d0'); c.fillStyle = '#14040c'; c.beginPath(); c.arc(30, -5, 6, 0, 7); c.fill(); },
-    claw: c => { for (const y of [-26, 0, 26]) { c.save(); c.translate(0, y); ringed(c, k => { c.beginPath(); c.moveTo(-38, 7 * k); c.quadraticCurveTo(10, 13 * k, 46, 0); c.quadraticCurveTo(10, -13 * k, -38, -7 * k); c.closePath(); }, '#c04bff'); c.restore(); } },
-    yarn: c => { ringed(c, circ(c, 50), '#ff3b3b', '#ff9a9a'); c.strokeStyle = '#a80f22'; c.lineWidth = 5; for (let i = -2; i <= 2; i++) { c.beginPath(); c.ellipse(0, 0, 48, Math.abs(i) * 18 + 4, 0.6, i < 0 ? 0 : 3.14, i < 0 ? 3.14 : 6.28); c.stroke(); } },
-    nut: c => { c.fillStyle = 'rgba(20,4,24,.92)'; c.beginPath(); c.ellipse(0, 6, 40, 48, 0, 0, 7); c.fill(); c.fillStyle = '#ffb35c'; c.beginPath(); c.ellipse(0, 12, 30, 36, 0, 0, 7); c.fill(); c.fillStyle = '#fff3d8'; c.beginPath(); c.ellipse(-6, 14, 11, 18, 0.2, 0, 7); c.fill(); c.fillStyle = '#7a4320'; c.beginPath(); c.ellipse(0, -14, 35, 21, 0, 0, 7); c.fill(); c.fillRect(-4, -46, 8, 16); },
-    mail: c => { c.fillStyle = 'rgba(20,4,24,.92)'; c.fillRect(-56, -40, 112, 80); c.fillStyle = '#fffdf2'; c.fillRect(-46, -30, 92, 60); c.strokeStyle = '#ff3b4f'; c.lineWidth = 7; c.beginPath(); c.moveTo(-46, -30); c.lineTo(0, 8); c.lineTo(46, -30); c.stroke(); c.fillStyle = '#ff3b4f'; c.beginPath(); c.arc(0, 8, 9, 0, 7); c.fill(); },
-    honk: c => { for (const [r, a] of [[24, 1], [42, 1], [58, 1]]) { c.strokeStyle = 'rgba(20,4,24,.92)'; c.lineWidth = 17; c.beginPath(); c.arc(-26, 0, r, -0.8, 0.8); c.stroke(); c.strokeStyle = '#ffd23f'; c.lineWidth = 9; c.beginPath(); c.arc(-26, 0, r, -0.75, 0.75); c.stroke(); } },
-    mine: c => { c.fillStyle = 'rgba(255,40,60,.28)'; circ(c, 62)(1); c.fill(); ringed(c, circ(c, 40), '#3a2030', '#ff2f4f'); c.fillStyle = '#fff'; circ(c, 9)(1); c.fill(); },
-  };
   const PSHOT = {
     back: c => ringed(c, circ(c, 40), '#7dff8a'),      // a cat shot on its way home
   };
@@ -166,6 +154,6 @@ const CWM = (() => {
   };
   parts.BOSS = BOSS;
   function boss(id) { const g = new THREE.Group(); g.rotation.order = 'YXZ'; let c = {}; try { c = BOSS[id](g) || {}; } catch (e) { console.warn('boss', id, e); } g.traverse(o => { if (o.isMesh) o.castShadow = true; }); const mats = []; g.traverse(o => { if (o.isMesh && !Array.isArray(o.material)) mats.push(o); }); return { g, ...c, meshes: mats }; }
-  return { kit, G, cat, Flock, foeFlocks, Bills, heading, faceCam, ESHOT, PSHOT, pic, beamTex, spotTex, ringTex, iconTex, puppy, boss, STEPS, wheels, parts, skin, cachedKeep, up: () => [uy, uz] };
+  return { kit, G, cat, Flock, foeFlocks, Bills, heading, faceCam, PSHOT, pic, beamTex, spotTex, ringTex, iconTex, puppy, boss, STEPS, wheels, parts, skin, cachedKeep, up: () => [uy, uz] };
 })();
 

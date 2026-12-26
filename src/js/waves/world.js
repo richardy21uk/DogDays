@@ -111,18 +111,18 @@ const CWV = (() => {
   function clear() { if (root) { scene.remove(root); cwFree(root); root = null; } parts = []; if (arena) { arena.position.set(0, 0, 0); arena.visible = true; arena = null; } away.forEach(o => { o.visible = true; }); away = []; key = ''; }
   // S: how far we've run. dock: we're in the arena now
   function tick(S, dock) {
-    if (!root) return; root.visible = !dock; arena.visible = !!dock; if (dock) { arena.position.z = dockZ(); return; } const n = parts.length, first = Math.floor((S - 30) / L); for (const p of parts) p.visible = false;
+    if (!root) return; root.visible = !dock; arena.visible = !!dock; if (dock) { arena.position.z = dockZ(); return; } const n = parts.length, first = Math.floor((S - 37) / L); for (const p of parts) p.visible = false;
     for (let j = 0; j < Math.min(n, 5); j++) { const at = first + j, z = S - at * L - L / 2; if (z < -150) continue; const p = parts[((at + seed) % n + n) % n]; p.position.z = z; p.visible = true; }
   }
   return { build, clear, tick, dockZ, get on() { return !!root; }, get key() { return key; }, get arena() { return arena; }, LAND };
 })();
 
 // ---------- the camera: high up behind the dogs and tipped forward, never turns, and pulls back until the whole track fits ----------
-const CWC = { pitch: 0.94, dist: 40, w: 0, h: 0, sway: 0, near: 0, kick: 0, fov: 40, dz: 0, focus: null, fo: 0, fx: 0, fz: 0, fk: 1 };
+const CWC = { pitch: 0.94, dist: 40, top: -30, w: 0, h: 0, sway: 0, near: 0, kick: 0, fov: 40, dz: 0, focus: null, fo: 0, fx: 0, fz: 0, fk: 1 };
 const CW_UP = [Math.cos(CWC.pitch), -Math.sin(CWC.pitch)]; CWM.faceCam(...CW_UP);
 function cwFit() {
   if (CWC.w === innerWidth && CWC.h === innerHeight) return; CWC.w = innerWidth; CWC.h = innerHeight; CWC.dz = touchMode && innerWidth < innerHeight ? 7 : 0; const c = camera.clone(), v = new THREE.Vector3(), short = innerHeight < 520; c.fov = CWC.fov; c.aspect = innerWidth / innerHeight; let lo = 20, hi = 160;
-  for (let i = 0; i < 18; i++) { const d = (lo + hi) / 2; cwPose(c, d, 0); c.updateProjectionMatrix(); c.updateMatrixWorld(); let ok = true; for (const [x, z] of [[-CWF.x - 1.4, CWF.top], [CWF.x + 1.4, CWF.top], [-CWF.x - 1.4, CWF.bot], [CWF.x + 1.4, CWF.bot]]) { v.set(x, 0.5, z).project(c); if (Math.abs(v.x) > 0.98 || v.y > 0.77 || v.y < (short ? -0.9 : -0.8)) ok = false; } if (ok) hi = d; else lo = d; } CWC.dist = hi;
+  for (let i = 0; i < 18; i++) { const d = (lo + hi) / 2; cwPose(c, d, 0); c.updateProjectionMatrix(); c.updateMatrixWorld(); let ok = true; for (const [x, z] of [[-CWF.x - 1.4, CWF.top], [CWF.x + 1.4, CWF.top], [-CWF.x - 1.4, CWF.bot], [CWF.x + 1.4, CWF.bot]]) { v.set(x, 0.5, z).project(c); if (Math.abs(v.x) > 0.98 || v.y > 0.77 || v.y < (short ? -0.9 : -0.8)) ok = false; } if (ok) hi = d; else lo = d; } CWC.dist = hi; CWC.top = CWF.mid + 1 + CWC.dz + Math.cos(CWC.pitch) * hi - Math.sin(CWC.pitch) * hi / Math.tan(CWC.pitch - CWC.fov / 2 * Math.PI / 180);      // the furthest bit of ground on screen
 }
 const cwPose = (c, d, x) => { const z = CWF.mid + 1 + CWC.dz; c.position.set(x, Math.sin(CWC.pitch) * d, z + Math.cos(CWC.pitch) * d); c.up.set(0, 1, 0); c.lookAt(x, 0, z); };
 function cwCamera(dt, t) {

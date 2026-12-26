@@ -99,6 +99,9 @@ const BOSSES = {
   whiskers: { name: 'Mr. Whiskers', line: 'Nine lives. Best in Show in all of them.', hp: 82, r: [[0, 0, 4.8]], shot: 'fish', phases: [['fan', 'ring', 'swipe'], ['turn', 'spots', 'volley'], ['curl', 'lanes', 'help'], ['flower', 'wall', 'beams', 'swipe']] },
 };
 const BOSS_KEYS = Object.keys(BOSSES);
+const CW_PACE = { spd: 0.9, rate: 1.14, run: 0.8 };      // how fast everything goes: cats and their shots, how long between shots, and the ground
 const CW_DIFF = { sleepy: { dmg: 0.45, hp: 0.6, spd: 0.68, rate: 1.7 }, easy: { dmg: 0.7, hp: 0.8, spd: 0.84, rate: 1.3 }, normal: { dmg: 1, hp: 1, spd: 1, rate: 1 }, hard: { dmg: 1.3, hp: 1.25, spd: 1.14, rate: 0.8 } };
 const packHp = n => 0.5 + 0.125 * n + Math.max(0, n - 4) * 0.15, packMore = n => Math.sqrt(n / 4);      // more dogs: tougher cats, and more of them
-
+for (const k in CW_DIFF) { CW_DIFF[k].spd *= CW_PACE.spd; CW_DIFF[k].rate *= CW_PACE.rate; } for (const k in FOES) FOES[k].spd *= CW_PACE.spd;
+// nothing may appear or vanish where anybody can see it. Tall phones see furthest up the track, wide screens furthest to the sides
+const CW_FAR = -82, CW_SIDE = 84, CW_GONE = 38, cwRush = x => (Math.abs(x) > 44 ? 3 : 1), cwSide = () => (themeKey === 'rooftop' ? (cw.dock ? HALF + 3 : 27) : CW_SIDE);

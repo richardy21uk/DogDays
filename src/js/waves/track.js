@@ -25,22 +25,24 @@ const TW0 = { edge: -40, wx: 0, slip: 0, dark: 0, big: 1, belt: 0, roll: 0, low:
 const twReset = () => { Object.assign(tw, TW0, { de: 0 }); Object.assign(tgo, TW0); cw.twT = 420; cw.ch = null; cw.chCd = 0; fz = []; cw.tide = -1; cw.gust = 0; cw.mo = null; cw.act = ''; };
 
 // ---------- putting things down ----------
-function addThing(k, x, z, o = {}) { if (k < 0 || things.length > 15) return null; const a = TKINDS[k][1], h = T_HP[a] * (a === 'boom' || a === 'cuke' ? 1 : tScale()), q = { id: cw.id++, k, x, z, hp: h, max: h, st: 0, vx: 0, vz: 0, t: 0, fl: 0, ...o }; things.push(q); return q; }
+function addThing(k, x, z, o = {}) { if (k < 0 || things.length > 34) return null; const a = TKINDS[k][1], h = T_HP[a] * (a === 'boom' || a === 'cuke' ? 1 : tScale()), q = { id: cw.id++, k, x, z, hp: h, max: h, st: 0, vx: 0, vz: 0, t: 0, fl: 0, ...o }; things.push(q); return q; }
 const roomFor = (x, z, r) => !things.some(o => Math.hypot(o.x - x, o.z - z) < tr(o) + r + 2.2);
 function putRandom(z, spread = 0) { const L = SCENE[waveMap(cw.m)].filter(e => e[1] !== 'car' && e[1] !== 'ball'); if (!cw.bag || !cw.bag.length) cw.bag = shuffle(L.slice()); const e = r01() < 0.09 ? ['*cuke', 'cuke'] : cw.bag.pop(), k = tkey(...e); for (let i = 0; i < 8; i++) { const x = rr(-12.5, 12.5), y = z + rr(-spread, spread); if (roomFor(x, y, 1.6)) return addThing(k, x, y); } }
 function stepTrack(dt) {
   if (cwBusy() && cw.phase !== 'intro') return; const run = cw.phase === 'fly1' || cw.phase === 'fly2' || cw.phase === 'mid' || cw.phase === 'intro';
-  if (run) { cw.thS = (cw.thS || 0) + cw.v * dt; const gap = (cw.phase === 'mid' ? 13 : 8) - Math.min(2, cw.wave * 0.25); if (cw.thS > gap && cw.phase !== 'intro') { cw.thS = 0; if (r01() < 0.16) { const L = SCENE[waveMap(cw.m)].filter(e => e[1] === 'block'), k = tkey(...pick(L)), hole = ri(5); for (let i = 0; i < 5; i++) if (i !== hole) addThing(k, (i - 2) * 6, CWF.top - 6); } else putRandom(CWF.top - 6); } }
+  if (run) { cw.thS = (cw.thS || 0) + cw.v * dt; const gap = (cw.phase === 'mid' ? 13 : 8) - Math.min(2, cw.wave * 0.25); if (cw.thS > gap) { cw.thS = 0; if (r01() < 0.16) { const L = SCENE[waveMap(cw.m)].filter(e => e[1] === 'block'), k = tkey(...pick(L)), hole = ri(5); for (let i = 0; i < 5; i++) if (i !== hole) addThing(k, (i - 2) * 6, CW_FAR); } else putRandom(CW_FAR); } }
   else if (cw.phase === 'end' && cw.dock) { cw.thS = (cw.thS || 0) + dt; if (cw.thS > 0 && things.length < 4) { cw.thS = -260; putRandom(0, 5); } }
   for (const o of things.slice()) {
     const a = tact(o), R = tr(o); o.t += dt; if (o.st === 1 && a === 'spout') { o.left -= dt; if (o.left <= 0) { dropThing(o); continue; } if ((o.tick = (o.tick || 0) + dt) > 9) { o.tick = 0; for (const f of foes.slice()) { const d = Math.hypot(f.x - o.x, f.z - o.z); if (d < 5 + f.r) { f.dot = 20; if (!f.s) f.z -= 0.6; hitFoe(f, 6 * tScale(), o.by); } } eshots = eshots.filter(b => Math.hypot(b.x - o.x, b.z - o.z) > 4); } }
     const moving = a === 'car' || a === 'ball' || (a === 'roll' && o.st === 1); if (moving) { o.x += o.vx * dt; o.z += o.vz * dt; if (a !== 'car' && Math.abs(o.x) > CWF.x - R && o.x * o.vx > 0) o.vx *= -1; const kind = a === 'car' || o.st === 1 || a === 'roll'; if (kind) { o.done = o.done || new Set(); for (const f of foes.slice()) if (!o.done.has(f.id) && Math.hypot(f.x - o.x, f.z - o.z) < f.r + R) { o.done.add(f.id); hitFoe(f, 200 * tScale(), o.by || null); } if (cwBoss && !o.done.has(-1) && bossTouch(o.x, o.z, R)) { o.done.add(-1); hitBoss(130 * tScale(), o.by || null); breakThing(o, o.by); continue; } } }
-    if (!moving || a === 'roll' && !o.st) o.z += cw.v * dt; if (o.z > CWF.bot + 7 || o.z < CWF.top - 9 || Math.abs(o.x) > CWF.x + 12) { dropThing(o); continue; }
+    if (!moving || a === 'roll' && !o.st) o.z += cw.v * dt; if (moving && a !== 'car' && o.z < CWF.top - 5 && o.vz > 0) o.z += 0.6 * dt; if (a === 'car') { if (o.vz > 0 && o.z < -45) o.z += 0.83 * dt; if (Math.abs(o.x) > 44) o.x += o.vx * 2 * dt; } if (o.z > CW_GONE || o.z < CW_FAR - 20 || Math.abs(o.x) > CW_SIDE + 6) { dropThing(o); continue; }
     if (SOLID.has(a) && cwBoss && !cwBoss.gone && cwBoss.mv !== 'enter' && bossTouch(o.x, o.z, R * 0.5)) breakThing(o, null);
   }
   for (let i = nutfall.length - 1; i >= 0; i--) { const n = nutfall[i]; if ((n.t -= dt) <= 0) { nutfall.splice(i, 1); if (n.small) { tell('crumb', r1(n.x), r1(n.z)); cwBlast(n.x, n.z, 2.3, n.d, n.c, 0.5); } else { tell('boom', r1(n.x), r1(n.z), 1.5); cwBlast(n.x, n.z, 3.6, n.d, n.c, 0.4); } } }
   for (const p of players) { const c = dogOf(p); if (c.landed) { c.landed = 0; cwBlast(p.x, p.z, 4.2, 45 * tScale(), c, 0.6); tell('stomp', r1(p.x), r1(p.z)); } }
 }
+// something to look at from the very first step
+function seedTrack() { cw.thS = 0; for (let z = CW_FAR + 7; z < -37; z += 8) putRandom(z, 1.5); }
 const dropThing = o => { things = things.filter(q => q !== o); };
 // everything caught in it, bosses at a share
 function cwBlast(x, z, r, d, c, boss = 0.6) { if (!airHost()) return; for (const f of foes.slice()) if (Math.hypot(f.x - x, f.z - z) < r + f.r) hitFoe(f, d, c); if (cwBoss && bossDist(x, z) < r) hitBoss(d * boss, c); for (const o of things.slice()) if (Math.hypot(o.x - x, o.z - z) < r + 0.5) hurtThing(o, 90 * tScale(), c, o.x - x, o.z - z); }
@@ -52,7 +54,7 @@ function breakThing(o, c) {
   if (o.dead) return; o.dead = true; dropThing(o); const a = tact(o), x = r1(o.x), z = r1(o.z); if (a === 'boom') { tell('boom', x, z, 2.6); clearShots(x, z, 6); cwBlast(o.x, o.z, 6.2, 170 * tScale() * (1 + 0.35 * (c ? perk(c, 'wreck') : 0)), c, 0.8); return; } tell('smash', x, z);
   if (a === 'balls') tell('spill', x, z, c ? c.p.id : 0); else if (a === 'cuke') cwScare(x, z); else if (a === 'loot') dropLoot(x, z, r01() < 0.6 ? 'power' : 'crate'); else if (a === 'heal') dropLoot(x, z, 'heal'); else if (a === 'pup') dropLoot(x, z, 'pup'); else if (a === 'block' && r01() < 0.2) dropLoot(x, z, pick(['heal', 'bomb', 'shield']));
 }
-function cwScare(x, z) { tell('cuke', x, z); for (const f of foes) { f.st = Math.max(f.st, 170); if (!f.s) f.z = Math.max(CWF.top + 1, f.z - 1.5); } if (cwBoss) cwBoss.st = Math.max(cwBoss.st || 0, 80); }
+function cwScare(x, z) { tell('cuke', x, z); for (const f of foes) { f.st = Math.max(f.st, 170); if (!f.s) if (f.z > CWF.top + 2.5) f.z -= 1.5; } if (cwBoss) cwBoss.st = Math.max(cwBoss.st || 0, 80); }
 
 // ---------- a dog among it all. Runs for every dog on every machine, but only moves the ones that belong here ----------
 function trackDog(c, dt) {
@@ -71,7 +73,7 @@ const coverAt = b => things.some(o => tact(o) !== 'pad' && tact(o) !== 'cuke' &&
 
 // ---------- each map's twist: they get stranger as you go ----------
 const TWISTS = { park: ['Walkies', 'Shoot the scenery. Most of it does something'], yard: ['Mind the mower', 'It runs over cats as well'], beach: ['Tide’s in', 'The sea washes everyone sideways'], snow: ['Black ice', 'You’ll slide. Shoot the snowballs back up the hill'], night: ['Busy road', 'Look both ways. Cats don’t'], vet: ['Wrong dose', 'You may change size without warning'], kitchen: ['Fast food', 'The floor moves, and so do the meatballs'], rooftop: ['Bad weather', 'Gusts and lightning'], show: ['Judges’ choice', 'A new rule every few seconds'] };
-const cwCar = (y, s) => { tell('warn', 'beam', -s * 21, y, s * 1.571, 3.4, 75); cw.q.push([75, () => addThing(tkey('car', 'car'), -s * 24, y, { vx: s * 0.46 })]); }, cwMow = x => { tell('warn', 'lane', x, CWF.top - 6, 0, 3, 75); cw.q.push([75, () => addThing(tkey('mower', 'car'), x, CWF.top - 6, { vz: 0.4 })]); }, ballDown = (p, x = rr(-12, 12), v = 0.2) => addThing(tkey(p, 'ball'), x, CWF.top - 5, { vz: v });
+const cwCar = (y, s) => { tell('warn', 'beam', -s * 21, y, s * 1.571, 3.4, 75); cw.q.push([3, () => addThing(tkey('car', 'car'), -s * CW_SIDE, y, { vx: s * 0.46 })]); }, cwMow = x => { tell('warn', 'lane', x, CWF.top - 6, 0, 3, 75); addThing(tkey('mower', 'car'), x, CW_FAR, { vz: 0.4 }); }, ballDown = (p, x = rr(-12, 12), v = 0.2) => addThing(tkey(p, 'ball'), x, CW_FAR + 4, { vz: v });
 const CW_RULES = {      // what the judges can choose from
   size: ['Big dogs!', 'Trample everything', () => { tgo.big = 1.8; }], tiny: ['Tiny dogs!', 'Hard to hit, quick on your paws', () => { tgo.big = 0.55; }], ice: ['Polished floor', 'Wheee', () => { tgo.slip = 0.9; }], belt: ['Moving floor', 'One side goes up, the other comes down', () => { tgo.belt = r01() < 0.5 ? 1 : -1; }], wind: ['Hairdryers on', 'Lean into it', () => { tgo.wx = r01() < 0.5 ? 0.1 : -0.1; }], low: ['Low gravity', 'Every dash is a leap', () => { tgo.low = 1; }], tide: ['Who left the tap on?', 'Here comes the water', () => { cw.tide = 0; }], roll: ['The room is spinning', 'It’s not you', () => { tgo.roll = 0.16; }],
 };

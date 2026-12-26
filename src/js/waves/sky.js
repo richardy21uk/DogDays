@@ -59,12 +59,12 @@ function stepShots(dt) {
   const mine = players.filter(cwMine).map(dogOf), guards = players.map(dogOf).filter(c => cwUp(c) && (c.loafT > 0 || c.twirlT > 0));  const discs = pshots.filter(q => q.k === 'frisbee' || q.eat);
   for (let i = eshots.length - 1; i >= 0; i--) {
     const b = eshots[i], bt = b.t; b.t += dt; if (b.fuse) mineTick(b, bt); if (b.w) { const c = Math.cos(b.w * dt), s = Math.sin(b.w * dt), x = b.vx * c + b.vz * s; b.vz = -b.vx * s + b.vz * c; b.vx = x; } if (b.slow) { const q = Math.pow(b.slow, dt); b.vx *= q; b.vz *= q; }
-    b.x += b.vx * dt; b.z += b.vz * dt; let gone = b.x < -CWF.x - 5 || b.x > CWF.x + 5 || b.z > CWF.bot + 6 || b.z < CWF.top - 14 || b.t > 900;
+    b.x += b.vx * dt; b.z += b.vz * dt; let gone = b.x < -CWF.x - 5 || b.x > CWF.x + 5 || b.z > CWF.bot + 6 || b.z < CWF.top - 18 || b.t > 900;
     if (b.fuse && b.t >= b.fuse) { gone = true; boomFX(b.x, b.z, 0.8, 0xff4060); catSnd('es_burst', b.x, 0.7, 1, 4); spawnShots('ring', b.x, b.z, 0.2, b.n, 0.15 * cwDiff().spd, 0); }
     if (!gone) for (const c of guards) { const dx = b.x - c.p.x, dz = b.z - c.p.z, d = dx * dx + dz * dz; if (c.loafT > 0 && dz < 1.5 && d < 17) gone = true; else if (c.twirlT > 0 && d < 12) { gone = true; pshots.push({ k: 'back', x: b.x, z: b.z, vx: dx * 0.08, vz: -0.6, t: 0, life: 60, dmg: 14, r: 0.5, c, home: 0.05 }); } if (gone) { sparkFX(b.x, b.z, 0xffffff, 2); break; } }
-    if (!gone && !b.fuse && coverAt(b)) { gone = true; if (r01() < 0.4) sparkFX(b.x, b.z, 0xffffff, 1); }
+    if (!gone && !b.fuse && coverAt(b)) { gone = true; shotSplat(ESH_KEYS[b.k], b.x, b.z, false); }
     if (!gone && !b.fuse) for (const q of discs) if ((q.x - b.x) ** 2 + (q.z - b.z) ** 2 < (q.eatR ? q.eatR : q.eat ? q.r * q.r : 1.7)) { gone = true; sparkFX(b.x, b.z, 0xffc4ae, 2); break; }
-    if (!gone) for (const c of mine) { if (!cwUp(c) || c.inv > 0) continue; const dx = b.x - c.p.x, dz = b.z - c.p.z, R = b.r + 0.42 * tw.big; if (dx * dx + dz * dz < R * R) { gone = !b.fuse; hurtDog(c, 18); break; } }
+    if (!gone) for (const c of mine) { if (!cwUp(c) || c.inv > 0) continue; const dx = b.x - c.p.x, dz = b.z - c.p.z, R = b.r + 0.42 * tw.big; if (dx * dx + dz * dz < R * R) { gone = !b.fuse; shotSplat(ESH_KEYS[b.k], b.x, b.z, true); hurtDog(c, 18); break; } }
     if (gone) { eshots[i] = eshots[eshots.length - 1]; eshots.pop(); }
   }
 }
@@ -77,7 +77,7 @@ function stepDanger(dt) {
   const mine = players.filter(cwMine).map(dogOf);
   for (let i = danger.length - 1; i >= 0; i--) {
     const d = danger[i], was = d.t; d.t += dt; if (d.va && d.t > d.warn * 0.7) d.a += d.va * dt; if (d.owner) { const o = d.owner === -1 ? cwBoss : foes.find(f => f.id === d.owner); if (o) { d.x = o.x + (d.ox || 0); d.z = o.z + 1; } else if (d.t < d.warn || d.owner > 0) { danger.splice(i, 1); continue; } }
-    const live = d.t >= d.warn && d.t < d.warn + d.on; if (was < d.warn && live) { if (d.k === 'spot') { boomFX(d.x, d.z, d.w / 2.4, 0xff4060); addShake(0.12); } hitSnd(d); }
+    const live = d.t >= d.warn && d.t < d.warn + d.on; if (was < d.warn && live) { if (d.k === 'spot') { if (d.w < 2) shotSplat('milk', d.x, d.z, true); else { ringFX(d.x, d.z, 0xffb070, d.w * 1.3, 20); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; VX.put(VX.PUFF, d.x + Math.cos(a) * d.w * 0.6, 0.4, d.z + Math.sin(a) * d.w * 0.6, { vx: Math.cos(a) * 0.12, vz: Math.sin(a) * 0.12, vy: 0.02, drag: 0.05, s: 0.9, e: 2.6, life: 30, c: 0xe8dcc8, a: 0.65 }); } addShake(0.16); } } hitSnd(d); }
     if (live) for (const c of mine) { if (!cwUp(c) || c.inv > 0) continue; const dx = c.p.x - d.x, dz = c.p.z - d.z; let hit = false; if (d.k === 'spot') hit = dx * dx + dz * dz < (d.w + 0.2) ** 2; else if (d.k === 'lane') hit = Math.abs(dx) < d.w / 2 + 0.2; else { const s = Math.sin(d.a), q = Math.cos(d.a), f = dx * s + dz * q; hit = f > 0 && Math.abs(dx * q - dz * s) < d.w / 2 + 0.25; } if (hit) hurtDog(c, 27); }
     if (d.t > d.warn + d.on + 10) danger.splice(i, 1);
   }
@@ -215,10 +215,10 @@ const cwMult = () => Math.min(9, 1 + Math.floor(cw.combo / 20));
 
 // ---------- pickups (host moves them, everyone sees the same ones) ----------
 const lootGun = l => CWW_KEYS[1 + Math.floor((l.t / 78 + l.s) % (CWW_KEYS.length - 1))];
-function dropLoot(x, z, k) { if (loot.length < 12) loot.push({ id: cw.id++, k, x: clamp(x, -CWF.x + 2, CWF.x - 2), z: Math.max(z, CWF.top), vx: rr(-0.05, 0.05), vz: 0.045, t: 0, s: ri(9), got: 0 }); }
+function dropLoot(x, z, k, roll) { if (loot.length < 12) loot.push({ id: cw.id++, k, x: clamp(x, -CWF.x + 2, CWF.x - 2), z: roll ? CW_FAR : Math.max(z, CWF.top), vx: rr(-0.05, 0.05), vz: 0.045, t: 0, s: ri(9), got: 0 }); }
 function stepLoot(dt) {
   for (let i = loot.length - 1; i >= 0; i--) {
-    const l = loot[i]; l.t += dt; l.x += l.vx * dt; l.z += l.vz * dt; if (Math.abs(l.x) > CWF.x - 1) l.vx = -Math.sign(l.x) * Math.abs(l.vx); if (l.z > CWF.bot - 1 && l.t < 700) l.vz = -0.05; else if (l.z < 0 && l.vz < 0) l.vz = 0.045;
+    const l = loot[i]; if (l.z < CWF.top + 1) { l.z += 0.5 * dt; continue; } l.t += dt; l.x += l.vx * dt; l.z += l.vz * dt; if (Math.abs(l.x) > CWF.x - 1) l.vx = -Math.sign(l.x) * Math.abs(l.vx); if (l.z > CWF.bot - 1 && l.t < 700) l.vz = -0.05; else if (l.z < 0 && l.vz < 0) l.vz = 0.045;
     if (!airHost()) continue; let need = 0; for (const p of players) { const c = dogOf(p); if (!cwUp(c)) continue; const bit = 1 << p.id; if (l.got & bit) continue; need++; const d = Math.hypot(p.x - l.x, p.z - l.z), pull = 6.5 * perk(c, 'magnet'); if (l.to === c || (pull && d < pull)) { l.x += (p.x - l.x) * 0.09 * dt; l.z += (p.z - l.z) * 0.09 * dt; } if (d < 2.3) { l.got |= bit; takeLoot(c, l); need--; } }
     if (l.t > 900 || !need) loot.splice(i, 1);
   }

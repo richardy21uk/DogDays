@@ -35,6 +35,10 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Menu: nothing in front of your dog
+
+On the main menu, any prop standing between the camera and your dog (a trophy cabinet, an ice wall, a tunnel) is taken away while the menu is open, for the whole sway of the camera. Everything is back in its place before the match starts.
+
 ## Cat Waves: nothing pops in, a slower pace and new enemy shots (0.94)
 
 - **Nothing pops in.** Scenery, cats, bosses and pickups now start well past the furthest point any screen can see (`CW_FAR`, `CW_SIDE` and `CW_GONE` in `waves/data.js`) and roll or run into view. On the rooftop, cats climb over the edge.

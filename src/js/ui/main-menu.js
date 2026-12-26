@@ -20,12 +20,21 @@ const MODE_TIPS = { lds: 'Every dog for itself. Last one standing takes the roun
     b.addEventListener('click', () => { isBotSlot[i] = !isBotSlot[i]; players[i].isBot = isBotSlot[i]; lastCardSig = ''; drawLocal(); }); local.appendChild(b); } };
   drawLocal(); ms.addEventListener('toggle', drawLocal);
 })();
+// Nothing in the arena gets to stand between a close-up camera and your dog. `sees`: the camera spots to keep clear, [x, y, z] each.
+// Whatever is in the way is put out of sight, and comes back as soon as the close-up is over
+function inTheWay(p, sees) {
+  const out = []; for (const o of obstacles) { if (!o.mesh || topOf(o) < 0.7) continue; let hit = false; for (const [cx, , cz] of sees) { for (let i = 0; i <= 20 && !hit; i++) { const s = i / 20, x = lerp(p.x, cx, s), z = lerp(p.z, cz, s), dx = Math.max(0, Math.abs(x - o.x) - o.hx), dz = Math.max(0, Math.abs(z - o.z) - o.hz); if (dx * dx + dz * dz < (s < 0.08 ? 0.9 : 2.3 + s) ** 2) hit = true; } if (hit) break; } if (hit) out.push(o); } return out;
+}
+const menuHid = { sig: '', L: [] };
+onFrame(() => {
+  const p = state === 'menu' && menuOv() ? players[hostSlot] || players[0] : null, sig = p ? [arenaId, layoutKey, obstacles.length, p.x.toFixed(1), p.z.toFixed(1), menuOv.d.toFixed(1)].join() : ''; if (sig !== menuHid.sig) { for (const o of menuHid.L) o.mesh.visible = true; menuHid.L = []; menuHid.sig = sig; if (p) { const a = Math.atan2(-p.x, -p.z), d = menuOv.d; menuHid.L = inTheWay(p, [-0.35, -0.12, 0.12, 0.35].map(q => [p.x + Math.sin(a + q) * d, 3, p.z + Math.cos(a + q) * d])).filter(o => o.mesh.visible); } } for (const o of menuHid.L) o.mesh.visible = false;
+});
 // your chosen dog stands in the middle of the menu
 const menuWide = matchMedia('(min-width: 1000px) and (min-height: 561px)');
 function menuOv() {
   if (state !== 'menu' || !menuWide.matches || $('menu').classList.contains('hidden')) return null;
   const p = players[hostSlot] || players[0]; if (!p || !p.model) return null;
-  const tall = clamp((p.model.parts.head.position.y * (p.model.baseScale || 1)) / 1.9, 1, 1.6), a = Math.atan2(-p.x, -p.z) + Math.sin(performance.now() * 0.00035) * 0.35, d = 8 * tall;
+  const tall = clamp((p.model.parts.head.position.y * (p.model.baseScale || 1)) / 1.9, 1, 1.6), a = Math.atan2(-p.x, -p.z) + Math.sin(performance.now() * 0.00035) * 0.35, d = menuOv.d = 8 * tall;
   return [[p.x + Math.sin(a) * d, 3.1 * tall, p.z + Math.cos(a) * d], [p.x, 2.05 * tall, p.z]];
 }
 

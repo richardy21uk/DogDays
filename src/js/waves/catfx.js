@@ -38,7 +38,7 @@ const EFX = (() => {
   const all = () => [...Object.values(F), glow, tail, hot, floor, chev, tick, paw, blob];
 
   function open(w) {
-    close(); g = new THREE.Group(); g.name = 'cwTrack'; scene.add(g); const V = CWM.Bills, lite = settings.quality === 'low' || window.__autoLow || touchMode; for (const n of ESH_KEYS) { const k = CWM.kit(); MAKE[n](k, CWM.G); F[n] = new CWM.Flock(k.geo(), n === 'mine' ? 60 : 420, mat()); F[n].m.castShadow = !lite; g.add(F[n].m); }
+    close(); g = new THREE.Group(); g.name = 'cwTrack'; scene.add(g); const V = CWM.Bills, lite = settings.quality === 'low' || window.__autoLow || touchMode; for (const n of ESH_KEYS) { const k = CWM.kit(1); MAKE[n](k, CWM.G); F[n] = new CWM.Flock(k.geo(), n === 'mine' ? 60 : 420, mat()); F[n].m.castShadow = !lite; g.add(F[n].m); }
     floor = tint(new V(g, tapTex(), 60, 5, false, 1)); chev = tint(new V(g, chevTex(), 260, 6, false, 1)); tick = tint(new V(g, CWM.ringTex(), 80, 6, false, 1)); blob = tint(new V(g, softTex(), 700, 4, false, 1)); glow = tint(new V(g, softTex(), 1000, 7, false, 1)); tail = tint(new V(g, tailTex(), 1000, 8, false, 1)); hot = tint(new V(g, tailTex(), 1000, 9, true, 1));
     // drawn standing up to face you, but still hidden behind anything solid in front
     for (const B of [glow, tail, hot]) { const [uy, uz] = CWM.up(); B.uy = uy; B.uz = uz; } paw = new CWM.Flock(pawKit(WAVES[w].furs[0]).geo(), 24); g.add(paw.m);

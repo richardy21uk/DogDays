@@ -26,7 +26,7 @@ const CWR = (() => {
   // a weapon lying on the track is the weapon itself, turning on the spot
   function gunAt(k, i) { const L = guns[k] || (guns[k] = []); if (!L[i]) { const g = new THREE.Group(), w = buildWeaponModel(k); w.scale.setScalar(1.7); g.add(w); g.rotation.z = 0.35; root.add(g); L[i] = g; } return L[i]; }
   // ---------- the boss ----------
-  function bossUp(k) { bossGone(); const m = CWM.boss(k), sk = CWM.skin(), own = sk.clone(); own.userData = { fold: null }; for (const o of m.meshes) if (o.material === sk) o.material = own; m.own = own; m.k = k; m.g.position.set(0, 0, 0); m.g.updateMatrixWorld(true); m.lift = -new THREE.Box3().setFromObject(m.g).min.y + (HOVER[k] || 0); m.g.position.set(0, m.lift, -60); root.add(m.g); bossM = m; }
+  function bossUp(k) { bossGone(); const m = CWM.boss(k), sk = CWM.skin(), own = CWM.dressSkin(sk.clone()); own.userData = { fold: null }; for (const o of m.meshes) if (o.material === sk) o.material = own; m.own = own; m.k = k; m.g.position.set(0, 0, 0); m.g.updateMatrixWorld(true); m.lift = -new THREE.Box3().setFromObject(m.g).min.y + (HOVER[k] || 0); m.g.position.set(0, m.lift, -60); root.add(m.g); bossM = m; }
   function bossGone() { if (!bossM) return; root && root.remove(bossM.g); cwFree(bossM.g); bossM.own.dispose(); bossM = null; }
   function drawBoss(dt, t) {
     const b = cwBoss; if (!b) { if (bossM) bossGone(); return; } const id = b.k; if (!bossM || bossM.k !== id) bossUp(id); const m = bossM, g = m.g, u = b.gone ? Math.min(1, b.mt / 150) : 0, was = b.vis || 0; b.vis = was + dt; const air = HOVER[id];

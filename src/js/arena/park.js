@@ -135,6 +135,7 @@ function sqLeap(o, to, then) { o.st = 1; o.t = 0; o.from = [o.x, o.y, o.z]; o.to
 function squirrelUpdate(dt) {
   if (themeKey !== 'park' || netRole === 'client') return; if (!squirrels.length) { if (parkTrees.length) squirrelReset(); return; }
   for (const o of squirrels) {
+    if ((o.st === 1 && !(o.from && o.to)) || (o.st > 1 && !Number.isFinite(o.s))) { o.s = sqNearest(o.x, o.z)[0]; o.st = 2; o.t = 60; o.d = o.d || 1; }      // you've just taken over from a host who left mid-leap
     if (o.st === 0) { o.t -= dt; if (o.t <= 0) { const p = parkTrees[o.tree], [s] = sqNearest(p.x, p.z), w = sqAt(s); o.s = s; sqLeap(o, [w[0], w[1], w[2]], 2); } }
     else if (o.st === 1) { o.t += dt; const q = Math.min(1, o.t / o.len), f = o.from, t = o.to; o.x = lerp(f[0], t[0], q); o.z = lerp(f[2], t[2], q); o.y = lerp(f[1], t[1], q) + Math.sin(q * Math.PI) * 1.5; if (q >= 1) { o.st = o.then; o.t = o.st === 0 ? rand(200, 460) : rand(50, 150); if (o.st === 2) o.d = dice() < 0.5 ? 1 : -1; else o.a = Math.atan2(-o.x, -o.z); } }
     else if (o.st === 2) { o.t -= dt; const nx = squirrels.some(p => p !== o && p.st > 1 && Math.hypot(p.x - o.x, p.z - o.z) < 1.5 && (sqAt(o.s + o.d)[0] - o.x) * (p.x - o.x) + (sqAt(o.s + o.d)[2] - o.z) * (p.z - o.z) > 0); if (nx) o.d *= -1; o.s += SQN.run * o.d * dt; const w = sqAt(o.s); o.x = w[0]; o.y = w[1]; o.z = w[2]; o.a = w[3] + (o.d < 0 ? Math.PI : 0); if (o.t <= 0 && !w[5] && w[4] !== 2) { o.st = 3; o.t = rand(50, 170); o.a = Math.atan2(-o.x, -o.z); } }

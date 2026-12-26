@@ -11,7 +11,7 @@ const wayHid = e => e.t < WAYS[e.k].wait && e.k !== 'pass' && e.k !== 'hop', way
 // how high off the ground they are
 function wayY(e, z = 0) {
   const t = e.t, W = WAYS[e.k]; if (e.k === 'hop') { const u = clamp((t - 44) / 36, 0, 1); return Math.sin(u * Math.PI) * 4.2; } if (e.k === 'dig') { const u = clamp((t - 46) / 24, 0, 1); return u <= 0 ? -3 : Math.sin(u * Math.PI) * 3.4 - (1 - Math.min(1, u * 5)) * 1.6; }
-  if (e.k === 'prop') { const u = clamp((t - W.wait) / 28, 0, 1); return Math.sin(u * Math.PI) * 3.6 + (1 - u) * 0.8; } if (e.k === 'chute') { const u = clamp(t / 112, 0, 1); return ((z - CWC.top) / 1.49 + 6) * (1 - u); } return 0;
+  if (e.k === 'prop') { const u = clamp((t - W.wait) / 28, 0, 1); return Math.sin(u * Math.PI) * 3.6 + (1 - u) * 0.8; } if (e.k === 'chute') { const u = clamp(t / 112, 0, 1); return ((z - CWC.top) * Math.tan(Math.max(0.02, CWC.pitch - HFOV)) + 6) * (1 - u); } return 0;
 }
 const wayTilt = e => (e.k === 'hop' && e.t > 44 && e.t < 80 ? Math.sin((e.t - 44) / 36 * Math.PI * 2) * 0.4 : e.k === 'dig' && e.t < 70 ? -0.5 * (1 - (e.t - 46) / 24) : 0);
 // on the roof they climb up over the edge

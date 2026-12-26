@@ -35,6 +35,13 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Cat Waves: five cameras, a new postman, and a model and texture pass (0.96)
+
+- **Cameras.** Classic, From above, Low, Close up and Behind my dog. V, the View button on a controller, the camera button on a phone, or Choose a wave on the menu. Remembered for next time. `CW_VIEWS` in `waves/world.js`. No view can see further than where things set off from, so nothing pops in, and arrows point at anybody off the edge when the camera follows you. Two people on one keyboard share the views that show the whole track.
+- **The postman** is new: a proper uniform, cap, satchel, letters, face and hands. **The Postmaster General** has a greatcoat, gold braid, a sack of post and a giant rubber stamp, and his cardboard boxes have gone.
+- **Every cat, boss and creature** has smoother shapes, rounded edges and a real surface: striped fur, feathers, woven cloth, wood grain, card, brushed metal, gold and leather. One material works it all out from what each part is made of (`KIND` in `waves/models.js`). The umbrella cat's umbrella is finally one umbrella.
+- **The crowd** at the Dog Show run is dogs instead of coloured balls.
+
 ## Cat Waves: captains, close calls and no dead air (0.95)
 
 - **No more empty track.** The game watches how many cats are about and sends the next lot early if the track is about to empty. `cwWant` in `waves/captains.js` sets how busy it gets.

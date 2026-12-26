@@ -31,9 +31,10 @@ function voxWarm() { if (!settings.announcer) return; const want = [...VOX_ANY, 
 function voxStep() { if (voxBusy >= 2 || !voxQ.length) return; voxBusy++; voxFile(voxQ.shift()).finally(() => { voxBusy--; setTimeout(voxStep, 30); }); }
 // how much a line matters: a bigger moment cuts in, a smaller one lets the current line finish
 const voxRank = k => /wins|won$|draw|tie-at|king-of/.test(k) ? 5 : /top-dog|good-boy|best-in-show|takes-the-round|nobody-scores/.test(k) ? 4 : /strike|mailman|boss|big-fat|goooal|fetch-team|cleared|packing/.test(k) ? 3 : /^bark$/.test(k) ? 1 : 2;
-async function casterSpeak(text) {
-  const k = voxFind(text); if (!k || !settings.announcer || !settings.annVol || audioCtx.state !== 'running') return;
-  const rank = voxRank(k), t0 = performance.now(), busy = () => vox.now && audioCtx.currentTime < vox.until - 0.25; if (busy() && rank < vox.rank) return;
+function casterSpeak(text) { const k = voxFind(text); return k ? voxPlay(k, voxRank(k)) : undefined; }
+async function voxPlay(k, rank) {
+  if (!settings.announcer || !settings.annVol || audioCtx.state !== 'running') return;
+  const t0 = performance.now(), busy = () => vox.now && audioCtx.currentTime < vox.until - 0.25; if (busy() && rank < vox.rank) return;
   const me = ++vox.seq, raw = await voxFile(k); if (!raw || me !== vox.seq || performance.now() - t0 > 1200) return;      // too late to be worth saying
   let buf; try { buf = await audioCtx.decodeAudioData(raw.slice(0)); } catch (e) { return; }
   if (me !== vox.seq || (busy() && rank < vox.rank)) return;

@@ -1,6 +1,6 @@
 // Puts the game together: src/page.html + src/css + src/js (in the order listed in src/order.json) + src/img -> index.html
 // Run with:  node build.mjs
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = dirname(fileURLToPath(import.meta.url)), src = join(root, 'src'), read = f => readFileSync(join(src, f), 'utf8');
 const order = JSON.parse(read('order.json'));
-const game = order.map(n => read(`js/${n}.js`)).join('').replace(/\n$/, '');
+const calls = readdirSync(join(root, 'voice')).filter(f => /^call-[\w-]+\.mp3$/.test(f)).map(f => `'${f.slice(0, -4)}'`).join(', ');      // the announcer's call-outs that have been recorded so far
+const game = order.map(n => read(`js/${n}.js`)).join('').replace(/\n$/, '').replace('/*CALLS*/', () => calls);
 
 // a typing mistake should stop here, not on somebody's screen
 const check = join(tmpdir(), 'dogdays-check.mjs'); writeFileSync(check, game);

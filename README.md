@@ -35,6 +35,12 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Cat Waves: shoot all the way round, proper parachutes, more call-outs (0.99)
+- **Aim anywhere.** Shots used to stop at 70 degrees either side of straight ahead. They now go wherever you point, to the side and behind you, with a mouse, a controller or a thumb. The Bone-merang comes back from any direction.
+- **Parachutes.** The lines run from the edge of the canopy to a pack on the cat's back, and stay joined as it swings.
+- **The announcer calls more.** Every boss, every Cat Waves surprise, captains, knock-downs, spare lives and last lives, plus arena hazards in the other modes.
+- **Adding recordings:** `announcer-lines.json` lists what each call should say. Put `call-*.mp3` files in `voice/` and run `node build.mjs`; until a line is recorded, a short clip from the first session plays instead.
+
 ## Cat Waves: balance pass (0.98)
 - **Upgrades last the whole run.** Weapons used to be golden by the end of wave 1. They now climb about a level a wave and top out around wave 6 or 7. The next pip on the weapon bar fills up as you go.
 - **Fewer pickups, worth more.** Less than half as many drops, shields are rarer, and treats turn up more when the pack is hurt.

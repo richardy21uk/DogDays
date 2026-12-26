@@ -35,6 +35,17 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Cat Waves: ways in, link shots, choosing your route, and a proper ending (0.93)
+
+- **Cats arrive from everywhere.** They leap the fence, dig up through the ground (or lift a drain cover on hard floors), parachute in, burst out of the scenery, stroll in from the side, or run up from behind. Each has a warning: rustling, a mound, a circle on the ground, red paw prints. Nobody can hurt you until they've landed. Only about one in ten still walks on from the top. `waves/arrive.js`
+- **Enemy sounds.** `waves/catsounds.js` has about 70 new ones: one for each kind of shot, a warning and an impact for beams, lanes and spots, ticking mines, arrivals, knocks while you hit the bigger ones, a send-off for every enemy, and a voice for each boss.
+- **Learning it.** First time through, wave 1 is shooting, wave 2 adds power shots, wave 3 adds pack attacks, with one short prompt each. "Teach me as I go" in Choose a wave turns it on or off.
+- **Link shots** replace passing shots. Line up with a friend, both shooting the same way, for about a second, and one enormous shot comes out. More dogs in the row make it bigger.
+- **Pack attacks** only get the slow motion and title card with four or more ingredients.
+- **Saved runs.** Saved at the start of each wave. "Carry on your run" on the menu, and Retry, bring back weapons, upgrades, score, lives and route.
+- **Choose your route.** After an upgrade the pack votes: an easier map and a spare life, or a harder one with golden weapons for that wave. The Dog Show is always last. The Road is unchanged. `waves/journey.js`
+- **The last fight.** Mr. Whiskers slips off twice and sends in bosses you've already beaten. His last life takes a pack attack from everybody standing. If it doesn't come off, fewer are needed next time. `waves/finale.js`
+
 ## Cat Waves: everything dogs bark at, and pack attacks (0.92)
 
 - **Nine new troublemakers besides the cats:** squirrels who steal your pickups, postmen who throw the post but run from dogs who get close, birds who aim from above, charging geese, vacuum cleaners that pull you in, bikes, a doorbell that keeps bringing visitors, hedgehogs who curl up, and gardeners with leaf blowers.

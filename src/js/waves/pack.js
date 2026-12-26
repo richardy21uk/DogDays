@@ -1,13 +1,13 @@
 // =====================================================================
 // CAT WAVES 5d. THE PACK: everything that gets better when dogs do it together, whether there are two of you or eight
 //     Pack attacks: power shots and special moves used close together melt into one big finish. Every dog who joins adds what they've got.
-//     Passing shots: shoot past a friend and your shot picks up whatever they're carrying.
+//     Link shots: line up with a friend, both shooting the same way, and it builds into one enormous shot.
 //     Hand-me-downs: a dog at full level passes spare upgrades on, and once everybody's there, weapons turn gold.
 // =====================================================================
 const PK_W = 26, chainOf = s => String(s || '').split(',').filter(Boolean).map(q => q.split(':').map(Number)).filter(q => players[q[0]] && (q[1] < 9 ? CWW_KEYS[q[1]] : SPECIALS[q[1] - 10])).slice(0, 16);      // [dog, what]. What: 0 to 8 are weapons, 10 to 17 special moves
 const JOIN_COST = 50, joined = (c, sp) => !!cw.ch && chainOf(cw.ch.s).some(([i, k]) => i === c.p.id && (k > 8) === sp), altCost = c => (cw.ch && cw.ch.s && !joined(c, false) ? JOIN_COST : 100);
 function joinChain(c, code) {
-  if (!airHost() || cwBusy() || cw.chCd > 0) return; if (!cw.ch) cw.ch = { t: 200, s: '' }; if (joined(c, code > 8)) return; cw.ch.s += (cw.ch.s ? ',' : '') + c.p.id + ':' + code; const L = chainOf(cw.ch.s), dogs = new Set(L.map(q => q[0])).size; cw.ch.t = Math.max(cw.ch.t, 110); if (dogs >= cwLive().length) cw.ch.t = Math.min(cw.ch.t, 45); tell('joined', L.length, c.p.id);
+  if (!airHost() || cwBusy() || cw.chCd > 0 || cw.lk) return; if (!cw.ch) cw.ch = { t: 200, s: '' }; if (joined(c, code > 8)) return; cw.ch.s += (cw.ch.s ? ',' : '') + c.p.id + ':' + code; const L = chainOf(cw.ch.s), dogs = new Set(L.map(q => q[0])).size; cw.ch.t = Math.max(cw.ch.t, 110); if (dogs >= cwLive().length) cw.ch.t = Math.min(cw.ch.t, 45); tell('joined', L.length, c.p.id);
 }
 const PACK_REST = 1320;      // how long before the pack can do it again
 function stepChain(dt) { if (cw.chCd > 0) cw.chCd -= dt; if (!cw.ch) return; if (cw.phase === 'clear' || cw.phase === 'pick' || cw.phase === 'over') { cw.ch = null; return; } if ((cw.ch.t -= dt) > 0) return; const s = cw.ch.s, L = chainOf(s); cw.ch = null; if (L.length < 2) cw.chCd = 240; else { cw.chCd = PACK_REST; cw.fuses = (cw.fuses | 0) + 1; tell('fuse', s); } }
@@ -47,9 +47,20 @@ function startFuse(s) {
 }
 function stepFuse(dt) { const H = airHost(); for (let i = fz.length - 1; i >= 0; i--) { const e = fz[i], was = e.t; e.t += dt; if (e.t < 0) continue; if (e.t >= e.next) { e.next = Math.max(e.next + e.F[0], e.t); if (e.F[0] <= 1 || e.t < e.life) e.F[1](e, H, dt); } if (e.t >= e.life) fz.splice(i, 1); } }
 
-// ---------- passing shots: a friend's ring gives your shot a bit of what they've got ----------
-const INFUSE = { blaster: b => { b.shove = Math.max(b.shove || 0, 0.6); }, kibble: b => { b.splash = Math.max(b.splash || 0, 2.2); }, tennis: b => { b.hop = (b.hop || 0) + 2; }, squeaky: b => { b.home = Math.max(b.home || 0, 0.07); }, bone: b => { if (!b.pierce) { b.pierce = 1; b.hit = new Map(); } }, frisbee: b => { b.eat = 1; b.eatR = 1.1; }, flea: b => { b.itch = 1; }, hose: b => { b.wet = b.wet || 0.12; }, sniper: b => { b.dmg *= 1.35; } };
-function passShot(b) { if (b.inf || b.mega || b.sc > 1.9 || b.small || b.k === 'back' || b.orb !== undefined || b.t < 2) return; for (const p of players) { const c = dogOf(p); if (c === b.c || !cwUp(c) || (p.x - b.x) ** 2 + (p.z - b.z) ** 2 > 2.2) continue; const w = c.w[c.cur]; b.inf = w; b.dmg *= 1.15; if (w !== b.k) INFUSE[w](b); b.glow = CWW[w].col; if (b.k !== 'flea' && b.k !== 'hose' || r01() < 0.2) VX.put(VX.RING, b.x, CWF.y, b.z, { s: 0.4, e: 2, life: 10, c: b.glow, a: 0.9, glow: 1.2, floor: false }); if (airHost()) cw.passes = (cw.passes | 0) + 1; return; } }
+// ---------- lining up: stand in a row with a friend, both shooting the same way, and it builds into one enormous shot ----------
+const LINK_T = 55, LINK_REST = 540;
+// the friend this dog is shooting past, if there is one
+function linkOf(a) { if (!cwUp(a) || !a.fire) return null; const s = Math.sin(a.a), k = -Math.cos(a.a); let b = null, d = 12; for (const q of cwLive()) { if (q === a || !q.fire || Math.abs(q.a - a.a) > 0.5) continue; const x = q.p.x - a.p.x, z = q.p.z - a.p.z, f = x * s + z * k; if (f > 1.1 && f < d && Math.abs(x * k - z * s) < 1.15 + f * 0.05) { d = f; b = q; } } return b; }
+function stepLink(dt) {
+  for (const p of players) { const c = dogOf(p); if (c.lkCd > 0) c.lkCd -= dt; const q = cw.phase === 'fly1' || cw.phase === 'fly2' || cw.phase === 'mid' || cw.phase === 'end' ? linkOf(c) : null; if (q && !(c.lkCd > 0) && !(q.lkCd > 0) && !lastLife()) { c.lkTo = q; const w = c.lk || 0; c.lk = w + dt; if (w < 10 && c.lk >= 10 && (p === localDog() || q.p === localDog())) cwSnd('lk_hum', p.x, 0.7); } else { c.lk = Math.max(0, (c.lk || 0) - 2 * dt); if (!c.lk) c.lkTo = null; } }
+  if (!airHost()) return; for (const c of cwLive()) { if (!(c.lk >= LINK_T)) continue; const L = [c]; for (let q = c.lkTo; q && !L.includes(q) && L.length < 8; q = q.lk > 12 ? q.lkTo : null) L.push(q); for (let n = 0; n < 6; n++) { const q = cwLive().find(o => o.lk > 12 && o.lkTo === L[0] && !L.includes(o)); if (!q) break; L.unshift(q); } cw.links = (cw.links | 0) + 1; tell('link', L.map(o => o.p.id).join(','), r2(c.a)); break; }
+}
+CWE.link = (s, a) => {
+  const L = String(s).split(',').map(i => players[+i]).filter(Boolean).map(dogOf); if (L.length < 2) return; const f = L[L.length - 1], n = L.length, S = Math.sin(a), Z = -Math.cos(a), pw = (1 + cw.wave * 0.23) * (0.8 + 0.2 * n), k = ['bone', 'frisbee', 'tennis', 'squeaky'].includes(f.w[f.cur]) ? f.w[f.cur] : 'blaster', x = f.p.x + S * 2, z = f.p.z + Z * 2, col = CWW[L[0].w[L[0].cur]].col;
+  for (const c of L) { c.lk = 0; c.lkTo = null; c.lkCd = LINK_REST; c.p.recoil = 1; ringFX(c.p.x, c.p.z, CWW[c.w[c.cur]].col, 5); } raw(k, x, z, S * 0.8, Z * 0.8, { dmg: 105 * pw, r: 2.0 + n * 0.3, sc: 3.4 + n * 0.5, life: 60, pierce: 9999, hit: new Map(), re: 16, eat: 1, shove: 1.4, bs: 1.25, glow: col, c: f });
+  L.slice(0, -1).forEach((c, j) => { const w = c.w[c.cur], e = w === 'hose' || w === 'sniper' ? 'blaster' : w; for (let i = 0; i < 6; i++) { const q = (i - 2.5) * 0.11; raw(e, x + Z * (i - 2.5) * 0.7, z - S * (i - 2.5) * 0.7, Math.sin(a + q) * (0.95 - j * 0.08), -Math.cos(a + q) * (0.95 - j * 0.08), { dmg: 24 * pw, r: 0.8, sc: 1.6, life: 70, glow: CWW[w].col, c, ...(w === 'tennis' ? { hop: 3 } : w === 'squeaky' ? { home: 0.08, splash: 2 } : w === 'flea' ? { itch: 1 } : w === 'hose' ? { wet: 0.4 } : w === 'bone' || w === 'frisbee' || w === 'sniper' ? { pierce: 4, hit: new Map() } : {}) }); } });
+  boomFX(x, z, 1.6, col); addShake(0.35); cwSnd('lk_shot', x, L.some(c => c.p === localDog()) ? 1 : 0.6); if (L.some(c => c.p === localDog())) cwToast(`🔗 ${['', '', 'Double', 'Triple', 'Four-dog', 'Five-dog', 'Six-dog', 'Seven-dog', 'Whole pack'][n]} shot!`);
+};
 // what the pack is carrying: different weapons help everybody, matching pairs help each other
 function packBond() { const L = cwLive(), kinds = new Set(L.map(c => c.w[c.cur])).size; for (const c of L) c.bond = 1 + 0.03 * Math.max(0, kinds - 1) + (L.some(q => q !== c && q.w[q.cur] === c.w[c.cur] && Math.hypot(q.p.x - c.p.x, q.p.z - c.p.z) < 9) ? 0.12 : 0); cw.kinds = kinds; }
 // a full dog passes the bone on: first to whoever needs it most, then it goes gold
@@ -62,5 +73,10 @@ function handDown(c, n) {
 Object.assign(CWE, {
   joined(n, id) { const p = players[id]; if (!p) return; ringFX(p.x, p.z, 0xffd54f, 6 + n); wplay('bell', 0.7, 0.8 + n * 0.12, 0.5); }, gave(a, b) { const p = players[a], q = players[b]; if (!p || !q) return; for (let i = 0; i < 8; i++) VX.put(VX.SPARK, lerp(p.x, q.x, i / 7), 1.5 + Math.sin(i / 7 * 3.14) * 2, lerp(p.z, q.z, i / 7), { s: 0.9, e: 0.1, life: 14 + i * 3, c: 0xffd54f, glow: 1.6, floor: false }); if (q === localDog()) cwToast(`🎁 ${p.netName || p.name} passed you an upgrade`); },
   gold(id) { const p = players[id]; if (!p) return; ringFX(p.x, p.z, 0xffd54f, 9, 40); boomFX(p.x, p.z, 1.2, 0xffd54f); fxLocal('fanfare'); const c = dogOf(p); if (p === localDog()) cwToast(`🌟 Golden ${CWW[c.w[c.cur]].name}!`); else killFeed(`🌟 <b>${esc(dogLabel(p))}</b> has a golden weapon`); },
-  fuse(s) { const L = chainOf(s); if (L.length < 2) return; const I = startFuse(s); cw.slowT = 46; addShake(0.9); fuseCard(L, I); fxLocal('howl', L[0][0]); L.slice(0, 5).forEach(([i], j) => setTimeout(() => { if (inAir()) playBark(i, 'kibble', 0.9); }, 90 + j * 110)); sting('won'); let x = 0, z = 0; for (const [i] of L) { x += players[i].x / L.length; z += players[i].z / L.length; } ringFX(x, z, 0xffe9a8, 9, 34); ringFX(x, z, CWW[CWW_KEYS[L[0][1]]] ? CWW[CWW_KEYS[L[0][1]]].col : 0xffd54f, 13, 44); boomFX(x, z, 2, 0xffd54f); CWC.focus = { x, z: z - 4, t: 60, k: 0.86 }; },
+  // four or more ingredients get the whole show. Anything smaller is over in a flash
+  fuse(s) {
+    const L = chainOf(s); if (L.length < 2) return; const I = startFuse(s), big = L.length > 3 || !!(cw.fin && cw.fin.st >= 5) || cw.finT > 0; cw.finT = 0; let x = 0, z = 0; for (const [i] of L) { x += players[i].x / L.length; z += players[i].z / L.length; } const col = CWW[CWW_KEYS[L[0][1]]] ? CWW[CWW_KEYS[L[0][1]]].col : 0xffd54f;
+    if (big) { cw.slowT = 46; addShake(0.9); fuseCard(L, I); fxLocal('howl', L[0][0]); L.slice(0, 5).forEach(([i], j) => setTimeout(() => { if (inAir()) playBark(i, 'kibble', 0.9); }, 90 + j * 110)); sting('won'); CWC.focus = { x, z: z - 4, t: 60, k: 0.86 }; } else { cw.slowT = Math.max(cw.slowT || 0, 9); addShake(0.4); fuseTag(L, I); cwSnd('lk_shot', x, 0.7, 1.15); playBark(L[0][0], 'kibble', 0.8); }
+    ringFX(x, z, 0xffe9a8, 9, 34); ringFX(x, z, col, 13, 44); boomFX(x, z, big ? 2 : 1.4, 0xffd54f);
+  },
 });

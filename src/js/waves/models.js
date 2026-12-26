@@ -89,8 +89,8 @@ const CWM = (() => {
   }
   const _m = new THREE.Matrix4();
   const parts = { kit, G, BUILD, shade, wheels, RUNNERS, ONE, spinKit };
-  function foeFlocks(root, wave) {
-    const W = WAVES[wave], out = {}, kinds = new Set([...W.foes, 'kit', 'dart', 'glide', 'fat', 'mouse', ...(wave > 4 ? ['bub'] : []), ...(wave > 3 ? ['trojan'] : []), ...(wave > 6 ? ['piano'] : [])]); kinds.delete('stack'); for (const q of BARK_KINDS) if (BARKS[W.map].includes(q) || q === 'squirrel' || q === 'postman' || q === 'door' || Object.values(MOMENTS).some(M => M.barks && M.barks.includes(q) && M.from <= wave)) kinds.add(q);
+  function foeFlocks(root, m) {
+    const wave = Math.max(m, cw.wave), W = WAVES[m], out = {}, kinds = new Set([...W.foes, 'kit', 'dart', 'glide', 'fat', 'mouse', ...(wave > 4 ? ['bub'] : []), ...(wave > 3 ? ['trojan'] : []), ...(wave > 6 ? ['piano'] : [])]); kinds.delete('stack'); for (const q of BARK_KINDS) if (BARKS[W.map].includes(q) || q === 'squirrel' || q === 'postman' || q === 'door' || Object.values(MOMENTS).some(M => M.barks && M.barks.includes(q) && M.from <= wave)) kinds.add(q);
     for (const f of kinds) { const n = f === 'kit' ? 40 : 24; const one = ONE.has(f); out[f] = W.furs.map((fur, i) => one && i ? null : Array.from({ length: RUNNERS.has(f) ? STEPS : 1 }, (_, q) => { const k = kit(); BUILD[f](k, { fur, hat: W.hat, bird: parts.BIRDS[W.map], seed: i, step: RUNNERS.has(f) ? q / STEPS * 6.283 : undefined }); const F = new Flock(k.geo(), n); root.add(F.m); return F; })); if (one) out[f] = [out[f][0], out[f][0], out[f][0]]; if (spinKit[f]) { const k = kit(); spinKit[f](k); out['~' + f] = new Flock(k.geo(), n, f === 'bub' ? matCacheGet('cwbub', () => { const q = new THREE.MeshStandardMaterial({ color: 0xbfe9ff, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.34, depthWrite: false }); q.userData.fold = null; return q; }) : null); if (f === 'bub') out['~bub'].m.castShadow = false; root.add(out['~' + f].m); } }
     return out;
   }

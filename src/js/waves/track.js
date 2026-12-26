@@ -27,10 +27,10 @@ const twReset = () => { Object.assign(tw, TW0, { de: 0 }); Object.assign(tgo, TW
 // ---------- putting things down ----------
 function addThing(k, x, z, o = {}) { if (k < 0 || things.length > 15) return null; const a = TKINDS[k][1], h = T_HP[a] * (a === 'boom' || a === 'cuke' ? 1 : tScale()), q = { id: cw.id++, k, x, z, hp: h, max: h, st: 0, vx: 0, vz: 0, t: 0, fl: 0, ...o }; things.push(q); return q; }
 const roomFor = (x, z, r) => !things.some(o => Math.hypot(o.x - x, o.z - z) < tr(o) + r + 2.2);
-function putRandom(z, spread = 0) { const L = SCENE[waveMap(cw.wave)].filter(e => e[1] !== 'car' && e[1] !== 'ball'); if (!cw.bag || !cw.bag.length) cw.bag = shuffle(L.slice()); const e = r01() < 0.09 ? ['*cuke', 'cuke'] : cw.bag.pop(), k = tkey(...e); for (let i = 0; i < 8; i++) { const x = rr(-12.5, 12.5), y = z + rr(-spread, spread); if (roomFor(x, y, 1.6)) return addThing(k, x, y); } }
+function putRandom(z, spread = 0) { const L = SCENE[waveMap(cw.m)].filter(e => e[1] !== 'car' && e[1] !== 'ball'); if (!cw.bag || !cw.bag.length) cw.bag = shuffle(L.slice()); const e = r01() < 0.09 ? ['*cuke', 'cuke'] : cw.bag.pop(), k = tkey(...e); for (let i = 0; i < 8; i++) { const x = rr(-12.5, 12.5), y = z + rr(-spread, spread); if (roomFor(x, y, 1.6)) return addThing(k, x, y); } }
 function stepTrack(dt) {
   if (cwBusy() && cw.phase !== 'intro') return; const run = cw.phase === 'fly1' || cw.phase === 'fly2' || cw.phase === 'mid' || cw.phase === 'intro';
-  if (run) { cw.thS = (cw.thS || 0) + cw.v * dt; const gap = (cw.phase === 'mid' ? 13 : 8) - Math.min(2, cw.wave * 0.25); if (cw.thS > gap && cw.phase !== 'intro') { cw.thS = 0; if (r01() < 0.16) { const L = SCENE[waveMap(cw.wave)].filter(e => e[1] === 'block'), k = tkey(...pick(L)), hole = ri(5); for (let i = 0; i < 5; i++) if (i !== hole) addThing(k, (i - 2) * 6, CWF.top - 6); } else putRandom(CWF.top - 6); } }
+  if (run) { cw.thS = (cw.thS || 0) + cw.v * dt; const gap = (cw.phase === 'mid' ? 13 : 8) - Math.min(2, cw.wave * 0.25); if (cw.thS > gap && cw.phase !== 'intro') { cw.thS = 0; if (r01() < 0.16) { const L = SCENE[waveMap(cw.m)].filter(e => e[1] === 'block'), k = tkey(...pick(L)), hole = ri(5); for (let i = 0; i < 5; i++) if (i !== hole) addThing(k, (i - 2) * 6, CWF.top - 6); } else putRandom(CWF.top - 6); } }
   else if (cw.phase === 'end' && cw.dock) { cw.thS = (cw.thS || 0) + dt; if (cw.thS > 0 && things.length < 4) { cw.thS = -260; putRandom(0, 5); } }
   for (const o of things.slice()) {
     const a = tact(o), R = tr(o); o.t += dt; if (o.st === 1 && a === 'spout') { o.left -= dt; if (o.left <= 0) { dropThing(o); continue; } if ((o.tick = (o.tick || 0) + dt) > 9) { o.tick = 0; for (const f of foes.slice()) { const d = Math.hypot(f.x - o.x, f.z - o.z); if (d < 5 + f.r) { f.dot = 20; if (!f.s) f.z -= 0.6; hitFoe(f, 6 * tScale(), o.by); } } eshots = eshots.filter(b => Math.hypot(b.x - o.x, b.z - o.z) > 4); } }
@@ -79,7 +79,7 @@ const cwBanner = (a, b) => tell('twist', a, b);
 function stepTwist(dt) {
   if (cwBusy()) { if (cw.phase !== 'intro') Object.assign(tgo, TW0); } else {
     cw.q = cw.q || []; for (const j of cw.q.slice()) if ((j[0] -= dt) <= 0) { cw.q = cw.q.filter(q => q !== j); if (!cw.dock) j[1](); }
-    const k = waveMap(cw.wave), road = !cw.dock; if ((cw.twT -= dt) <= 0) {
+    const k = waveMap(cw.m), road = !cw.dock; if ((cw.twT -= dt) <= 0) {
       cw.twN = (cw.twN | 0) + 1; const n = cw.twN; cw.twT = 780;
       if (k === 'park') cw.twT = 9999; else if (k === 'yard') { if (road) { cwMow(rr(-12, 12)); if (n > 2) cwMow(target().x); } } else if (k === 'beach') { cw.tide = 0; cw.twT = 900; if (road && n % 2) ballDown('*beach', rr(-12, 12), 0.16); } else if (k === 'snow') { if (road) { ballDown('*snow'); if (n > 2) cw.q.push([90, () => ballDown('*snow')]); } cw.twT = 620; }
       else if (k === 'night') { if (road) { const s = n % 2 ? 1 : -1; cwCar(clamp(target().z + rr(-4, 1), -10, 9), s); if (n > 1) cw.q.push([50, () => cwCar(rr(-12, 6), -s)]); } cw.twT = 520; } else if (k === 'vet') { const b = [1.8, 1, 0.55, 1][(n - 1) % 4]; tgo.big = b; if (b !== 1) cwBanner(b > 1 ? 'Growth jab!' : 'Shrinking syrup!', b > 1 ? 'You’re huge. Trample them' : 'You’re tiny, quick and hard to hit'); cw.twT = b === 1 ? 420 : 700; }
@@ -120,7 +120,7 @@ function stepMoment(dt, u) {
 
 // ---------- what everybody sees ----------
 Object.assign(CWE, {
-  twist(a, b) { cwTwist(String(a), String(b)); }, warn(k, x, z, a, w, t) { spawnDanger(k === 'lane' ? 'lane' : 'beam', x, z, a, w, t, 0); cwSnd('servo', x, 0.6, 0.8); },
+  twist(a, b) { cwTwist(String(a), String(b)); }, warn(k, x, z, a, w, t) { spawnDanger(k === 'lane' ? 'lane' : 'beam', x, z, a, w, t, 0); catSnd('in_drive', x, 0.9, 1, 10); },
   smash(x, z) { boomFX(x, z, 0.9, 0xd8b27a); vBits(VX.CHIP, 12, x, 1, z, { v0: 0.05, v1: 0.18, u0: 0.06, u1: 0.22, g: 0.011, c: [0xb98452, 0xe0c79a, 0x8a5a34], s: 0.3, life: 50, vr: 0.4 }); cwSnd('hit_bone', x, 0.8, 0.8); }, kick(x, z) { ringFX(x, z, 0xffffff, 4); cwSnd('bounce_tennis', x, 0.9, 0.6); }, crumb(x, z) { HIT.kibble(x, 1, z, 0, 0); if (r01() < 0.3) cwSnd('hit_kibble', x, 0.4); }, stomp(x, z) { ringFX(x, z, 0xffe08a, 5); addShake(0.2); cwSnd('thud', x, 0.8, 0.8); for (let i = 0; i < 8; i++) { const a = i * 0.785; VX.put(VX.PUFF, x, 0.4, z, { vx: Math.cos(a) * 0.13, vz: Math.sin(a) * 0.13, drag: 0.06, s: 0.7, e: 1.8, life: 24, c: 0xe8dcc4, a: 0.6 }); } },
   spill(x, z, id) { const c = dogOf(players[id] || players[0]); for (let i = 0; i < 14; i++) { const a = -Math.PI / 2 + (i / 13 - 0.5) * 3.6; pshots.push({ k: 'tennis', x, z, vx: Math.cos(a) * 0.7, vz: Math.sin(a) * 0.7, t: 0, life: 150, dmg: 16 * tScale(), r: 0.6, hop: 3, wall: 3, c, id: i }); } boomFX(x, z, 0.8, 0xd4ff3a); cwSnd('tennis', x, 0.8); },
   cuke(x, z) { ringFX(x, z, 0x5bbf6a, 26, 40); boomFX(x, z, 1.2, 0x5bbf6a); sfx.hiss(); fxLocal('squeak'); if (r01() < 0.6) cwToast('🥒 Cucumber! The cats are horrified'); }, nut(x, z) { spawnDanger('spot', x, z, 0, 3.2, 40, 0); nutsV.push({ x, z, t: 40 }); },

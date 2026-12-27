@@ -99,7 +99,7 @@ function wplay(k, v = 1, rate = 1, wet = 1, delay = 0) {
   const R = WREC[k]; if (!R || audioCtx.state !== 'running') return; const near = v >= 0.95; if (wvoices > (near ? 36 : 22)) return;      // your own shots always get through
   const have = wbuf[k] ? wbuf[k].filter(Boolean).length : 0, n = Math.max(1, have < R[2] ? have : R[2]); let i = Math.floor(dice() * n); if (n > 1 && i === wlast[k]) i = (i + 1) % n; wlast[k] = i;
   const s = audioCtx.createBufferSource(), g = audioCtx.createGain(); s.buffer = wmake(k, i); s.playbackRate.value = rate * (R[4] ? 1 : rand(0.96, 1.04)); g.gain.value = R[1] * v * rand(0.92, 1); s.connect(g); g.connect(sfxOut || sfxGain); if (wet) { const w = audioCtx.createGain(); w.gain.value = wet; g.connect(w); w.connect(shotSend); }
-  wvoices++; s.onended = () => { wvoices--; g.disconnect(); }; s.start(delay ? audioCtx.currentTime + delay : 0);
+  wvoices++; s.onended = () => { wvoices--; g.disconnect(); }; s.start(delay ? audioCtx.currentTime + delay : 0); return g;
 }
 const hoseV = {};
 function hoseOn(id) { const p = players[id]; if (!p || audioCtx.state !== 'running') return; let h = hoseV[id]; if (!h) { const s = audioCtx.createBufferSource(), g = audioCtx.createGain(), n = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null; s.buffer = hoseLoop(); s.loop = true; s.playbackRate.value = rand(0.97, 1.03); g.gain.value = 0; s.connect(g); if (n) { g.connect(n); n.connect(sfxGain); } else g.connect(sfxGain); s.start(0, dice()); h = hoseV[id] = { s, g, n, t: 0 }; wplay('hoseOn', p === localDog() ? 1 : 0.55); } h.t = audioCtx.currentTime + 0.36; }

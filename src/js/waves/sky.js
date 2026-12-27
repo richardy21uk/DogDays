@@ -30,7 +30,7 @@ const ringFX = (x, z, col, size, life = 24) => VX.put(VX.RING, x, 0.2, z, { m: V
 Object.assign(CWE, {
   die(x, z, t, v) { const w = WAVES[cw.m], f = FOES[FOE_KEYS[t]]; if (!f) return; const s = f.r / 1.1; boomFX(x, z, s, 0xff8a3c); furFX(x, z, new THREE.Color(w.furs[v % 3]).getHex(), s); cwSnd(f.hp > 80 ? 'boom' : 'thud', x, f.hp > 80 ? 0.34 : 0.5, f.hp > 80 ? 1.35 : 1.2); catSnd(BYE[FOE_KEYS[t]] || 'by_cat', x, 0.75, 1, 3); if (f.hp > 80) addShake(0.16); },
   boom(x, z, s) { boomFX(x, z, s); cwSnd('boom', x, Math.min(1, 0.45 + s * 0.2), 1.15); addShake(Math.min(0.6, 0.12 * s)); },
-  shot(...a) { spawnShots(...a); },
+  shot(...a) { spawnShots(...a); if (a[8]) CWR.fired(a[8]); },
   zone(...a) { spawnDanger(...a); },
   wipeShots(x, z, r) { clearShots(x, z, r); },
   move(id, k, x, z, dx, dz) { const p = players[id]; if (p) doMove(dogOf(p), k, x, z, dx, dz); },
@@ -47,20 +47,25 @@ function fxLocal(k, ...a) { try { sfx[k](...a); } catch (e) {} }
 
 // ---------- the cats' shots: launched by pattern, so a hundred of them is one short message ----------
 //   fan: n shots across `ex` radians round angle a    ring: all the way round, ex = curl    line: one behind another    wall: right across with a gap at x    mine: goes off after ex frames
-function spawnShots(pat, x, z, a, n, spd, k, ex = 0) {
-  const K = ESH[ESH_KEYS[k]] || ESH.orb, add = (px, pz, ang, v, o) => { if (eshots.length < 900) eshots.push({ x: px, z: pz, vx: Math.sin(ang) * v, vz: Math.cos(ang) * v, k, r: K.r, t: 0, w: 0, dead: false, ...o }); };
+// goo: what a coughed-up furball leaves behind. Everybody's browser makes its own, in the same places, and it slows down dogs who tread in it
+let goo = [];
+const inGoo = p => goo.some(g => g.t > 8 && (p.x - g.x) ** 2 + (p.z - g.z) ** 2 < 5.8);
+function spawnShots(pat, x, z, a, n, spd, k, ex = 0, from = 0) {
+  const O = from ? CWR.muz(from) : null;      // it starts at the paw, mouth or barrel it came from, and drops to the height shots travel at
+  const K = ESH[ESH_KEYS[k]] || ESH.orb, add = (px, pz, ang, v, o) => { if (eshots.length < 900) eshots.push({ ...(O && { ox: O.x - px, oy: O.y - CWF.y, oz: O.z - pz }), x: px, z: pz, vx: Math.sin(ang) * v, vz: Math.cos(ang) * v, k, r: K.r, t: 0, w: 0, dead: false, ...o }); };
   if (pat === 'fan') for (let i = 0; i < n; i++) add(x, z, a + (n > 1 ? (i / (n - 1) - 0.5) * ex : 0), spd);
   else if (pat === 'ring') for (let i = 0; i < n; i++) add(x, z, a + i / n * 6.2832, spd, { w: ex });
   else if (pat === 'line') for (let i = 0; i < n; i++) add(x, z, a, spd * (1 - i * (ex || 0.12)));
   else if (pat === 'wall') for (let i = -CWF.x; i <= CWF.x; i += ex || 2.2) { if (Math.abs(i - x) < 3.4) continue; add(i, z, 0, spd); }
-  else if (pat === 'mine') { const d = Math.max(20, ex); eshots.push({ x, z, vx: Math.sin(a) * spd, vz: Math.cos(a) * spd, k, r: K.r, t: 0, w: 0, fuse: d, n, slow: 0.965 }); }
+  else if (pat === 'mine') { const d = Math.max(20, ex); eshots.push({ x, z, vx: Math.sin(a) * spd, vz: Math.cos(a) * spd, k, r: K.r, t: 0, w: 0, fuse: d, n, slow: 0.965, ...(O && { ox: O.x - x, oy: O.y - CWF.y, oz: O.z - z }) }); }
 }
 function stepShots(dt) {
+  for (let i = goo.length - 1; i >= 0; i--) { const g = goo[i]; g.t += dt; g.z += cw.v * dt; if (g.t > 420 || g.z > CWF.bot + 6) goo.splice(i, 1); }
   const mine = players.filter(cwMine).map(dogOf), guards = players.map(dogOf).filter(c => cwUp(c) && (c.loafT > 0 || c.twirlT > 0));  const discs = pshots.filter(q => q.k === 'frisbee' || q.eat);
   for (let i = eshots.length - 1; i >= 0; i--) {
     const b = eshots[i], bt = b.t; b.t += dt; if (b.fuse) mineTick(b, bt); if (b.w) { const c = Math.cos(b.w * dt), s = Math.sin(b.w * dt), x = b.vx * c + b.vz * s; b.vz = -b.vx * s + b.vz * c; b.vx = x; } if (b.slow) { const q = Math.pow(b.slow, dt); b.vx *= q; b.vz *= q; }
     b.x += b.vx * dt; b.z += b.vz * dt; let gone = b.x < -CWF.x - 5 || b.x > CWF.x + 5 || b.z > CWF.bot + 6 || b.z < CWF.top - 18 || b.t > 900;
-    if (b.fuse && b.t >= b.fuse) { gone = true; boomFX(b.x, b.z, 0.8, 0xff4060); catSnd('es_burst', b.x, 0.7, 1, 4); spawnShots('ring', b.x, b.z, 0.2, b.n, 0.15 * cwDiff().spd, 0); }
+    if (b.fuse && b.t >= b.fuse) { gone = true; const hair = ESH_KEYS[b.k] === 'hair'; if (hair) { gooSplat(b.x, b.z); goo.push({ x: b.x, z: b.z, t: 0, a: r01() * 6 }); if (goo.length > 9) goo.shift(); } else { boomFX(b.x, b.z, 0.8, 0xff4060); catSnd('es_burst', b.x, 0.7, 1, 4); } spawnShots('ring', b.x, b.z, 0.2, b.n, (hair ? 0.12 : 0.15) * cwDiff().spd, ESH_KEYS.indexOf(hair ? 'hair' : 'star')); }
     if (!gone) for (const c of guards) { const dx = b.x - c.p.x, dz = b.z - c.p.z, d = dx * dx + dz * dz; if (c.loafT > 0 && dz < 1.5 && d < 17) gone = true; else if (c.twirlT > 0 && d < 12) { gone = true; pshots.push({ k: 'back', x: b.x, z: b.z, vx: dx * 0.08, vz: -0.6, t: 0, life: 60, dmg: 14, r: 0.5, c, home: 0.05 }); } if (gone) { sparkFX(b.x, b.z, 0xffffff, 2); break; } }
     if (!gone && !b.fuse && coverAt(b)) { gone = true; shotSplat(ESH_KEYS[b.k], b.x, b.z, false); }
     if (!gone && !b.fuse) for (const q of discs) if ((q.x - b.x) ** 2 + (q.z - b.z) ** 2 < (q.eatR ? q.eatR : q.eat ? q.r * q.r : 1.7)) { gone = true; sparkFX(b.x, b.z, 0xffc4ae, 2); break; }
@@ -73,12 +78,14 @@ function clearShots(x, z, r) { for (let i = eshots.length - 1; i >= 0; i--) { co
 // ---------- danger areas: always drawn first, and only then do they hurt ----------
 //   beam: a line from (x, z) at angle a, w wide    lane: straight down at x    spot: a circle
 function spawnDanger(k, x, z, a, w, warn, on, va = 0, owner = 0) { danger.push({ k, x, z, a, w, warn, on, va, t: 0, owner }); if (warn > 20) warnSnd(danger[danger.length - 1]); }
+// where something that's rolling down a lane has got to
+const rollZ = d => lerp(d.z - 2, CWF.bot + 9, clamp((d.t - d.warn) / d.on, 0, 1));
 function stepDanger(dt) {
   const mine = players.filter(cwMine).map(dogOf);
   for (let i = danger.length - 1; i >= 0; i--) {
-    const d = danger[i], was = d.t; d.t += dt; if (d.va && d.t > d.warn * 0.7) d.a += d.va * dt; if (d.owner) { const o = d.owner === -1 ? cwBoss : foes.find(f => f.id === d.owner); if (o) { d.x = o.x + (d.ox || 0); d.z = o.z + 1; } else if (d.t < d.warn || d.owner > 0) { danger.splice(i, 1); continue; } }
+    const d = danger[i], was = d.t; d.t += dt; if (d.va && d.k === 'beam' && d.t > d.warn * 0.7) d.a += d.va * dt; if (d.owner) { const o = d.owner === -1 ? cwBoss : foes.find(f => f.id === d.owner); if (o) { d.x = o.x + (d.ox || 0); d.z = o.z + 1; } else if (d.t < d.warn || d.owner > 0) { danger.splice(i, 1); continue; } }
     const live = d.t >= d.warn && d.t < d.warn + d.on; if (was < d.warn && live) { if (d.k === 'spot') { if (d.w < 2) shotSplat('milk', d.x, d.z, true); else { ringFX(d.x, d.z, 0xffb070, d.w * 1.3, 20); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; VX.put(VX.PUFF, d.x + Math.cos(a) * d.w * 0.6, 0.4, d.z + Math.sin(a) * d.w * 0.6, { vx: Math.cos(a) * 0.12, vz: Math.sin(a) * 0.12, vy: 0.02, drag: 0.05, s: 0.9, e: 2.6, life: 30, c: 0xe8dcc8, a: 0.65 }); } addShake(0.16); } } hitSnd(d); }
-    if (live) for (const c of mine) { if (!cwUp(c) || c.inv > 0) continue; const dx = c.p.x - d.x, dz = c.p.z - d.z; let hit = false; if (d.k === 'spot') hit = dx * dx + dz * dz < (d.w + 0.2) ** 2; else if (d.k === 'lane') hit = Math.abs(dx) < d.w / 2 + 0.2; else { const s = Math.sin(d.a), q = Math.cos(d.a), f = dx * s + dz * q; hit = f > 0 && Math.abs(dx * q - dz * s) < d.w / 2 + 0.25; } if (hit) hurtDog(c, 27); }
+    if (live) for (const c of mine) { if (!cwUp(c) || c.inv > 0) continue; const dx = c.p.x - d.x, dz = c.p.z - d.z; let hit = false; if (d.k === 'spot') hit = dx * dx + dz * dz < (d.w + 0.2) ** 2; else if (d.k === 'lane') hit = Math.abs(dx) < d.w / 2 + 0.2 && c.p.z > d.z - 3 && (!d.va || Math.abs(c.p.z - rollZ(d)) < 3.2); else { const s = Math.sin(d.a), q = Math.cos(d.a), f = dx * s + dz * q; hit = f > 0 && Math.abs(dx * q - dz * s) < d.w / 2 + 0.25; } if (hit) hurtDog(c, 27); }
     if (d.t > d.warn + d.on + 10) danger.splice(i, 1);
   }
 }
@@ -120,7 +127,7 @@ function airInput(p, dt, pads) {
   if (ci === 0) { const solo = netRole === 'client' || players.filter(q => !q.isBot && !q.remotePeer).length <= 1; if (solo) { if (keys.ArrowUp) o.mz--; if (keys.ArrowDown) o.mz++; if (keys.ArrowLeft) o.mx--; if (keys.ArrowRight) o.mx++; } o.fire = mouseDown || !!keys.Space; o.alt = o.alt || mouseRight || !!touch.bite; o.roll = o.roll || !!keys.ShiftRight; if (touch.active) { if (Math.hypot(touch.mx, touch.mz) > 0.15) { o.mx = touch.mx; o.mz = touch.mz; } o.fire = touch.fire; o.roll = o.roll || touch.dash; o.bomb = o.bomb || touch.bomb; o.special = o.special || touch.special; o.swap = o.swap || touch.reload; } }
   const g = pads[ci]; if (g && g.connected) { const a = i => g.axes[i] || 0, b = i => !!(g.buttons[i] && g.buttons[i].pressed); if (Math.hypot(a(0), a(1)) > 0.2) { o.mx = a(0); o.mz = a(1); } if (b(12)) o.mz = -1; if (b(13)) o.mz = 1; if (b(14)) o.mx = -1; if (b(15)) o.mx = 1; o.fire = o.fire || b(7) || b(0); o.alt = o.alt || b(5); o.roll = o.roll || b(1) || b(4); o.swap = o.swap || b(2); o.special = o.special || b(3); o.bomb = o.bomb || b(6); }
   // where to point the gun: the mouse, the right stick, or by itself if you have neither
-  const gx = g && g.connected ? g.axes[2] || 0 : 0, gz = g && g.connected ? g.axes[3] || 0 : 0; if (Math.hypot(gx, gz) > 0.35) o.a = cwAng(gx, gz); else if (ci === 0 && touch.active) { if (touch.aiming) o.a = cwAng(touch.ax, touch.az); } else if (ci === 0 && mouseSeen && !(g && g.connected)) o.a = cwAng(mouseWorld.x - p.x, mouseWorld.z - p.z);
+  const gx = g && g.connected ? g.axes[2] || 0 : 0, gz = g && g.connected ? g.axes[3] || 0 : 0; if (Math.hypot(gx, gz) > 0.35) o.a = cwAng(gx, gz); else if (ci === 0 && touch.active) { if (touch.aiming) o.a = cwAng(touch.ax, touch.az); } else if (ci === 0 && mouseSeen && !(g && g.connected)) { o.a = cwAng(mouseWorld.x - p.x, mouseWorld.z - p.z); o.ad = Math.hypot(mouseWorld.x - p.x, mouseWorld.z - p.z); }
   if (settings.cwAuto === true) o.fire = true; return o;
 }
 // aim: 0 is straight up the run, and it goes all the way round, so you can shoot to the side and behind you
@@ -129,7 +136,7 @@ function autoAim(c) { const p = c.p; let a = 0, bs = 1e9; for (const f of foes) 
 const edge = (c, k, on) => { const was = c.was[k]; c.was[k] = on; return on && !was; };
 // running: quick to answer, with a little glide. Everybody does this for the dogs they own
 function runDog(c, o, dt) {
-  const p = c.p; let l = Math.hypot(o.mx, o.mz), mx = o.mx, mz = o.mz; if (l > 1) { mx /= l; mz /= l; l = 1; } const sp = 0.3 * (1 + 0.1 * perk(c, 'zoom')) * (c.fire ? 0.86 : 1) * (tw.big > 1.3 ? 0.92 : tw.big < 0.8 ? 1.22 : 1) * (p.x < tw.edge && !(c.leap > 0) ? 0.8 : 1), g = 1 - Math.pow(lerp(0.62, 0.968, c.leap > 0 ? 0 : tw.slip), dt);      // not shooting makes you a bit quicker
+  const p = c.p; let l = Math.hypot(o.mx, o.mz), mx = o.mx, mz = o.mz; if (l > 1) { mx /= l; mz /= l; l = 1; } const sp = 0.3 * (1 + 0.1 * perk(c, 'zoom')) * (c.fire ? 0.86 : 1) * (tw.big > 1.3 ? 0.92 : tw.big < 0.8 ? 1.22 : 1) * (p.x < tw.edge && !(c.leap > 0) ? 0.8 : 1) * (goo.length && !(c.leap > 0) && inGoo(p) ? 0.55 : 1), g = 1 - Math.pow(lerp(0.62, 0.968, c.leap > 0 ? 0 : tw.slip), dt);      // not shooting makes you a bit quicker
   if (edge(c, 'roll', o.roll) && c.rollCd <= 0 && c.ramT <= 0) { const q = l > 0.1 ? l : 1; c.dx = l > 0.1 ? mx / q : 0; c.dz = l > 0.1 ? mz / q : -1; if (Math.abs(c.dx) < 0.2 && l <= 0.1) c.dz = -1; c.roll = 16; c.rollCd = 78 * (1 - 0.2 * Math.min(3, perk(c, 'zoom'))); c.inv = Math.max(c.inv, 20); fxLocal('whoosh'); if (tw.low && !(c.leap > 0)) { leapDog(c, 0); } }
   if (c.ramT > 0) { const up = c.ramT > 20 ? -0.62 : 0.5; c.vx += (mx * sp - c.vx) * g; c.vz = up; } else if (c.roll > 0) { const v = 0.72 * (c.roll > 5 ? 1 : 0.6); c.vx = c.dx * v; c.vz = c.dz * v; } else { c.vx += (mx * sp - c.vx) * g; c.vz += (mz * sp - c.vz) * g; }
   p.x = clamp(p.x + c.vx * dt, -CWF.x, CWF.x); p.z = clamp(p.z + c.vz * dt, CWF.top + 3, CWF.bot); c.fire = !!o.fire && cw.phase !== 'clear' && c.digT <= 0 && c.ramT <= 0;
@@ -160,7 +167,7 @@ function shoot(c, dt) {
   if (w === 'sniper') { if (!cwUp(c)) { c.chg = 0; return; } if (on) c.chg += dt / hurry; if (c.cool > 0 || !(c.chg > 0) || (on && c.chg < CHARGE)) return; q = Math.min(1, c.chg / CHARGE); c.chg = 0; } else { c.chg = 0; if (!on) return; }
   if (w === 'hose') fxHose(c.p.id); if (c.cool > 0) return; const rate = w === 'flea' ? lerp(7.5, 3.4, Math.min(1, c.heat / 90)) : G.rate; c.cool = Math.max(c.cool + rate * hurry, 0.5); G.go(c, L, q); c.p.recoil = Math.min(1, 0.3 + (w === 'sniper' ? 46 * q : rate) * 0.016); c.flash = w;
   if (G.vol) { if (me) wplay(w, G.vol * (0.5 + 0.5 * q), 1, 0.25); else if (r01() < 0.35) cwSnd(w, c.p.x, G.vol * 0.35); if (r01() < (me ? 0.12 : 0.05)) playBark(c.p.id, w, me ? 0.35 : 0.2); }
-  if (c.pup > 0) for (let i = 0; i < c.pup; i++) if ((c.pc = (c.pc | 0) + 1) % 2 === 0 || rate > 10) bang(c, 'blaster', { s: i ? 2.2 : -2.2, v: 0.95, dmg: 2.6 + cw.wave * 0.25, r: 0.4, small: 1 });
+  if (c.pup > 0) for (let i = 0; i < c.pup; i++) if ((c.pc = (c.pc | 0) + 1) % 2 === 0 || rate > 10) bang(c, 'blaster', { s: i ? 2.2 : -2.2, d: Math.atan2(i ? -2.2 : 2.2, clamp(c.ad || 16, 6, 40)), v: 0.95, dmg: 2.6 + cw.wave * 0.25, r: 0.4, small: 1 });
 }
 // ---------- power shots: every weapon has one. Hitting cats fills the bar ----------
 //   re: hits the same cat again after that long    eat: swallows cat shots    orb: circles the dog    park: stops and stays
@@ -241,7 +248,7 @@ function airStep(dt, pads) {
     if (c.out) continue; const ox = p.x, oz = p.z;
     if (cwMine(p)) {
       if (c.down > 0) { const o = p.isBot ? { mx: 0, mz: 0 } : airInput(p, dt, pads); p.x = clamp(p.x + clamp(o.mx, -1, 1) * 0.05 * dt, -CWF.x, CWF.x); p.z = clamp(p.z + clamp(o.mz, -1, 1) * 0.05 * dt, CWF.top + 6, CWF.bot); c.fire = false; }
-      else { const o = p.isBot ? cwBot(c, dt) : airInput(p, dt, pads); if (cw.phase === 'intro' && !p.isBot && !o.mx && !o.mz) { const [hx, hz] = cwSpot(p.id, players.length); o.mx = clamp((hx - p.x) * 0.3, -1, 1); o.mz = clamp((hz - p.z) * 0.3, -1, 1); } c.ta = cw.phase === 'clear' || cw.phase === 'intro' ? 0 : p.isBot ? autoAim(c) + Math.sin(cw.time * 0.05 + p.id * 2) * BOT_SKILL[BOT_SKILL[cwLevel()] ? cwLevel() : 'normal'].wob : o.a ?? autoAim(c); runDog(c, o, dt); if (!cwBusy()) { if (edge(c, 'bomb', o.bomb)) { if (H) useBomb(c); else if (c.bombs > 0) c.n.b++; } if (edge(c, 'special', o.special) && c.sp <= 0) { if (H) useSp(c, o.mx, o.mz); else { c.sp = spTime(c); c.n.q++; c.sdx = o.mx; c.sdz = o.mz; doMove(c, spKey(c), p.x, p.z, o.mx, o.mz); } } if (edge(c, 'alt', o.alt) && c.pow >= altCost(c)) { if (H) useAlt(c, c.a); else c.n.p++; } if (edge(c, 'swap', o.swap)) { if (H) swapGun(c); else if (c.w[1]) c.n.k++; } } }
+      else { const o = p.isBot ? cwBot(c, dt) : airInput(p, dt, pads); if (cw.phase === 'intro' && !p.isBot && !o.mx && !o.mz) { const [hx, hz] = cwSpot(p.id, players.length); o.mx = clamp((hx - p.x) * 0.3, -1, 1); o.mz = clamp((hz - p.z) * 0.3, -1, 1); } c.ta = cw.phase === 'clear' || cw.phase === 'intro' ? 0 : p.isBot ? autoAim(c) + Math.sin(cw.time * 0.05 + p.id * 2) * BOT_SKILL[BOT_SKILL[cwLevel()] ? cwLevel() : 'normal'].wob : o.a ?? autoAim(c); c.ad = o.ad; runDog(c, o, dt); if (!cwBusy()) { if (edge(c, 'bomb', o.bomb)) { if (H) useBomb(c); else if (c.bombs > 0) c.n.b++; } if (edge(c, 'special', o.special) && c.sp <= 0) { if (H) useSp(c, o.mx, o.mz); else { c.sp = spTime(c); c.n.q++; c.sdx = o.mx; c.sdz = o.mz; doMove(c, spKey(c), p.x, p.z, o.mx, o.mz); } } if (edge(c, 'alt', o.alt) && c.pow >= altCost(c)) { if (H) useAlt(c, c.a); else c.n.p++; } if (edge(c, 'swap', o.swap)) { if (H) swapGun(c); else if (c.w[1]) c.n.k++; } } }
     } else if (c.tx !== undefined) { const q = Math.min(1, 0.32 * dt); p.x += (c.tx - p.x) * q; p.z += (c.tz - p.z) * q; if (Math.hypot(c.tx - p.x, c.tz - p.z) > 9) { p.x = c.tx; p.z = c.tz; } }
     c.bank += (clamp((p.x - ox) / dt * 3.2, -1, 1) - c.bank) * Math.min(1, 0.18 * dt); c.a = wrapAngle(c.a + wrapAngle(c.ta - c.a) * Math.min(1, (p.isBot ? 0.2 : 0.45) * dt));      // the short way round
     trackDog(c, dt); if (cwMine(p) && !cwBusy() && c.down <= 0) { barkPull(c, dt); p.x = clamp(p.x, -CWF.x, CWF.x); p.z = clamp(p.z, CWF.top + 3, CWF.bot); } c.gx = (p.x - ox) / dt; c.gz = (p.z - oz) / dt - cw.v; shoot(c, dt);

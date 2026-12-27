@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 const root = dirname(fileURLToPath(import.meta.url)), src = join(root, 'src'), read = f => readFileSync(join(src, f), 'utf8');
 const order = JSON.parse(read('order.json'));
 const calls = readdirSync(join(root, 'voice')).filter(f => /^call-[\w-]+\.mp3$/.test(f)).map(f => `'${f.slice(0, -4)}'`).join(', ');      // the announcer's call-outs that have been recorded so far
-const game = order.map(n => read(`js/${n}.js`)).join('').replace(/\n$/, '').replace('/*CALLS*/', () => calls);
+const sfxHas = {}; for (const f of readdirSync(join(root, 'sfx')).sort()) { const m = /^(\w+)-\d+\.(mp3|wav|ogg)$/.exec(f); if (m) (sfxHas[m[1]] = sfxHas[m[1]] || []).push(f); }      // real recordings that take over from the made-up sounds
+const game = order.map(n => read(`js/${n}.js`)).join('').replace(/\n$/, '').replace('/*CALLS*/', () => calls).replace('/*SFX*/', () => ` ${Object.entries(sfxHas).map(([k, L]) => `${k}: ${JSON.stringify(L)}`).join(', ')} `);
 
 // a typing mistake should stop here, not on somebody's screen
 const check = join(tmpdir(), 'dogdays-check.mjs'); writeFileSync(check, game);

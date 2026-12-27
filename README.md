@@ -35,6 +35,17 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Bosses with real moves, real barks and a sound pass (1.00)
+
+- **Every boss and halfway boss attacks with its body**, and what flies out makes sense. `waves/bosses.js` has a wind-up, strike and recovery for each move, and shots leave from the paw, mouth, cannon or tool that threw them. Everybody online sees the same pose.
+- **Admiral Fluffbeard** turns his ship side-on and fires yarn from each cannon in turn, then comes about for the other side.
+- **The Abominable Snowcat** retches and coughs up furballs. They burst, and leave a slimy puddle that slows you down.
+- **The pups** stand either side of wherever you're aiming, and their shots meet at your cursor.
+- **Real dog barks**, a different dog for each breed, four or five takes each. A new bark cuts off the last one. Credits in `THIRD-PARTY-NOTICES.md`.
+- **Sound pass.** All 241 made-up sounds were measured the way an ear hears them and about 80 re-levelled. Sounds that were nearly all bass can now be heard on a phone or laptop. New sounds for all the boss moves.
+- **Your own recordings.** Put `<sound>-<take>.mp3` in `sfx/`, run `node build.mjs`, and it takes over from the made-up sound, trimmed and levelled by itself (`audio/real-sounds.js`). `tools/sound-maker` makes the ones that are wanted on a PC with an NVIDIA card.
+- **Fixed:** cats in a Cone of Shame looked like black discs.
+
 ## Cat Waves: shoot all the way round, proper parachutes, more call-outs (0.99)
 - **Aim anywhere.** Shots used to stop at 70 degrees either side of straight ahead. They now go wherever you point, to the side and behind you, with a mouse, a controller or a thumb. The Bone-merang comes back from any direction.
 - **Parachutes.** The lines run from the edge of the canopy to a pack on the cat's back, and stay joined as it swings.

@@ -1,0 +1,634 @@
+[
+ {
+  "name": "yelp",
+  "rank": 1,
+  "takes": 4,
+  "secs": 0.7,
+  "where": "your dog is hit",
+  "prompt": "a small dog yelps once in surprise, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "howl",
+  "rank": 1,
+  "takes": 3,
+  "secs": 2.8,
+  "where": "the howl special and emote",
+  "prompt": "a dog howls once, long and clear, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "pant",
+  "rank": 1,
+  "takes": 3,
+  "secs": 0.8,
+  "where": "tired dogs",
+  "prompt": "a happy dog panting quickly, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "vb_cat",
+  "rank": 1,
+  "takes": 4,
+  "secs": 1.8,
+  "where": "the Grillfather, the Chef and the runaway trolley",
+  "prompt": "a very large angry tomcat growling yowl, deep and threatening, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "vb_toff",
+  "rank": 1,
+  "takes": 4,
+  "secs": 1.6,
+  "where": "Captain Catnip, Dr Purr and Baron von Whiskers",
+  "prompt": "a posh haughty cat, two short smug meows, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "vb_yeti",
+  "rank": 1,
+  "takes": 4,
+  "secs": 1.9,
+  "where": "the yeti",
+  "prompt": "a huge furry monster cat roars, deep and long, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "vb_hurt",
+  "rank": 1,
+  "takes": 5,
+  "secs": 0.9,
+  "where": "a boss takes a big hit",
+  "prompt": "a big cat yowls in pain and annoyance, short, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "vb_honk",
+  "rank": 1,
+  "takes": 3,
+  "secs": 1.4,
+  "where": "the Gander",
+  "prompt": "a giant angry goose honks twice, very loud, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "vb_squeak",
+  "rank": 1,
+  "takes": 3,
+  "secs": 1.2,
+  "where": "the duck and the Nut King",
+  "prompt": "an angry squirrel chattering and squeaking fast, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "by_kit",
+  "rank": 1,
+  "takes": 6,
+  "secs": 0.7,
+  "where": "a kitten is seen off",
+  "prompt": "a kitten gives one short high startled meow, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "by_cat",
+  "rank": 1,
+  "takes": 6,
+  "secs": 1.0,
+  "where": "a cat is seen off",
+  "prompt": "an alley cat screeches and hisses as it runs away, short, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "by_fat",
+  "rank": 1,
+  "takes": 4,
+  "secs": 1.4,
+  "where": "a fat cat is seen off",
+  "prompt": "a heavy cat, long low grumpy meow, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "by_man",
+  "rank": 1,
+  "takes": 3,
+  "secs": 1.3,
+  "where": "the postman runs off",
+  "prompt": "a man yells aah in comic fright, short, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "by_flap",
+  "rank": 1,
+  "takes": 4,
+  "secs": 0.8,
+  "where": "pigeons scatter",
+  "prompt": "a pigeon startled, frantic wing flaps, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "ou_cat",
+  "rank": 1,
+  "takes": 5,
+  "secs": 0.6,
+  "where": "a big cat is being hit",
+  "prompt": "a cat gives one short annoyed yowl, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "ou_man",
+  "rank": 1,
+  "takes": 4,
+  "secs": 0.6,
+  "where": "the postman is being hit",
+  "prompt": "a man grunts oof, short, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "es_honk",
+  "rank": 1,
+  "takes": 3,
+  "secs": 0.6,
+  "where": "geese attack",
+  "prompt": "one short aggressive goose honk, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "mv_call",
+  "rank": 1,
+  "takes": 3,
+  "secs": 1.1,
+  "where": "a boss calls for help",
+  "prompt": "a cat meows three times quickly, calling others, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "dz_pounce",
+  "rank": 1,
+  "takes": 4,
+  "secs": 0.7,
+  "where": "a cat pounces",
+  "prompt": "a cat lunges, fast whoosh with a short snarl, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "bs_hurk",
+  "rank": 1,
+  "takes": 5,
+  "secs": 0.7,
+  "where": "the yeti: a furball is on its way",
+  "prompt": "a cat retching, one deep wet hurk, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "bs_hack",
+  "rank": 1,
+  "takes": 4,
+  "secs": 1.5,
+  "where": "the yeti coughs it up",
+  "prompt": "a cat hacks up a hairball, loud wet cough and splat, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "mv_gag",
+  "rank": 1,
+  "takes": 3,
+  "secs": 1.1,
+  "where": "the yeti starts to gag",
+  "prompt": "a cat gagging and gulping, wet, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "bs_goo",
+  "rank": 1,
+  "takes": 4,
+  "secs": 1.1,
+  "where": "the furball lands",
+  "prompt": "a big wet slimy splat with dripping goo, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "chitter",
+  "rank": 1,
+  "takes": 4,
+  "secs": 0.6,
+  "where": "squirrels",
+  "prompt": "a squirrel chattering quickly, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "caw",
+  "rank": 1,
+  "takes": 4,
+  "secs": 0.6,
+  "where": "crows",
+  "prompt": "one crow caw, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "gull",
+  "rank": 1,
+  "takes": 3,
+  "secs": 1.4,
+  "where": "the beach",
+  "prompt": "a seagull calling at the seaside, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "coo",
+  "rank": 1,
+  "takes": 3,
+  "secs": 0.8,
+  "where": "pigeons",
+  "prompt": "a pigeon cooing softly, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "chirp",
+  "rank": 1,
+  "takes": 5,
+  "secs": 1.1,
+  "where": "the park and the yard",
+  "prompt": "a small garden bird chirping, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "bs_cannon",
+  "rank": 2,
+  "takes": 4,
+  "secs": 2.1,
+  "where": "Admiral Fluffbeard's cannons",
+  "prompt": "an old ship cannon fires once, deep boom, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "es_yarn",
+  "rank": 2,
+  "takes": 5,
+  "secs": 0.7,
+  "where": "a ball of yarn flies out",
+  "prompt": "a soft heavy ball thrown fast, thump and whoosh, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "vb_ship",
+  "rank": 2,
+  "takes": 3,
+  "secs": 2.1,
+  "where": "the galleon",
+  "prompt": "a wooden sailing ship creaks and a deep ship horn blows, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "mv_creak",
+  "rank": 2,
+  "takes": 3,
+  "secs": 2.1,
+  "where": "the galleon comes about",
+  "prompt": "a large wooden ship hull creaking slowly as it turns, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "vb_engine",
+  "rank": 2,
+  "takes": 4,
+  "secs": 1.8,
+  "where": "mower, jet ski, forklift, snow blower, vacuum",
+  "prompt": "a small petrol engine revving up hard, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "vb_rotor",
+  "rank": 2,
+  "takes": 3,
+  "secs": 1.6,
+  "where": "the helicopter",
+  "prompt": "helicopter rotor blades passing low overhead, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "vb_robot",
+  "rank": 2,
+  "takes": 4,
+  "secs": 1.4,
+  "where": "the mech and the mixer",
+  "prompt": "a big clunky robot, four servo beeps and a metal clank, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "mv_servo",
+  "rank": 2,
+  "takes": 3,
+  "secs": 0.9,
+  "where": "mechanical arms",
+  "prompt": "a heavy robot arm servo motor whirs and stops, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "mv_charge",
+  "rank": 2,
+  "takes": 3,
+  "secs": 1.4,
+  "where": "a boss is about to charge",
+  "prompt": "an engine winding up, rising pitch, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "mv_inhale",
+  "rank": 2,
+  "takes": 3,
+  "secs": 1.2,
+  "where": "a boss breathes in",
+  "prompt": "a giant creature takes a huge deep breath in, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "mv_heave",
+  "rank": 2,
+  "takes": 4,
+  "secs": 1.2,
+  "where": "a boss lifts something heavy",
+  "prompt": "a big creature grunts with effort lifting something heavy, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "mv_swipe",
+  "rank": 2,
+  "takes": 5,
+  "secs": 0.8,
+  "where": "claws and throws",
+  "prompt": "a huge paw swings through the air, heavy whoosh, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "mv_whirl",
+  "rank": 2,
+  "takes": 3,
+  "secs": 1.6,
+  "where": "a boss spins",
+  "prompt": "something large spinning fast, repeating whoosh, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "bs_heavy",
+  "rank": 2,
+  "takes": 4,
+  "secs": 1.4,
+  "where": "a boss slams the ground",
+  "prompt": "a giant stomps on the ground, heavy impact with debris, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "bs_puff",
+  "rank": 2,
+  "takes": 3,
+  "secs": 1.8,
+  "where": "a boss is worn out",
+  "prompt": "a large animal out of breath, three heavy puffs, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "es_claw",
+  "rank": 2,
+  "takes": 5,
+  "secs": 0.6,
+  "where": "claw slashes",
+  "prompt": "three quick claw slashes through the air, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "es_saus",
+  "rank": 2,
+  "takes": 4,
+  "secs": 0.9,
+  "where": "the Grillfather throws a sausage",
+  "prompt": "a sausage sizzles as it is thrown, whoosh, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "es_fire",
+  "rank": 2,
+  "takes": 4,
+  "secs": 0.8,
+  "where": "fire",
+  "prompt": "a quick burst of flame, whoosh and crackle, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "es_snow",
+  "rank": 2,
+  "takes": 4,
+  "secs": 0.6,
+  "where": "snowballs",
+  "prompt": "a snowball thrown, soft crunchy puff, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "es_leaf",
+  "rank": 2,
+  "takes": 4,
+  "secs": 0.7,
+  "where": "grass and leaves",
+  "prompt": "a burst of leaves and grass cuttings blowing past, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "es_mail",
+  "rank": 2,
+  "takes": 4,
+  "secs": 0.6,
+  "where": "letters",
+  "prompt": "a paper letter flicked fast through the air, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "es_tyre",
+  "rank": 2,
+  "takes": 4,
+  "secs": 0.8,
+  "where": "tyres",
+  "prompt": "a rubber tyre bounces once on concrete, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "es_cup",
+  "rank": 2,
+  "takes": 4,
+  "secs": 0.9,
+  "where": "trophies",
+  "prompt": "a metal trophy cup clangs, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "es_egg",
+  "rank": 2,
+  "takes": 4,
+  "secs": 0.6,
+  "where": "eggs",
+  "prompt": "an egg flicked from a pan and cracking, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "es_dough",
+  "rank": 2,
+  "takes": 4,
+  "secs": 0.7,
+  "where": "dough",
+  "prompt": "a lump of wet dough slapped on a table, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "es_nut",
+  "rank": 2,
+  "takes": 4,
+  "secs": 0.5,
+  "where": "nuts",
+  "prompt": "an acorn hits wood, sharp knock, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "es_fish",
+  "rank": 2,
+  "takes": 4,
+  "secs": 0.6,
+  "where": "fish",
+  "prompt": "a wet fish slap, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "es_burst",
+  "rank": 2,
+  "takes": 4,
+  "secs": 1.1,
+  "where": "something bursts",
+  "prompt": "a firework bang, short, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "by_piano",
+  "rank": 2,
+  "takes": 3,
+  "secs": 2.7,
+  "where": "the piano is smashed",
+  "prompt": "a piano dropped and smashed, all the strings ringing, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "by_wood",
+  "rank": 2,
+  "takes": 3,
+  "secs": 1.3,
+  "where": "something wooden breaks",
+  "prompt": "a wooden crate smashed to pieces, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "by_box",
+  "rank": 2,
+  "takes": 4,
+  "secs": 0.8,
+  "where": "a cardboard box is crushed",
+  "prompt": "a cardboard box crushed flat, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "by_motor",
+  "rank": 2,
+  "takes": 3,
+  "secs": 1.6,
+  "where": "a machine breaks down",
+  "prompt": "a small motor dies, sputters, metal parts rattle, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "by_bike",
+  "rank": 2,
+  "takes": 3,
+  "secs": 1.4,
+  "where": "the bike goes over",
+  "prompt": "a bicycle crashes over, bell dings and metal rattles, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "dingdong",
+  "rank": 2,
+  "takes": 2,
+  "secs": 1.8,
+  "where": "the doorbell",
+  "prompt": "a house doorbell, ding dong, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "boom",
+  "rank": 3,
+  "takes": 4,
+  "secs": 2.6,
+  "where": "bombs",
+  "prompt": "an explosion, deep and punchy, short tail, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "squeaky",
+  "rank": 3,
+  "takes": 4,
+  "secs": 0.8,
+  "where": "the squeaky toy gun",
+  "prompt": "a rubber dog toy squeaks once, loud, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "squeak",
+  "rank": 3,
+  "takes": 5,
+  "secs": 0.5,
+  "where": "squeaky things",
+  "prompt": "a small rubber toy squeak, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "chomp",
+  "rank": 3,
+  "takes": 4,
+  "secs": 0.6,
+  "where": "bites",
+  "prompt": "a dog bites, one crunchy chomp, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "munch",
+  "rank": 3,
+  "takes": 4,
+  "secs": 1.1,
+  "where": "eating treats",
+  "prompt": "a dog crunching dry biscuits, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "shake",
+  "rank": 3,
+  "takes": 3,
+  "secs": 1.6,
+  "where": "a wet dog shakes",
+  "prompt": "a wet dog shakes itself dry, flapping ears and water drops, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "splash",
+  "rank": 3,
+  "takes": 4,
+  "secs": 1.4,
+  "where": "falling in the water",
+  "prompt": "a dog jumps into water, big splash, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "paddle",
+  "rank": 3,
+  "takes": 4,
+  "secs": 0.7,
+  "where": "swimming",
+  "prompt": "a dog paddling in water, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "icecrack",
+  "rank": 3,
+  "takes": 4,
+  "secs": 0.8,
+  "where": "thin ice cracking",
+  "prompt": "lake ice cracking, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "icebreak",
+  "rank": 3,
+  "takes": 3,
+  "secs": 1.3,
+  "where": "the ice gives way",
+  "prompt": "a sheet of ice shatters into water, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "crackle",
+  "rank": 3,
+  "takes": 3,
+  "secs": 1.6,
+  "where": "fire",
+  "prompt": "a campfire crackling, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "thunder",
+  "rank": 3,
+  "takes": 3,
+  "secs": 3.5,
+  "where": "storms",
+  "prompt": "a clap of thunder rolling away, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "gust",
+  "rank": 3,
+  "takes": 3,
+  "secs": 3.5,
+  "where": "wind",
+  "prompt": "a strong gust of wind, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "crowd",
+  "rank": 3,
+  "takes": 4,
+  "secs": 2.7,
+  "where": "cheers",
+  "prompt": "a small crowd cheers and claps, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "carhorn",
+  "rank": 3,
+  "takes": 3,
+  "secs": 1.1,
+  "where": "the city",
+  "prompt": "a distant car horn beeps twice, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "sizzle",
+  "rank": 3,
+  "takes": 3,
+  "secs": 1.1,
+  "where": "the kitchen",
+  "prompt": "food sizzling in a hot frying pan, cartoon game sound effect, close microphone, dry, isolated on silence"
+ },
+ {
+  "name": "bell",
+  "rank": 3,
+  "takes": 2,
+  "secs": 1.3,
+  "where": "the bell",
+  "prompt": "a small brass bell rung once, cartoon game sound effect, close microphone, dry, isolated on silence"
+ }
+]

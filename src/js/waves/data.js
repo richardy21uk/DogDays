@@ -80,34 +80,36 @@ const FOES = {
 const FOE_KEYS = Object.keys(FOES);
 
 // ---------- cat shots: what they look like and how big they are ----------
-const ESH = { orb: { r: 0.38, s: 1.25 }, fish: { r: 0.36, s: 1.7, dir: true }, yarn: { r: 0.62, s: 2.0 }, milk: { r: 0.36, s: 1.3, dir: true }, claw: { r: 0.42, s: 1.8, dir: true }, star: { r: 0.3, s: 1.15 }, mine: { r: 0.8, s: 2.3 }, nut: { r: 0.36, s: 1.35 }, mail: { r: 0.4, s: 1.6 }, honk: { r: 0.45, s: 1.8, dir: true } };
+const ESH = { orb: { r: 0.38, s: 1.25 }, fish: { r: 0.36, s: 1.7, dir: true }, yarn: { r: 0.62, s: 2.0 }, milk: { r: 0.36, s: 1.3, dir: true }, claw: { r: 0.42, s: 1.8, dir: true }, star: { r: 0.3, s: 1.15 }, mine: { r: 0.8, s: 2.3 }, nut: { r: 0.36, s: 1.35 }, mail: { r: 0.4, s: 1.6 }, honk: { r: 0.45, s: 1.8, dir: true },
+  // what the bosses throw
+  hair: { r: 0.5 }, snow: { r: 0.44 }, saus: { r: 0.4 }, egg: { r: 0.42 }, leaf: { r: 0.4 }, jab: { r: 0.36 }, card: { r: 0.42 }, tyre: { r: 0.5 }, dust: { r: 0.42 }, dough: { r: 0.4 }, clod: { r: 0.38 }, fire: { r: 0.4 }, mic: { r: 0.36 }, cup: { r: 0.42 } };
 const ESH_KEYS = Object.keys(ESH);
 
 // ---------- bosses. hp is in seconds of a four-dog team's fire. phases: the moves it picks from, by how hurt it is ----------
 const BOSSES = {
-  quacks: { name: 'Sir Quacksalot', line: 'He borrowed the pedalo. He is not giving it back.', hp: 30, r: [[0, 0, 3.4]], shot: 'milk', phases: [['fan', 'ring'], ['spiral', 'fan', 'dive']] },
-  catnip: { name: 'Captain Catnip', line: 'Full of hot air, and it all smells of catnip.', hp: 48, r: [[0, -0.5, 4.6]], shot: 'orb', phases: [['ring', 'fan', 'rain'], ['spiral', 'mines', 'ring'], ['flower', 'wall', 'fan']] },
-  mower: { name: 'The Lawn Meower', line: 'Keep off the grass. All of it.', hp: 34, r: [[0, 0, 3.3]], shot: 'star', phases: [['dive', 'spray'], ['dive', 'lanes', 'ring']] },
-  grill: { name: 'The Grillfather', line: 'He’ll make you an offer you can’t refuse. It’s sausages.', hp: 54, r: [[0, 0, 4.2]], shot: 'orb', phases: [['fan', 'lanes', 'spray'], ['mines', 'spiral', 'lanes'], ['flower', 'spots', 'fan']] },
-  jetski: { name: 'Jawsica', line: 'Fast, wet and furious about both.', hp: 36, r: [[0, 0, 3.0]], shot: 'fish', phases: [['sweep', 'fan'], ['dive', 'sweep', 'ring']] },
-  galleon: { name: 'Admiral Fluffbeard', line: 'Every cat has nine cannons.', hp: 60, r: [[0, 0, 3.6], [0, -3.8, 3.0]], shot: 'yarn', phases: [['volley', 'fan', 'help'], ['volley', 'rain', 'mines'], ['flower', 'volley', 'beams']] },
-  snowmeow: { name: 'Snowmeow', line: 'Do you want to build a… oh. Oh no.', hp: 38, r: [[0, 0, 3.4]], shot: 'orb', phases: [['spots', 'ring'], ['spots', 'spiral', 'wall']] },
-  yeti: { name: 'The Abominable Snowcat', line: 'Nobody has ever got a photo. Nobody has ever got away.', hp: 64, r: [[0, 0, 4.6]], shot: 'claw', phases: [['swipe', 'ring', 'spots'], ['swipe', 'wall', 'help'], ['flower', 'spots', 'swipe']] },
-  fork: { name: 'Lift-Off Larry', line: 'Certified to operate absolutely nothing.', hp: 40, r: [[0, 0, 3.4]], shot: 'star', phases: [['dive', 'volley'], ['mines', 'dive', 'spray']] },
-  mech: { name: 'Scraptacular', line: 'Built from everything you ever chased.', hp: 68, r: [[0, 0, 4.4], [-4.6, 0.4, 1.8], [4.6, 0.4, 1.8]], shot: 'star', phases: [['beams', 'spray', 'volley'], ['turn', 'mines', 'fan'], ['flower', 'turn', 'lanes']] },
-  gurney: { name: 'Nurse Scratchett', line: 'This won’t hurt a bit. It will hurt a lot.', hp: 42, r: [[0, 0, 3.2]], shot: 'milk', phases: [['lanes', 'fan'], ['dive', 'lanes', 'ring']] },
-  drpurr: { name: 'Dr Purrnicious', line: 'He has your chart. It just says “cone”.', hp: 70, r: [[0, 0, 4.0]], shot: 'milk', phases: [['lanes', 'spiral', 'fan'], ['spots', 'help', 'curl'], ['turn', 'flower', 'lanes']] },
-  mixer: { name: 'Whisk Taker', line: 'On the highest setting since 1987.', hp: 44, r: [[0, 0, 3.4]], shot: 'star', phases: [['spiral', 'spray'], ['curl', 'spots', 'spiral']] },
-  chef: { name: 'Chef Clawdette', line: 'You’re today’s special.', hp: 74, r: [[0, 0, 4.4]], shot: 'fish', phases: [['swipe', 'fan', 'rain'], ['spots', 'volley', 'curl'], ['flower', 'swipe', 'wall']] },
-  heli: { name: 'Channel Nine Lives', line: 'Live from directly above you.', hp: 46, r: [[0, 0, 3.4]], shot: 'star', phases: [['sweep', 'volley'], ['beams', 'sweep', 'help']] },
-  blimp: { name: 'The Fur-Zeppelin', line: 'Oh, the hu-meow-nity.', hp: 78, r: [[0, -2, 4.6], [0, 3, 3.4]], shot: 'orb', phases: [['ring', 'rain', 'help'], ['beams', 'curl', 'mines'], ['flower', 'turn', 'wall']] },
-  judges: { name: 'The Judges', line: 'Three votes. All of them no.', hp: 50, r: [[0, 0, 2.8], [-3.2, 0, 2.2], [3.2, 0, 2.2]], shot: 'claw', phases: [['volley', 'fan', 'lanes'], ['curl', 'spots', 'volley']] },
+  quacks: { name: 'Sir Quacksalot', line: 'He borrowed the pedalo. He is not giving it back.', hp: 30, r: [[0, 0, 3.4]], shot: 'milk', phases: [['spew', 'lob'], ['spin', 'spew', 'ram']] },
+  catnip: { name: 'Captain Catnip', line: 'Full of hot air, and it all smells of catnip.', hp: 48, r: [[0, -0.5, 4.6]], shot: 'leaf', phases: [['drop', 'lob', 'spew'], ['whirl', 'drop', 'bombs'], ['spew', 'whirl', 'drop', 'lob']] },
+  mower: { name: 'The Lawn Meower', line: 'Keep off the grass. All of it.', hp: 34, r: [[0, 0, 3.3]], shot: 'clod', phases: [['ram', 'spew'], ['ram', 'roll', 'spew']] },
+  grill: { name: 'The Grillfather', line: 'He’ll make you an offer you can’t refuse. It’s sausages.', hp: 54, r: [[0, 0, 4.2]], shot: 'saus', phases: [['lob', 'flare', 'slam'], ['roll', 'flare', 'toss'], ['flare', 'lob', 'slam', 'roll']] },
+  jetski: { name: 'Jawsica', line: 'Fast, wet and furious about both.', hp: 36, r: [[0, 0, 3.0]], shot: 'milk', phases: [['strafe', 'pitch'], ['ram', 'strafe', 'roll']] },
+  galleon: { name: 'Admiral Fluffbeard', line: 'Every cat has nine cannons.', hp: 60, r: [[0, 0, 3.6], [0, -3.8, 3.0]], shot: 'yarn', phases: [['broadside', 'lob', 'call'], ['broadside', 'ram', 'lob'], ['broadside', 'lob', 'ram', 'call']] },
+  snowmeow: { name: 'Snowmeow', line: 'Do you want to build a… oh. Oh no.', hp: 38, r: [[0, 0, 3.4]], shot: 'snow', phases: [['lob', 'roll'], ['hop', 'spin', 'lob']] },
+  yeti: { name: 'The Abominable Snowcat', line: 'Nobody has ever got a photo. Nobody has ever got away.', hp: 64, r: [[0, 0, 4.6]], shot: 'hair', phases: [['cough', 'swipe'], ['cough', 'slam', 'swipe'], ['cough', 'hop', 'slam', 'swipe']] },
+  fork: { name: 'Lift-Off Larry', line: 'Certified to operate absolutely nothing.', hp: 40, r: [[0, 0, 3.4]], shot: 'tyre', phases: [['ram', 'toss'], ['roll', 'ram', 'toss', 'lob']] },
+  mech: { name: 'Scraptacular', line: 'Built from everything you ever chased.', hp: 68, r: [[0, 0, 4.4], [-4.6, 0.4, 1.8], [4.6, 0.4, 1.8]], shot: 'tyre', phases: [['beams', 'pitch', 'swipe'], ['turn', 'slam', 'spew'], ['turn', 'pitch', 'spew', 'swipe']] },
+  gurney: { name: 'Nurse Scratchett', line: 'This won’t hurt a bit. It will hurt a lot.', hp: 42, r: [[0, 0, 3.2]], shot: 'jab', phases: [['pitch', 'lob'], ['ram', 'roll', 'pitch']] },
+  drpurr: { name: 'Dr Purrnicious', line: 'He has your chart. It just says “cone”.', hp: 70, r: [[0, 0, 4.0]], shot: 'jab', phases: [['jabs', 'beams', 'swipe'], ['toss', 'call', 'jabs'], ['turn', 'jabs', 'toss', 'roll']] },
+  mixer: { name: 'Whisk Taker', line: 'On the highest setting since 1987.', hp: 44, r: [[0, 0, 3.4]], shot: 'dough', phases: [['whisk', 'lob'], ['whisk', 'toss', 'spin']] },
+  chef: { name: 'Chef Clawdette', line: 'You’re today’s special.', hp: 74, r: [[0, 0, 4.4]], shot: 'egg', phases: [['lob', 'swipe', 'toss'], ['flare', 'lob', 'swipe'], ['toss', 'flare', 'lob', 'swipe']] },
+  heli: { name: 'Channel Nine Lives', line: 'Live from directly above you.', hp: 46, r: [[0, 0, 3.4]], shot: 'mic', phases: [['strafe', 'drop'], ['strafe', 'drop', 'lob', 'call']] },
+  blimp: { name: 'The Fur-Zeppelin', line: 'Oh, the hu-meow-nity.', hp: 78, r: [[0, -2, 4.6], [0, 3, 3.4]], shot: 'cup', phases: [['drop', 'lob', 'beams'], ['drop', 'spew', 'beams'], ['turn', 'drop', 'spew', 'call']] },
+  judges: { name: 'The Judges', line: 'Three votes. All of them no.', hp: 50, r: [[0, 0, 2.8], [-3.2, 0, 2.2], [3.2, 0, 2.2]], shot: 'card', phases: [['score', 'slam'], ['score', 'toss', 'slam']] },
   // the ones who aren't cats, and might turn up halfway instead
-  nutking: { name: 'King Chestnut', line: 'Buried your bone. Forgot where. Not sorry.', hp: 38, r: [[0, 0, 3.0]], shot: 'nut', phases: [['fan', 'rain', 'spray'], ['spiral', 'dive', 'mines']] },
-  postmaster: { name: 'The Postmaster General', line: 'He knows you’re home. He can see you through the door.', hp: 40, r: [[0, 0, 2.8]], shot: 'mail', phases: [['fan', 'volley', 'lanes'], ['rain', 'mines', 'curl']] },
-  gander: { name: 'Gander the Terrible', line: 'Honk.', hp: 40, r: [[0, 0, 3.0]], shot: 'honk', phases: [['dive', 'ring', 'fan'], ['dive', 'curl', 'volley']] },
-  dustup: { name: 'The Dust Devourer', line: 'It lives in the cupboard under the stairs. It has been waiting.', hp: 44, r: [[0, 0, 3.0]], shot: 'orb', phases: [['ring', 'lanes', 'spiral'], ['curl', 'flower', 'mines']] },
-  whiskers: { name: 'Mr. Whiskers', line: 'Nine lives. Best in Show in all of them.', hp: 82, r: [[0, 0, 4.8]], shot: 'fish', phases: [['fan', 'ring', 'swipe'], ['turn', 'spots', 'volley'], ['curl', 'lanes', 'help'], ['flower', 'wall', 'beams', 'swipe']] },
+  nutking: { name: 'King Chestnut', line: 'Buried your bone. Forgot where. Not sorry.', hp: 38, r: [[0, 0, 3.0]], shot: 'nut', phases: [['spew', 'toss'], ['spin', 'hop', 'bombs', 'spew']] },
+  postmaster: { name: 'The Postmaster General', line: 'He knows you’re home. He can see you through the door.', hp: 40, r: [[0, 0, 2.8]], shot: 'mail', phases: [['lob', 'stamp'], ['stamp', 'whirl', 'roll', 'lob']] },
+  gander: { name: 'Gander the Terrible', line: 'Honk.', hp: 40, r: [[0, 0, 3.0]], shot: 'honk', phases: [['honk', 'ram'], ['honk', 'hop', 'ram']] },
+  dustup: { name: 'The Dust Devourer', line: 'It lives in the cupboard under the stairs. It has been waiting.', hp: 44, r: [[0, 0, 3.0]], shot: 'dust', phases: [['spew', 'bombs'], ['whirl', 'spew', 'roll', 'bombs']] },
+  whiskers: { name: 'Mr. Whiskers', line: 'Nine lives. Best in Show in all of them.', hp: 82, r: [[0, 0, 4.8]], shot: 'cup', phases: [['swipe', 'lob'], ['beams', 'call', 'swipe'], ['slam', 'lob', 'roll'], ['turn', 'swipe', 'slam', 'lob']] },
 };
 const BOSS_KEYS = Object.keys(BOSSES);
 const CW_TOUGH = [0.31, 0.26];      // how much tougher cats and bosses get with every wave

@@ -1,0 +1,22 @@
+DOGDAYS SOUND MAKER
+
+Makes real sound effects for the game on your own graphics card, using Stable Audio Open 1.0.
+
+1. ONCE: make a free account at huggingface.co, open
+   https://huggingface.co/stabilityai/stable-audio-open-1.0
+   and agree to the licence. Then make a "Read" token at
+   https://huggingface.co/settings/tokens
+2. Double-click RUN ME.bat. The first run downloads several GB, and asks for the token once.
+   Don't send the token to anybody, Claude included.
+3. Leave it running. You can close it and carry on later.
+4. Listen to the files in the sfx folder. Delete any you don't like and run it again for new ones.
+   Lines marked CHECK are the ones it isn't sure about.
+5. Tell Claude it's DONE.
+
+Most important first: voices (rank 1), then bosses (rank 2), then everything else (rank 3).
+The game works without any of these. Each one simply takes over from the made-up sound of the same name.
+
+Licence: free to use, also in a game you sell, while you earn under 1 million US dollars a year from it. Check the current terms.
+
+Made somewhere else instead? Name the files the same way (vb_yeti-1.mp3, vb_yeti-2.mp3), as mp3, wav or ogg.
+sounds.json has the description, length and number of takes for each.

@@ -9,8 +9,7 @@ function finSwap() { const F = cw.fin, b = cwBoss; F.hp = b.hp; F.ph = b.ph; F.s
 function finNext() {
   const F = cw.fin; if (F.st === 1 || F.st === 3) { bossEnter(F.back[F.st >> 1], true); const b = cwBoss; b.max = b.hp = b.max * 0.3; b.ret = 1; } else { bossEnter('whiskers', true); const b = cwBoss; b.max = F.max; b.hp = F.hp; b.ph = F.ph; b.inv = 60; }
 }
-function finLast() { const F = cw.fin, b = cwBoss; F.st = 5; F.t = 0; F.tries = 0; b.hp = 1; b.mv = 'last'; b.mt = 0; b.n = 0; b.free = 0; b.hold = 0; b.arm = 0; b.inv = 0; cw.ch = null; cw.chCd = 0; for (const f of foes.slice()) killFoe(f, null); tell('wipeShots', 0, 0, 99); players.map(dogOf).forEach(c => { if (c.out || c.down > 0) getUp(c, c.max); c.hp = Math.max(c.hp, c.max * 0.75); }); tell('lastLife', r1(b.x), r1(b.z)); }
-MOVES.last = [1e9, (b, s, dt) => { b.hx = Math.sin(b.t * 0.01) * 4; if (every(b, 95 * cwDiff().rate, dt)) catFire('ring', b.x, b.z, b.n++ * 0.2, 12, 0.11, 'fish'); }];
+function finLast() { const F = cw.fin, b = cwBoss; F.st = 5; F.t = 0; F.tries = 0; b.hp = 1; b.mv = 'last'; b.mt = 0; b.n = 0; b.si = -1; tell('bmove', MOVE_KEYS.indexOf('last')); b.free = 0; b.hold = 0; b.arm = 0; b.inv = 0; cw.ch = null; cw.chCd = 0; for (const f of foes.slice()) killFoe(f, null); tell('wipeShots', 0, 0, 99); players.map(dogOf).forEach(c => { if (c.out || c.down > 0) getUp(c, c.max); c.hp = Math.max(c.hp, c.max * 0.75); }); tell('lastLife', r1(b.x), r1(b.z)); }
 // how many have to be in it. If it doesn't come off, he gets easier to finish, so nobody's ever stuck here
 const finNeed = () => { const n = Math.max(1, cwLive().length), t = cw.fin ? cw.fin.tries : 0; return t === 0 ? n : t === 1 ? Math.max(1, Math.ceil(n * 0.6)) : 1; };
 function stepFin(dt) {

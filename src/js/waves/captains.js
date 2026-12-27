@@ -46,7 +46,7 @@ function gotClose(c, n) { c.gc = (c.gc | 0) + n; const d = perk(c, 'dare'); if (
 WREC.cc_ping = [0.16, 0.24, 2, l => { l.sw(0, 0.1, 1500, 2300, 0.7, { k: 34 }); l.kn(0, [[2650, 0.05, 0.4], [5300, 0.02, 0.2]], 0.5); }];
 
 // ---------- worn out: your chance ----------
-const TIRING = new Set(['dive', 'turn', 'flower', 'beams', 'spiral', 'swipe']), TIRED = 100;
+const TIRING = new Set(['ram', 'turn', 'hop', 'beams', 'spin', 'whirl', 'swipe', 'broadside', 'cough', 'whisk']), TIRED = 100;
 { const b = stepBoss; stepBoss = function (dt) { const q = cwBoss, m = q && q.mv, ph = q && q.ph; if (q && q.tired > 0) q.tired -= dt; b(dt); if (!q || q !== cwBoss || q.gone || q.ph !== ph || !TIRING.has(m) || q.mv !== 'rest') return; if ((q.big = (q.big | 0) + 1) % 2 === 0) return; q.rest = Math.max(q.rest, (TIRED + 6) / cwDiff().rate); q.hx = q.x; tell('tired', r1(q.x), r1(q.z)); }; }
 { const b = hitBoss; hitBoss = function (d, c) { b(cwBoss && cwBoss.tired > 0 ? d * 1.5 : d, c); }; }
 CWE.tired = (x, z) => { const b = cwBoss; if (!b) return; b.tired = TIRED; catSnd('bs_puff', x, 0.9, 1, 1); cwPop(x, z + 7, 'Worn out! Get in there', 'big'); };

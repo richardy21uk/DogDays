@@ -45,3 +45,5 @@ function cwKit(c) {
 // friends are told what sort of run they're in
 { const b = buildSnap; buildSnap = function () { const s = b(); if (s && inAir() && cw.set && !cw.day) s.cwO = [TYPE_KEYS.indexOf(cw.set.type), cw.base | 0, LIFE_KEYS.indexOf(cw.set.lives), TWIST_KEYS.indexOf(cw.set.twist)]; return s; }; }
 { const b = applySnap; applySnap = function (s) { if (netRole === 'client' && s && Array.isArray(s.cwA)) { const O = Array.isArray(s.cwO) ? s.cwO.map(v => v | 0) : null; if (O) { cw.set = cleanSet({ ...(cw.set || {}), type: TYPE_KEYS[O[0]], lives: LIFE_KEYS[O[2]], twist: TWIST_KEYS[O[3]] }); cw.base = clamp(O[1], 0, 8); } else cw.set = null; } return b(s); }; }
+// only now can a saved run be read: checking one needs everything above
+drawRun();

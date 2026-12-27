@@ -35,6 +35,10 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Loading with a saved run (1.03.1)
+
+- 1.03 did not load for anyone with a saved Cat Waves run: the run was read before `waves/setup.js` was ready to check it. It is read at the end of that file now. Before a release, load the game with an old save as well as an empty one.
+
 ## New front page and Cat Waves set-up (1.03)
 
 - `ui/front.js` lays out the main menu: pick a mode on the left, with only the options that mode uses underneath; your dog, wardrobe and friends on the right; everything else in one row under Start. It opens on the mode you played last.

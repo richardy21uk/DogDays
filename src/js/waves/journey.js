@@ -33,7 +33,7 @@ function savedRun() {
 // ---------- the button on the menu ----------
 const runBtn = mkEl('button', 'msBtn hidden'); runBtn.id = 'cwRunBtn'; $('cwBtn').after(runBtn); let runHas = null;
 function drawRun() { runHas = savedRun(); if (runHas) runBtn.innerHTML = `<b>Carry on your run</b><small>Wave ${runHas.wave + 1}, ${esc(mapName(WAVES[runHas.route[runHas.wave]].map))} · ${runHas.score.toLocaleString('en-GB')} points</small>`; }
-runBtn.addEventListener('click', e => { e.currentTarget.blur(); if (!savedRun()) return drawRun(); cw.goOn = performance.now(); $('startBtn').click(); }); drawRun(); onFrame(() => { const on = mode === 'waves' && state === 'menu' && !!runHas && netRole !== 'client'; if (runBtn.classList.contains('hidden') === on) runBtn.classList.toggle('hidden', !on); });
+runBtn.addEventListener('click', e => { e.currentTarget.blur(); if (!savedRun()) return drawRun(); cw.goOn = performance.now(); $('startBtn').click(); }); onFrame(() => { const on = mode === 'waves' && state === 'menu' && !!runHas && netRole !== 'client'; if (runBtn.classList.contains('hidden') === on) runBtn.classList.toggle('hidden', !on); });
 
 // ---------- learning it: one new thing a wave, the first time through ----------
 //   lk, for the whole pack: 2 just shooting, 1 power shots too, 0 everything. What each player gets told is in ui/coach.js

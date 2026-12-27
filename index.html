@@ -256,7 +256,7 @@
   <div style="width:min(320px,70vw);height:10px;border-radius:99px;background:rgba(255,255,255,0.12);overflow:hidden"><div id="bootBar" style="height:100%;width:8%;border-radius:99px;background:linear-gradient(90deg,#4fd8ea,#ffe08a,#ff6472);transition:width .3s"></div></div>
   <div id="bootMsg" style="font-size:0.9rem;opacity:0.8">Fetching the dogs…</div>
   <div style="font-size:0.78rem;opacity:0.75;max-width:min(420px,84vw);text-align:center;line-height:1.45">Contains flashing lights and lightning. You can turn them down in Settings, under Game.</div>
-  <button id="bootRetry" style="display:none;padding:8px 18px;border-radius:99px;border:none;background:#ffd56b;font-weight:800;cursor:pointer" onclick="location.reload()">Try again</button>
+  <button id="bootRetry" style="display:none;padding:8px 18px;border-radius:99px;border:none;background:#ffd56b;font-weight:800;color:#1b1740;cursor:pointer" onclick="location.reload()">Try again</button>
 </div>
 <script>
 (function(){ var t0=Date.now(), bar=document.getElementById('bootBar'), msg=document.getElementById('bootMsg'), steps=['Fetching the dogs…','Fetching the arenas…','Sniffing out the network…','Building the arena…','Brushing fur…'];
@@ -10906,7 +10906,7 @@ onFrame(function (dt, t) {
 (function storePanels() {
   const panel = (id, title, body) => { const o = document.createElement('div'); o.id = id; o.className = 'overlay hidden'; o.style.zIndex = 41; o.innerHTML = `<div class="panel sp"><h2>${title}</h2><div class="spBody">${body}</div><div class="row" style="margin-top:12px"><button class="big spClose" style="margin-top:0">Done</button></div></div>`; document.body.appendChild(o); o.querySelector('.spClose').addEventListener('click', () => hide(id)); o.addEventListener('click', e => { if (e.target === o) hide(id); }); return o; };
   const T = panel('trophies', '🏆 Trophies', ''); panel('credits', '🎬 Credits', `
-    <h3>DogDays</h3><p>Version 1.03, online version ${NET.ver}. Created and directed by <b>richardy21uk</b>.</p><p>Code, 3D scenery, weapons, textures, music and sound effects made with <b>Claude</b>, Anthropic's AI model, under their direction.</p>
+    <h3>DogDays</h3><p>Version 1.03.1, online version ${NET.ver}. Created and directed by <b>richardy21uk</b>.</p><p>Code, 3D scenery, weapons, textures, music and sound effects made with <b>Claude</b>, Anthropic's AI model, under their direction.</p>
     <h3>Built with</h3><p><b>three.js</b> r160 · MIT licence · © 2010–2023 three.js authors<br><b>PeerJS</b> 1.5.4 · MIT licence · © 2015 Michelle Bu and Eric Zhang</p><p>Announcer voice made by <b>richardy21uk</b> with <b>Chatterbox</b> by Resemble AI.</p>
     <h3>Good to know</h3><p>Contains cartoon violence, with optional blood you can swap for fluff in Settings. Flashing effects can be reduced in Settings. Your progress is saved in this browser only, and the game keeps no personal data about you. Online matches connect browsers directly where they can, and through a relay service where they can't, so people you play with may be able to see your internet address.</p><p class="fine">No real dogs were barked at in the making of this game.</p>`);
   const draw = () => { const n = Object.keys(troph.got).length; T.querySelector('h2').textContent = `Trophies: ${n} of ${TROPHY.length}`; T.querySelector('.spBody').innerHTML = '<div class="tGrid">' + TROPHY.map(([id, ic, nm, d, goal]) => { const g = troph.got[id], p = goal ? Math.min(goal, tProg(id)) : 0; return `<div class="tr ${g ? 'got' : ''}"><span>${ic}</span><div><b>${nm}</b><i>${d}</i>${goal && !g ? `<div class="tb"><u style="width:${p / goal * 100}%"></u></div><small>${p}/${goal}</small>` : ''}</div></div>`; }).join('') + '</div>'; };
@@ -17030,7 +17030,7 @@ function savedRun() {
 // ---------- the button on the menu ----------
 const runBtn = mkEl('button', 'msBtn hidden'); runBtn.id = 'cwRunBtn'; $('cwBtn').after(runBtn); let runHas = null;
 function drawRun() { runHas = savedRun(); if (runHas) runBtn.innerHTML = `<b>Carry on your run</b><small>Wave ${runHas.wave + 1}, ${esc(mapName(WAVES[runHas.route[runHas.wave]].map))} · ${runHas.score.toLocaleString('en-GB')} points</small>`; }
-runBtn.addEventListener('click', e => { e.currentTarget.blur(); if (!savedRun()) return drawRun(); cw.goOn = performance.now(); $('startBtn').click(); }); drawRun(); onFrame(() => { const on = mode === 'waves' && state === 'menu' && !!runHas && netRole !== 'client'; if (runBtn.classList.contains('hidden') === on) runBtn.classList.toggle('hidden', !on); });
+runBtn.addEventListener('click', e => { e.currentTarget.blur(); if (!savedRun()) return drawRun(); cw.goOn = performance.now(); $('startBtn').click(); }); onFrame(() => { const on = mode === 'waves' && state === 'menu' && !!runHas && netRole !== 'client'; if (runBtn.classList.contains('hidden') === on) runBtn.classList.toggle('hidden', !on); });
 
 // ---------- learning it: one new thing a wave, the first time through ----------
 //   lk, for the whole pack: 2 just shooting, 1 power shots too, 0 everything. What each player gets told is in ui/coach.js
@@ -17372,6 +17372,8 @@ function cwKit(c) {
 // friends are told what sort of run they're in
 { const b = buildSnap; buildSnap = function () { const s = b(); if (s && inAir() && cw.set && !cw.day) s.cwO = [TYPE_KEYS.indexOf(cw.set.type), cw.base | 0, LIFE_KEYS.indexOf(cw.set.lives), TWIST_KEYS.indexOf(cw.set.twist)]; return s; }; }
 { const b = applySnap; applySnap = function (s) { if (netRole === 'client' && s && Array.isArray(s.cwA)) { const O = Array.isArray(s.cwO) ? s.cwO.map(v => v | 0) : null; if (O) { cw.set = cleanSet({ ...(cw.set || {}), type: TYPE_KEYS[O[0]], lives: LIFE_KEYS[O[2]], twist: TWIST_KEYS[O[3]] }); cw.base = clamp(O[1], 0, 8); } else cw.set = null; } return b(s); }; }
+// only now can a saved run be read: checking one needs everything above
+drawRun();
 // =====================================================================
 // 58. THE FRONT PAGE: pick a mode, set it up, pick a dog. What's on the left changes with the mode, so nothing's there that does nothing.
 //     Everything here is laid out from pieces other files made. The Cat Waves set-up sheet is built here too

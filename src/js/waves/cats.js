@@ -75,7 +75,7 @@ const L_ = () => cw.wave, bossRate = b => cwDiff().rate * (0.76 - Math.max(0, pl
 // what a boss can do. Filled in by bosses.js
 const MOVES = {};
 function stepBoss(dt) {
-  const b = cwBoss; b.t += dt; b.fl = Math.max(0, b.fl - 0.1 * dt); if (b.inv > 0) b.inv -= dt; if (b.gone) { b.mt += dt; b.z += 0.02 * dt; if (b.mt > 150) cwBoss = null; return; } if (b.st > 0) { b.st -= dt; return; } b.mt += dt; const hz = CW_BZ + Math.sin(b.t * 0.02) * 0.8;
+  const b = cwBoss; b.t += dt; b.fl = Math.max(0, b.fl - 0.1 * dt); if (b.inv > 0) b.inv -= dt; if (b.gone) { b.mt += dt; b.z += 0.02 * dt; if (b.mt > 150) cwBoss = null; return; } if (b.st > 0) { b.st -= dt; return; } b.mt += dt; const hz = bossBz(b.k) + Math.sin(b.t * 0.02) * 0.8;
   if (b.mv === 'enter') { b.z += (hz - b.z) * 0.035 * dt; if (b.mt > 170) { b.mv = 'rest'; b.mt = 0; b.rest = 20; } return; }
   if (b.mv !== 'hop') b.x += clamp((b.hx - b.x) * 0.045, -0.24, 0.24) * dt; if (!b.free) b.z += (hz - b.z) * 0.05 * dt;
   if (b.mv === 'rest') { if (b.mt > b.rest * cwDiff().rate) { const P = BOSSES[b.k].phases, l = P[Math.min(b.ph, P.length - 1)]; let m; do m = pick(l); while (m === b.last && l.length > 1); b.last = b.mv = m; b.mt = 0; b.n = 0; b.si = -1; b.hold = b.free = 0; b.arm = 0; tell('bmove', MOVE_KEYS.indexOf(m)); } return; }

@@ -5,6 +5,8 @@
 const AIR = 'air';      // this mode's own game state, so none of the arena's own events (squirrels, vans, weather) wake up while you run
 const CWF = { x: 16, top: -21, bot: 11, y: 1.5, chunk: 48, mid: -5 };      // the run: how wide, how far up and down the screen, the height shots travel at, and the length of one piece of scenery
 const CW_BZ = -9.5;      // where a boss likes to stand
+// the tallest ones: how much they're shrunk and how far they come down the screen, so that you can see their faces
+const BOSS_TALL = { grill: [0.8, 1.7], whiskers: [0.84, 1.8], mixer: [0.8, 1.6], chef: [0.84, 1.7], drpurr: [0.86, 1.4], judges: [0.92, 0.8], yeti: [0.9, 1.0], galleon: [0.93, 0.8], fork: [0.92, 0.8], gurney: [0.95, 0.8] }, bossBz = k => CW_BZ + (BOSS_TALL[k] || [1, 0])[1];
 
 // ---------- the nine waves, easiest first. busy and fire: more or fewer cats and shots than usual, where a map's own mix came out too rough or too quiet ----------
 const WAVES = [

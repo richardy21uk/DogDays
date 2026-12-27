@@ -35,6 +35,13 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## New bosses, paw prints and tidier birds (1.06)
+- Every Cat Waves boss has a new model: real fur, eyes that follow you and blink, moving brows and tails, turning wheels, engine smoke and flames
+- Damage builds up through a fight: soot, chipped paint, plasters and bandages, smoke, and parts that fly off
+- The tallest bosses are a little smaller and stand a little closer, so their faces stay on the screen
+- Dogs leave paw prints on every map, in Cat Waves and in every other mode
+- Pigeons fly in a proper V, and one flock waits for the last one to clear
+
 ## Every call recorded (1.05)
 
 - All 97 `call-*.mp3` clips are in `voice/`, so every boss, surprise and hazard has its own line and the stand-ins aren't used.

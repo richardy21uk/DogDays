@@ -41,7 +41,7 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Closer camera in Cat Waves.** The new Standard view follows your dog from about a third nearer, and pulls back to fit you and the boss. The old view is still there as **Whole track**. Press V to change.
 - **Things on the ground.** Every track and boss arena has marks and small things lying about: footprints, chalk drawings, puddles, tyre marks, buckets and spades. All flat or ankle high, so nothing looks like something to dodge (`waves/dressing.js`).
 - **Today's run.** Three waves of Cat Waves with the same maps, two weapons and twist for everybody until midnight. Finish it for 60 bones and a daily streak. Works in a party.
-- **Dog levels.** Each dog levels up as you play it. Earns three name tags, a laurel wreath and a medal to wear. No dog gets stronger.
+- **Dog levels.** Each dog levels up as you play it, shown as "Lvl 5" on its button. Earns three name tags, a laurel wreath and a medal to wear. No dog gets stronger.
 - **Leaderboard** has two new tables, Today's run and Cat Waves. The worldwide one is still waiting for a score server: see `LEADERBOARD.md`.
 - **Hard is a slope.** Cats start at two thirds of their bite and build to all of it by the last wave, each spare life lost takes some off until the next wave, you start with three spare lives, and every third wave earns one. In test runs a casual pack now reaches wave 5 to 9 and wins about one in six; before, it lost between waves 3 and 6 every time.
 

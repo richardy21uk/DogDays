@@ -35,6 +35,10 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Rocket cats (1.04.1)
+
+- Rocket cats have flames and leave a trail of smoke (`rocketFire` in `waves/view.js`): a small flame while they roll up, bigger while they line up on you, full blast when they go.
+
 ## Boss music in Cat Waves (1.04)
 
 - `audio/boss-music.js`. A halfway boss gets the map's own tune in a minor key, faster, with bigger drums. An end boss gets one of three new themes (gallop, stomp, chase), answered by the map's instrument. Mr. Whiskers has his own.

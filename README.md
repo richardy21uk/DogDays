@@ -35,6 +35,11 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Bark colours in Cat Waves (1.02)
+
+- Pick what colour your Bark Blaster fires: blue, green, purple, aqua, pink, lime, white or rainbow. It's under the Cat Waves description on the menu, and friends have it on the joining screen. The flash and the splash match.
+- Bots take colours nobody has picked, so a pack is always a mixture. No red or orange, because those mean danger (`waves/barkcolours.js`).
+
 ## Learning it, closer in, and reasons to come back (1.01)
 
 - **One new thing at a time.** Every mode now teaches as you play (`ui/coach.js`). A button you haven't met isn't on screen yet, though it still works. Each browser remembers what its player has learned, so a new friend gets the lessons in an old hand's game. **Teach me as I go** under **Choose a wave** brings them back.

@@ -203,7 +203,7 @@ function stepBang(dt) {
 }
 const F_HEAVY = new Set(['fat', 'piano', 'trojan', 'snip', 'yarn']);
 function hitWith(b, f, x, z, H) {      // what a shot does once it has hit. True: it's used up
-  const fast = b.k === 'flea' || b.k === 'hose'; if (b.k === 'back') sparkFX(x, z, 0x9dffa8, 2); else if (HIT[b.k] && !b.small && VX.n < (b.c.p === localDog() ? 620 : 380) && (!fast || r01() < 0.3)) { const l = Math.hypot(b.vx, b.vz) || 1; HIT[b.k](x, CWF.y, z, -b.vx / l, -b.vz / l); } if (r01() < (fast ? 0.1 : 0.3)) cwSnd('hit_' + (b.k === 'back' ? 'blaster' : b.k), x, 0.3);
+  const fast = b.k === 'flea' || b.k === 'hose'; if (b.k === 'back') sparkFX(x, z, 0x9dffa8, 2); else if (HIT[b.k] && !b.small && VX.n < (b.c.p === localDog() ? 620 : 380) && (!fast || r01() < 0.3)) { const l = Math.hypot(b.vx, b.vz) || 1; if (b.k === 'blaster') barkInk = barkSet(b.c.p); HIT[b.k](x, CWF.y, z, -b.vx / l, -b.vz / l); barkInk = BARK_INK; } if (r01() < (fast ? 0.1 : 0.3)) cwSnd('hit_' + (b.k === 'back' ? 'blaster' : b.k), x, 0.3);
   if (b.splash) { boomFX(x, z, 0.55, 0xffd23f); if (H) for (const g of foes.slice()) if (g !== f && Math.hypot(g.x - x, g.z - z) < b.splash + g.r) hitFoe(g, b.dmg * 0.5, b.c); }
   if (b.hop) { let n = null, bd = 150; for (const g of foes) if (g !== f && !g.dead && cwIn(g)) { const d = (g.x - x) ** 2 + (g.z - z) ** 2; if (d < bd) { bd = d; n = g; } } if (!n && cwBoss && f !== cwBoss) n = cwBoss; if (n) { b.hop--; const l = Math.hypot(n.x - b.x, n.z - b.z) || 1; b.vx = (n.x - b.x) / l; b.vz = (n.z - b.z) / l; b.t = Math.min(b.t, 30); b.dmg *= 1.15; return false; } return true; }
   if (b.pierce) { b.hit.set(f === cwBoss ? -1 : f.id, 1); return --b.pierce <= 0 && (b.k === 'frisbee' || b.k === 'pup'); } return true;

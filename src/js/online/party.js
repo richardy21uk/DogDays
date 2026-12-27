@@ -78,7 +78,7 @@ function enterParty(room, code, name) {
   groom = room; roomCode = code; netRole = 'client'; mySlot = -1; myPeer = room.myId; arenaMsg = null; arenaId = -1; lastSnapAt = performance.now(); lostShown = false; hostGen = +((/m(\d+)$/.exec(code) || [])[1] || 0); baseCode = partyBase(code); hide('menu'); netMsg(''); clearTransient(); hideCenter(); hide('endScreen'); players.forEach(p => { p.removeModel(); p.alive = false; p.remotePeer = null; });
   let cur = null; room.on('snap', m => { if (!m || !m.s || typeof m.s !== 'object') return; if (m.k) cur = { ...m.s }; else if (!cur) return; else for (const k in m.s) if (m.s[k] === null) delete cur[k]; else cur[k] = m.s[k]; try { applySnap({ ...cur, e: m.e }); } catch (e) { console.warn('snap', e); } });
   room.on('arena', d => { if (d && typeof d === 'object') arenaMsg = d; }); room.on('board', takeBoard); room.onLost(why => linkLost(room, why));
-  room.presence({ role: watchMode ? 'watch' : 'join', name, cid: partyId, t: Date.now(), cos: cosIdx(myCos), br: myBreed, co: myCoat, rdy: false, inp: {}, pf: myCard() }); myReady = false; party.save();
+  room.presence({ role: watchMode ? 'watch' : 'join', name, cid: partyId, t: Date.now(), cos: cosIdx(myCos), br: myBreed, co: myCoat, bc: myBark, rdy: false, inp: {}, pf: myCard() }); myReady = false; party.save();
   show('joinPanel'); $('joinRow').style.display = 'none'; $('joinTitle').textContent = `In the party ${code}`; $('joinStatus').textContent = 'Connected! Waiting for the host…'; $('leaveBtn').textContent = 'Leave party';
 }
 function leaveGame() {

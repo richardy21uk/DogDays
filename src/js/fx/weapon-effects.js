@@ -90,7 +90,7 @@ function muzzleAt(p) {
 }
 const MUZZLE = {
   // a bark is sound: hoops of pressure and rippling arcs, nothing burns
-  blaster: (x, y, z, X, Z, p) => { for (let i = 0; i < 3; i++) vHoop(x + X * i * 0.2, y, z + Z * i * 0.2, X, Z, 0.16, 1.15 - i * 0.22, 13, [0x9fe4ff, 0x4fb8ff, 0x2a8cff][i], 0.85, 0.05, i * 2); vput(VX.ARC, x + X * 0.45, y, z + Z * 0.45, { m: VM.streak, dx: X, dz: Z, vx: X * 0.09, vz: Z * 0.09, drag: 0.1, s: 0.7, e: 1.5, life: 11, c: 0xbfeaff, a: 0.9, glow: 0.8 }); vSmoke(2, x, y, z, { nx: X, nz: Z, push: 0.05, c: 0xdfefff, a: 0.2, s: 0.3, e: 0.9, life: 20 }); vLight(x, y + 0.3, z, 0x4cc3ff, 12); },
+  blaster: (x, y, z, X, Z, p) => { for (let i = 0; i < 3; i++) vHoop(x + X * i * 0.2, y, z + Z * i * 0.2, X, Z, 0.16, 1.15 - i * 0.22, 13, barkInk.hoop[i], 0.85, 0.05, i * 2); vput(VX.ARC, x + X * 0.45, y, z + Z * 0.45, { m: VM.streak, dx: X, dz: Z, vx: X * 0.09, vz: Z * 0.09, drag: 0.1, s: 0.7, e: 1.5, life: 11, c: barkInk.arc, a: 0.9, glow: 0.8 }); vSmoke(2, x, y, z, { nx: X, nz: Z, push: 0.05, c: 0xdfefff, a: 0.2, s: 0.3, e: 0.9, life: 20 }); vLight(x, y + 0.3, z, barkInk.hoop[1], 12); },
   // a tin of biscuits going off: crumbs, a proper blast and a cloud that hangs about
   kibble: (x, y, z, X, Z) => { vFlash(x, y, z, 0xffb45a, 1.5, 5); if (!calm()) vput(VX.CONE, x + X * 0.75, y, z + Z * 0.75, { m: VM.streak, dx: X, dz: Z, s: 1.7, e: 2.1, life: 5, c: 0xffc070, glow: 1.5 }); vBits(VX.CRUMB, 11, x, y, z, { nx: X, nz: Z, push: 0.26, v0: 0.01, v1: 0.07, u0: 0, u1: 0.1, g: 0.011, s: 0.13, life: 34, c: [0x9a6232, 0xc08a4c, 0x6e431f], vr: 0.4 }); vSmoke(6, x, y, z, { nx: X, nz: Z, push: 0.1, c: 0xd9c6ae, c2: 0x9d9186, s: 0.45, e: 1.7, life: 46, a: 0.5 }); vLight(x, y + 0.3, z, 0xffa040, 42); },
   // air pressure, not fire: a white jet, a hoop and a bit of felt
@@ -116,6 +116,8 @@ function muzzleFX(p, w) {
 }
 
 // ---------- in flight ----------
+// the bark's colours. Cat Waves swaps these for each dog's own just before drawing its flash or its hit
+const BARK_INK = { hoop: [0x9fe4ff, 0x4fb8ff, 0x2a8cff], arc: 0xb0e4ff }; let barkInk = BARK_INK;
 const TRAIL = {
   tennis: (x, y, z, d, L) => { vput(VX.STREAK, x, y, z, { ...d, m: 2, s: 0.34, e: 0.05, st: L, life: 13, c: 0xd4ff3a, a: 0.5, glow: 0.6 }); if (dice() < 0.18) vput(VX.FUZZ, x, y, z, { vy: -0.004, s: 0.12, life: 26, c: 0xe4ff7a, a: 0.8 }); },
   squeaky: (x, y, z, d, L) => { vput(VX.STREAK, x, y, z, { ...d, m: 2, s: 0.4, e: 0.05, st: L, life: 15, c: 0xffcf3a, a: 0.45, glow: 0.7 }); if (dice() < 0.3) vput(VX.PUFF, x, y, z, { vy: 0.01, s: 0.2, e: 0.6, life: 26, c: 0xfff6da, a: 0.45, in: 2 }); },
@@ -140,7 +142,7 @@ function faceAt(x, z) {
   return [0, 0];
 }
 const HIT = {
-  blaster: (x, y, z, X, Z) => { for (let i = 0; i < 3; i++) vput(VX.RING, x, y, z, { m: X || Z ? VM.hoop : 0, dx: X, dz: Z, s: 0.25, e: 2.5 - i * 0.55, life: 16, c: [0x9fe4ff, 0x4fb8ff, 0x2a8cff][i], a: 0.8, glow: 0.7, wait: i * 2.5 }); vBits(VX.ARC, 5, x, y, z, { m: VM.streak, nx: X, nz: Z, push: 0.1, v0: 0.05, v1: 0.12, drag: 0.09, c: 0x9fdcff, s: 0.35, e: 0.7, life: 14, a: 0.8, glow: 0.6 }); vSmoke(3, x, y, z, { nx: X, nz: Z, push: 0.05, c: 0xe4eef5, s: 0.35, e: 1.1, life: 24, a: 0.32 }); vLight(x, y, z, 0x4cc3ff, 8); },
+  blaster: (x, y, z, X, Z) => { for (let i = 0; i < 3; i++) vput(VX.RING, x, y, z, { m: X || Z ? VM.hoop : 0, dx: X, dz: Z, s: 0.25, e: 2.5 - i * 0.55, life: 16, c: barkInk.hoop[i], a: 0.8, glow: 0.7, wait: i * 2.5 }); vBits(VX.ARC, 5, x, y, z, { m: VM.streak, nx: X, nz: Z, push: 0.1, v0: 0.05, v1: 0.12, drag: 0.09, c: barkInk.arc, s: 0.35, e: 0.7, life: 14, a: 0.8, glow: 0.6 }); vSmoke(3, x, y, z, { nx: X, nz: Z, push: 0.05, c: 0xe4eef5, s: 0.35, e: 1.1, life: 24, a: 0.32 }); vLight(x, y, z, 0x4cc3ff, 8); },
   kibble: (x, y, z, X, Z) => { vBits(VX.CRUMB, 4, x, y, z, { nx: X, nz: Z, push: 0.1, v1: 0.07, u0: 0.03, u1: 0.13, g: 0.011, s: 0.12, life: 40, c: [0x9a6232, 0xc08a4c, 0x6e431f], vr: 0.4 }); vSmoke(2, x, y, z, { nx: X, nz: Z, push: 0.06, c: 0xd8bd98, s: 0.4, e: 1.15, life: 24, a: 0.6 }); },
   tennis: (x, y, z, X, Z) => { vput(VX.RING, x, y, z, { m: X || Z ? VM.hoop : 0, dx: X, dz: Z, s: 0.2, e: 1.3, life: 11, c: 0xe8ff8a, a: 0.8, glow: 0.5 }); vBits(VX.FUZZ, 9, x, y, z, { nx: X, nz: Z, push: 0.06, v1: 0.06, u0: 0, u1: 0.07, g: 0.0015, drag: 0.05, c: [0xd4ff3a, 0xeaffa0], s: 0.2, life: 44, vr: 0.08 }); vSmoke(1, x, y, z, { nx: X, nz: Z, push: 0.04, c: 0xf2f5e4, s: 0.3, e: 0.8, life: 18, a: 0.35 }); },
   squeaky: (x, y, z, X, Z) => { vFlash(x, y, z, 0xffe070, 1.5, 6); vput(VX.RING, x, y, z, { s: 0.4, e: 2.6, life: 14, c: 0xffd23f, a: 0.7, glow: 0.7 }); vBits(VX.CHIP, 16, x, y, z, { nx: X, nz: Z, push: 0.08, v0: 0.05, v1: 0.17, u0: 0.05, u1: 0.22, g: 0.008, drag: 0.03, s: 0.17, life: 52, vr: 0.5, c: [0xffd23f, 0xff5fa2, 0x4cc9ff, 0x7be07b] }); vBits(VX.FEATHER, 5, x, y, z, { nx: X, nz: Z, push: 0.05, v1: 0.07, u0: 0.04, u1: 0.1, g: 0.0013, drag: 0.05, s: 0.42, life: 80, vr: 0.06, c: [0xffe26a, 0xfff3b0] }); vSmoke(3, x, y, z, { nx: X, nz: Z, push: 0.04, c: 0xfff3c4, s: 0.5, e: 1.5, life: 28 }); vLight(x, y, z, 0xffd23f, 22); },

@@ -89,7 +89,7 @@ function hitNote(D, part, k, m, t, dur, v, det = 0) {
   D.live++; s.onended = () => { D.live--; g.disconnect(); };
 }
 // ---------- harmony ----------
-const degM = (S, d, tr = 0) => { const sc = MODE_SCALE[S.scale], o = Math.floor(d / 7); return S.root + tr + o * 12 + sc[((d % 7) + 7) % 7]; };
+const degIn = (S, d, tr = 0) => degM(S, d, tr), degM = (S, d, tr = 0) => { const sc = MODE_SCALE[S.scale], o = Math.floor(d / 7); return S.root + tr + o * 12 + sc[((d % 7) + 7) % 7]; };
 // a chord laid out close to a given height, so the hands move as little as possible from one to the next
 function voice(S, c, mid, tr, n = 3) { const t = [0, 2, 4]; if (S.ext || n > 3) t.push(6); return t.map(k => { let m = degM(S, c + k, tr); while (m < mid - 6) m += 12; while (m >= mid + 6) m -= 12; return m; }).sort((a, b) => a - b); }
 const chordAt = (S, bar) => { const q = Math.floor(bar / 8) % 4, P = q === 2 ? S.B : S.A; return P[bar % 8]; };
@@ -123,17 +123,17 @@ function prepSong(key) {      // every note a song can ask for, in both its keys
   for (const tr of [0, 2]) { for (const [mel, L] of [[S._a, S.lead], [S._b, S.lead2]]) for (const b of mel) for (const n of b) { ask(L[0], degM(S, n.deg, tr) + L[1]); if (!tr) ask(mel === S._a ? S.lead2[0] : S.lead[0], degM(S, n.deg - 2) + L[1]); } for (const c of new Set([...S.A, ...S.B])) { for (const P of [S.comp, S.comp2]) if (P) voice(S, c, P[4], tr).forEach((m, i) => { ask(P[0], m); if (!i) ask(P[0], m + 12); }); if (S.pad) voice(S, c, S.pad[2], tr, 4).forEach(m => ask(S.pad[0], m)); if (S.arp) voice(S, c, S.arp[4], tr).forEach((m, i) => { ask(S.arp[0], m); if (!i) ask(S.arp[0], m + 12); }); if (S.ost) voice(S, c, S.ost[0] === 'sbass' ? 48 : 60, tr).forEach(m => ask(S.ost[0], m)); for (let m = 29; m < 49; m += 4) ask(S.bass[0], m); [2, 4].forEach(k => ask('strings', degM(S, c + k, tr) + (S.root > 56 ? 0 : 12))); } }
 }
 // only the songs about to be heard stay in memory
-function tidyBand() { const keep = new Set(['menu', 'victory', mus.key, mus.pending, ...lineup.slice(0, 1)]), used = new Set(); for (const k in SONGS) { const S = SONGS[k]; if (!S.ready) continue; if (keep.has(k)) S.uses.forEach(u => used.add(u)); else S.ready = false; } for (const k of BAND.buf.keys()) if (!used.has(k)) BAND.buf.delete(k); }
+function tidyBand() { const keep = new Set(['menu', 'victory', mus.key, mus.pending, ...(mus.keep || []), ...lineup.slice(0, 1)]), used = new Set(); for (const k in SONGS) { const S = SONGS[k]; if (!S.ready) continue; if (keep.has(k)) S.uses.forEach(u => used.add(u)); else S.ready = false; } for (const k of BAND.buf.keys()) if (!used.has(k)) BAND.buf.delete(k); }
 const songReady = key => { const S = SONGS[key]; return S && S.ready && [...BAND.want].length < 12; };
 function conduct() {
   if (BAND.q.length && !BAND.w) { const [k, m] = BAND.q.shift(); bandGot(k, m, BAND.main.make(k, m)); }
   if (mus.pending) prepSong(mus.pending); if (!musicOn || audioCtx.state !== 'running') return; const now = audioCtx.currentTime;
-  if (mus.pending && (!mus.song || mus.step % 4 === 0) && songReady(mus.pending)) { mus.key = mus.pending; mus.pending = null; mus.song = SONGS[mus.key]; mus.step = 0; mus.tr = 0; mus.lvl = mus.want; mus.next = Math.max(mus.next || 0, now + 0.08); const g = desk.sum.gain; g.cancelScheduledValues(now); g.setValueAtTime(0.0001, now); g.exponentialRampToValueAtTime(1, now + 0.35); tidyBand(); }
+  if (mus.pending && (!mus.song || mus.step % 4 === 0) && songReady(mus.pending)) { mus.key = mus.pending; mus.pending = null; mus.song = SONGS[mus.key]; mus.step = 0; mus.tr = 0; mus.lvl = mus.want; mus.next = Math.max(mus.next || 0, now + 0.08); const g = desk.sum.gain; g.cancelScheduledValues(now); g.setValueAtTime(0.0001, now); g.exponentialRampToValueAtTime(mus.song.vol || 1, now + 0.35); tidyBand(); }
   const S = mus.song; if (!S) return; if (mus.next < now) mus.next = now + 0.05;
   while (mus.next < now + 0.24) {
     const st = mus.step % 16, bar = Math.floor(mus.step / 16);
-    if (st === 0 && mus.want !== mus.lvl) { if (mus.want > mus.lvl && mus.want > 1) hitNote(desk, 'dr', 'crash', 60, mus.next, 0, 0.6); mus.lvl = mus.want; if (mus.lvl === 3 && !mus.tr) mus.tr = 2; else if (mus.lvl < 2) mus.tr = 0; }
-    const s16 = 60 / (S.bpm * (mus.lvl === 3 ? 1.06 : 1)) / 4; mus.s16 = s16; playBarStep(desk, S, bar, st, mus.next + (st % 2 ? S.swing * s16 : 0), s16, mus.lvl, mus.tr); mus.next += s16; mus.step++;
+    if ((st === 0 || (S.boss && st % 4 === 0)) && mus.want !== mus.lvl) { if (mus.want > mus.lvl && mus.want > 1) hitNote(desk, 'dr', 'crash', 60, mus.next, 0, 0.6); mus.lvl = mus.want; if (mus.lvl === 3 && !mus.tr) mus.tr = 2; else if (mus.lvl < 2 && !S.boss) mus.tr = 0; }
+    const s16 = 60 / (S.bpm * (mus.lvl === 3 ? 1.06 : 1) * (mus.push || 1)) / 4; mus.s16 = s16; if (!(mus.next < mus.rest)) playBarStep(desk, S, bar, st, mus.next + (st % 2 ? S.swing * s16 : 0), s16, mus.lvl, mus.tr); mus.next += s16; mus.step++;
   }
 }
 setInterval(conduct, 40); setTimeout(() => prepSong('menu'), 1200);
@@ -146,7 +146,7 @@ function sting(kind, n = 1) {
   else if (kind === 'snack') [0, 2, 4, 7].forEach((d, i) => { H(S.pick, d, i * 0.6, i === 3 ? 3 : 0.7, 0.42, 12); });
   else if (kind === 'last') { dr('riser', 0, 0.55); const T = 2.4 / s; dr('boomS', T, 0.9); dr('crash', T, 0.8); [0, 4, 7].forEach(d => H('brass', d - 7, T, 6, 0.4)); }
   else if (kind === 'ring') { dr('boomS', 0, 0.8); [0, 4].forEach(d => { for (let i = 0; i < 12; i++) H('spic', d - 7, i, 0.9, 0.18 + i * 0.022); }); }
-  else if (kind === 'won') { [[0, 0], [2, 0.67], [4, 1.33], [7, 2]].forEach(([d, a]) => { hitNote(desk, 'st', 'trumpet', degM(S, d, tr) + (S.root < 56 ? 12 : 0), t + a * s, (d === 7 ? 8 : 0.7) * s, 0.42); }); [0, 2, 4].forEach(d => hitNote(desk, 'st', 'brass', degM(S, d, tr), t + 2 * s, 8 * s, 0.32)); dr('crash', 2, 0.8); hitNote(desk, 'st', 'timp', degM(S, 0, tr) - 24, t + 2 * s, 0, 1); }
+  else if (kind === 'won') { const degM = (Q, d, tr) => degIn(Q.boss && n === 2 ? { ...Q, scale: 'major' } : Q, d, tr); [[0, 0], [2, 0.67], [4, 1.33], [7, 2]].forEach(([d, a]) => { hitNote(desk, 'st', 'trumpet', degM(S, d, tr) + (S.root < 56 ? 12 : 0), t + a * s, (d === 7 ? 8 : 0.7) * s, 0.42); }); [0, 2, 4].forEach(d => hitNote(desk, 'st', 'brass', degM(S, d, tr), t + 2 * s, 8 * s, 0.32)); dr('crash', 2, 0.8); hitNote(desk, 'st', 'timp', degM(S, 0, tr) - 24, t + 2 * s, 0, 1); }
   else if (kind === 'lost') [[4, 0, 2], [3, 2, 2], [2, 4, 2], [0, 6, 7]].forEach(([d, a, L]) => { hitNote(desk, 'st', 'clar', degM(S, d, tr), t + a * s, L * s * 0.95, 0.4); hitNote(desk, 'st', 'tuba', degM(S, d, tr) - 24, t + a * s, L * s, 0.5); });
 }
 // ---------- what's going on out there? ----------

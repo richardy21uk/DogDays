@@ -35,6 +35,13 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Boss music in Cat Waves (1.04)
+
+- `audio/boss-music.js`. A halfway boss gets the map's own tune in a minor key, faster, with bigger drums. An end boss gets one of three new themes (gallop, stomp, chase), answered by the map's instrument. Mr. Whiskers has his own.
+- It follows the fight: a rise as you run in, holding back while the boss arrives, building with each phase, dropping out while the boss is worn out, a push when it's nearly beaten, then a dead stop and a fanfare before the map's tune comes back.
+- In the last fight each old friend brings their own theme, and his last life is down to a heartbeat.
+- Friends hear the same thing: every browser works it out from the boss it can see. Songs are made ahead of time, one at a time, while the wave is still going.
+
 ## Loading with a saved run (1.03.1)
 
 - 1.03 did not load for anyone with a saved Cat Waves run: the run was read before `waves/setup.js` was ready to check it. It is read at the end of that file now. Before a release, load the game with an old save as well as an empty one.

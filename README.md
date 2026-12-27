@@ -42,7 +42,7 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **The Abominable Snowcat** retches and coughs up furballs. They burst, and leave a slimy puddle that slows you down.
 - **The pups** stand either side of wherever you're aiming, and their shots meet at your cursor.
 - **Real dog barks**, a different dog for each breed, four or five takes each. A new bark cuts off the last one. Credits in `THIRD-PARTY-NOTICES.md`.
-- **Sound pass.** All 241 made-up sounds were measured the way an ear hears them and about 80 re-levelled. Sounds that were nearly all bass can now be heard on a phone or laptop. New sounds for all the boss moves.
+- **Sound pass.** All 241 made-up sounds were measured the way an ear hears them and 88 re-levelled. Sounds that were nearly all bass can now be heard on a phone or laptop. New sounds for all the boss moves.
 - **Your own recordings.** Put `<sound>-<take>.mp3` in `sfx/`, run `node build.mjs`, and it takes over from the made-up sound, trimmed and levelled by itself (`audio/real-sounds.js`). `tools/sound-maker` makes the ones that are wanted on a PC with an NVIDIA card.
 - **Fixed:** cats in a Cone of Shame looked like black discs.
 

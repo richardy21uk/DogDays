@@ -35,6 +35,11 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Every call recorded (1.05)
+
+- All 97 `call-*.mp3` clips are in `voice/`, so every boss, surprise and hazard has its own line and the stand-ins aren't used.
+- New calls: the sort of run (today's, boss rush, short, on your own, carrying on), each twist, nine or no spare lives, a boss getting angry or nearly beaten, Whiskers slipping off, runs finished, best scores and dog levels. They wait for a gap (`callSoon` in `audio/callouts.js`) instead of talking over anything.
+
 ## Rocket cats (1.04.1)
 
 - Rocket cats have flames and leave a trail of smoke (`rocketFire` in `waves/view.js`): a small flame while they roll up, bigger while they line up on you, full blast when they go.

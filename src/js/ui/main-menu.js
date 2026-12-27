@@ -18,7 +18,7 @@ const MODE_TIPS = { lds: 'Every dog for itself. Last one standing takes the roun
   const showTip = () => { tip.textContent = MODE_TIPS[mode] || ''; }; showTip(); el('modeRow').addEventListener('click', showTip);
   const drawLocal = () => { local.textContent = ''; for (let i = 0; i < 4; i++) { const b = document.createElement('button'), me = i === hostSlot, bot = isBotSlot[i]; b.textContent = me ? 'P' + (i + 1) + ' You' : `P${i + 1} ${bot ? 'Bot' : 'Human'}`; b.classList.toggle('sel', !bot); b.disabled = me || netRole === 'client' || !!players[i].remotePeer;
     b.addEventListener('click', () => { isBotSlot[i] = !isBotSlot[i]; players[i].isBot = isBotSlot[i]; lastCardSig = ''; drawLocal(); }); local.appendChild(b); } };
-  drawLocal(); ms.addEventListener('toggle', drawLocal);
+  drawLocal(); ms.addEventListener('toggle', drawLocal); addEventListener('dd-local', drawLocal);
 })();
 // Nothing in the arena gets to stand between a close-up camera and your dog. `sees`: the camera spots to keep clear, [x, y, z] each.
 // Whatever is in the way is put out of sight, and comes back as soon as the close-up is over

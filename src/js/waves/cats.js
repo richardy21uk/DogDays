@@ -91,20 +91,20 @@ function stepWave(dt) {
   if (cw.dock || P === 'clear' || P === 'pick' || P === 'over') cw.v = 0; else cw.v += (want - cw.v) * 0.03 * dt; cw.S += cw.v * dt;
   if (P === 'intro') { if (netRole === 'host' && cw.t < 5 && !gateOpen(dt)) { cw.t = 0; return; } if (cw.t > 170) { setPhase('fly1'); cw.moN = 0; cwBanner(...TWISTS[waveMap(cw.m)]); } }
   else if (P === 'fly1' || P === 'fly2') {
-    const T = FLY[P === 'fly1' ? 0 : 1], u = cw.t / T; cw.beat -= dt; if (cw.t < T - 200 && stepMoment(dt, u)) cw.beat = Math.max(cw.beat, 80); else if (cw.t >= T - 200) endMoment(); if (cw.t < T && cw.beat <= 0) { sendGroup(u + (P === 'fly2' ? 0.25 : 0)); cw.beat = (CWB.beat - cw.wave * 1.7 - u * 11) * Math.sqrt(cwDiff().rate); if (foes.length > 20) cw.beat += 50; } cw.drop -= dt; if (cw.drop <= 0 && cw.t < T) { cw.drop = CWG.drop; cw.nd = (cw.nd | 0) + 1; dropLoot(rr(-10, 10), 0, ['crate', 'power', 'leash', 'heal', 'crate', 'power', 'pup', 'bomb', 'heal'][cw.nd % 9], true); }
+    const T = flyLen(P === 'fly1' ? 0 : 1), u = cw.t / T; cw.beat -= dt; if (cw.t < T - 200 && stepMoment(dt, u)) cw.beat = Math.max(cw.beat, 80); else if (cw.t >= T - 200) endMoment(); if (cw.t < T && cw.beat <= 0) { sendGroup(u + (P === 'fly2' ? 0.25 : 0)); cw.beat = (CWB.beat - cw.wave * 1.7 - u * 11) * Math.sqrt(cwDiff().rate); if (foes.length > 20) cw.beat += 50; } cw.drop -= dt; if (cw.drop <= 0 && cw.t < T) { cw.drop = CWG.drop; cw.nd = (cw.nd | 0) + 1; dropLoot(rr(-10, 10), 0, ['crate', 'power', 'leash', 'heal', 'crate', 'power', 'pup', 'bomb', 'heal'][cw.nd % 9], true); }
     if (cw.t > T && (!foes.length || cw.t > T + 420)) { endMoment(); if (P === 'fly1') { setPhase('mid'); bossEnter(cw.midK || WAVES[cw.m].mid, false); } else { setPhase('near'); tell('tip', '📍 Coming up on ' + THEMES[waveMap(cw.m)].name.replace(/^\S+\s/, '')); } }
   }
   else if (P === 'mid') { if (!cwBoss) { setPhase('fly2'); cw.moN = 0; cw.beat = 100; } }
   else if (P === 'near') { if (cw.t > 48 && !cw.dock) { cw.dock = 1; things = []; cw.thS = 0; cw.q = []; foes = []; eshots = []; pshots = []; loot = []; danger = []; } if (cw.t > 125) { setPhase('end'); bossEnter(WAVES[cw.m].end, true); if (inFinale()) finStart(); } }
   else if (P === 'end') { stepFin(dt); if (!cwBoss && !(cw.fin && cw.fin.st < 5)) cwClear(); }
-  else if (P === 'clear') { if (cw.t > 260) { if (cwOnRoad() || cw.wave >= (cw.day ? dayLast() : WAVES.length - 1)) { cw.won = true; endMatch(); } else cwOffer(); } }
+  else if (P === 'clear') { if (cw.t > 260) { if (cwOnRoad() || cw.wave >= cwLast()) { cw.won = true; endMatch(); } else cwOffer(); } }
   else if (P === 'pick') { const wait = players.filter(p => !p.isBot && (dogOf(p).pick < 0 || forkOpen(dogOf(p)))); if ((!wait.length && cw.t > 50) || cw.t > 1500) cwTake(); }
   else if (P === 'over') { if (cw.t > 170) endMatch(); }
 }
 const cwOnRoad = () => onRoad() && ROAD[road.at].mode === 'waves';
 // spare lives, up to as many as this difficulty lets you carry
-const cwLife = n => { cw.lives = Math.max(cw.lives, Math.min(cwDiff().lives[1], cw.lives + n)); };
-const cwEarns = () => !!(cwDiff().lives[2] || (cwDiff().third && cw.wave % 3 === 2));
+const cwLife = n => { cw.lives = Math.max(cw.lives, Math.min(cwLifeCap(), cw.lives + n)); };
+const cwEarns = () => cwLifeSet() === 'std' && !!(cwDiff().lives[2] || (cwDiff().third && cw.wave % 3 === 2));
 function cwClear() { endMoment(); cw.q = []; setPhase('clear'); tell('wipeShots', 0, 0, 99); cwLife(cwEarns() ? 1 : 0); const bonus = 1000 * (cw.wave + 1); cw.score += bonus; const n = players.length, S = cw.wst || {}, D = players.map(dogOf), hits = (D.reduce((a, c) => a + c.hits, 0) - (S.hits || 0)) / n, downs = players.reduce((a, p) => a + p.st.deaths, 0) - (S.downs || 0), mark = 100 - hits * 4 - downs * 9 + Math.min(4, (cw.fuses | 0) - (S.fuses || 0)) * 4, rank = mark >= 92 ? 0 : mark >= 76 ? 1 : mark >= 55 ? 2 : 3; players.map(dogOf).forEach(c => { if (c.down > 0 || c.out) getUp(c, c.max); c.hp = c.max; c.inv = 400; }); cw.score += [2000, 1200, 600, 0][rank]; tell('cleared', cw.wave, rank, (cw.fuses | 0) - (S.fuses || 0), Object.entries(cw.seen || {}).filter(([k]) => BARK_ICON[k]).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => k + ':' + v).join(','), cw.wst && cw.wst.best | 0); }
 function cwLose() { if (cw.phase === 'over') return; setPhase('over'); tell('wipeShots', 0, 0, 99); showCenter('🙀', 'The cats got everyone!', 170); }
 function rollOffer(c) { const l = shuffle(PERK_KEYS.filter(k => perk(c, k) < PERK_MAX && !(k === 'dare' && c.p.isBot))).slice(0, 3); return l.map(k => PERK_KEYS.indexOf(k)); }

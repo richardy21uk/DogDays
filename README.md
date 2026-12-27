@@ -35,6 +35,15 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## New front page and Cat Waves set-up (1.03)
+
+- `ui/front.js` lays out the main menu: pick a mode on the left, with only the options that mode uses underneath; your dog, wardrobe and friends on the right; everything else in one row under Start. It opens on the mode you played last.
+- `waves/setup.js` holds how a Cat Waves run is set up. `catSet` is what the menu says, `cw.set` is what the run in progress was started with (saved with the run, so carrying on keeps it).
+- Options: full run, short run (three waves) or boss rush; how tough the cats are; 1, 2, 3, 4, 6 or 8 dogs; how good the bots are; spare lives; starting weapon; a twist; order of the maps; starting wave.
+- The cats' toughness (`catSet.diff`) and the bots' skill (`difficulty`) used to be one switch. They're separate now. Today's run is always Good Boy for both.
+- With a twist or nine lives a score doesn't count as a best score.
+- Friends are told the run type, first wave, lives and twist in `cwO`.
+
 ## Bark colours in Cat Waves (1.02)
 
 - Pick what colour your Bark Blaster fires: blue, green, purple, aqua, pink, lime, white or rainbow. It's under the Cat Waves description on the menu, and friends have it on the joining screen. The flash and the splash match.

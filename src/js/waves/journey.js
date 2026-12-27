@@ -5,12 +5,12 @@
 const routeTo = w => Array.from({ length: clamp(w, 0, 8) + 1 }, (_, i) => i), mapsLeft = () => [0, 1, 2, 3, 4, 5, 6, 7].filter(i => !(cw.route || []).includes(i));
 // two maps to choose from: the easiest one left, or a harder one with something in it for you
 function makeFork() {
-  cw.fork = null; const next = cw.wave + 1; if (cwOnRoad() || cw.day || next > 8) return; const L = mapsLeft(); players.forEach(p => { const c = dogOf(p); c.rv = -1; }); if (next === 8 || L.length < 2) return; cw.fork = [L[0], L[1 + ri(Math.min(3, L.length - 1))]]; const solo = players.every(p => p.isBot); if (solo) players.forEach(p => { dogOf(p).rv = ri(2); }); tell('fork', cw.fork[0], cw.fork[1]);
+  cw.fork = null; const next = cw.wave + 1; if (cwOnRoad() || cw.day || next > 8 || (cw.set && cw.set.order !== 'vote')) return; const L = mapsLeft(); players.forEach(p => { const c = dogOf(p); c.rv = -1; }); if (next === 8 || L.length < 2) return; cw.fork = [L[0], L[1 + ri(Math.min(3, L.length - 1))]]; const solo = players.every(p => p.isBot); if (solo) players.forEach(p => { dogOf(p).rv = ri(2); }); tell('fork', cw.fork[0], cw.fork[1]);
 }
 const forkOpen = c => !!cw.fork && !(c.rv >= 0);
 function takeFork() {
   if (cw.day) { cw.rough = 0; cw.fork = null; return; }
-  const next = cw.wave + 1, L = mapsLeft(); if (!cw.route) cw.route = routeTo(cw.wave); let hard = 0, m = next >= 8 ? 8 : L[0] ?? next; if (cw.fork && !cwOnRoad()) { const v = [0, 0]; players.forEach(p => { const q = dogOf(p).rv; if (q === 0 || q === 1) v[q]++; }); hard = v[0] === v[1] ? (v[0] ? ri(2) : 0) : v[1] > v[0] ? 1 : 0; m = cw.fork[hard]; if (!hard) cwLife(1); } cw.route[next] = m; cw.route.length = next + 1; cw.rough = hard; cw.fork = null;
+  const next = cw.wave + 1, L = mapsLeft(); if (!cw.route) cw.route = routeTo(cw.wave); let hard = 0, m = next >= 8 ? 8 : (cw.set && cw.set.order === 'random' && L.length ? pick(L) : L[0]) ?? next; if (cw.fork && !cwOnRoad()) { const v = [0, 0]; players.forEach(p => { const q = dogOf(p).rv; if (q === 0 || q === 1) v[q]++; }); hard = v[0] === v[1] ? (v[0] ? ri(2) : 0) : v[1] > v[0] ? 1 : 0; m = cw.fork[hard]; if (!hard) cwLife(1); } cw.route[next] = m; cw.route.length = next + 1; cw.rough = hard; cw.fork = null;
 }
 CWE.fork = (a, b) => { cw.fork = [clamp(a | 0, 0, 8), clamp(b | 0, 0, 8)]; cwOwn.rv = -1; players.forEach(p => { if (!p.isBot || netRole === 'client') dogOf(p).rv = -1; }); };
 // golden weapons, for one wave only
@@ -20,14 +20,14 @@ function endLoan(c) { const L = c.loan; c.loan = null; if (!L || L.lv >= CW_GOLD
 // ---------- saved after every wave ----------
 const RUN_BITS = ['cur', 'max', 'bag', 'bombs', 'gx', 'kills', 'score', 'saves', 'used', 'hits', 'dmg'];
 function saveRun() {
-  if (!airHost() || cwOnRoad() || practice || cw.wave < 1 || (cw.wave <= cw.from && !cw.resumed)) return; store('catrun', { v: 1, w: cw.wave, route: cw.route.slice(0, cw.wave + 1), rough: cw.rough | 0, score: Math.round(cw.score), lives: cw.lives, fuses: cw.fuses | 0, dogs: players.map(p => { const c = dogOf(p), o = { g: [...c.w], lv: [...c.lv], xp: [...c.xp], perks: { ...c.perks } }; for (const k of RUN_BITS) o[k] = Math.round(c[k] || 0); return o; }) }); drawRun();
+  if (!airHost() || cwOnRoad() || practice || cw.wave < 1 || (cw.wave <= cw.from && !cw.resumed)) return; store('catrun', { v: 1, set: cw.set, base: cw.base | 0, w: cw.wave, route: cw.route.slice(0, cw.wave + 1), rough: cw.rough | 0, score: Math.round(cw.score), lives: cw.lives, fuses: cw.fuses | 0, dogs: players.map(p => { const c = dogOf(p), o = { g: [...c.w], lv: [...c.lv], xp: [...c.xp], perks: { ...c.perks } }; for (const k of RUN_BITS) o[k] = Math.round(c[k] || 0); return o; }) }); drawRun();
 }
 const dropRun = () => { store('catrun', {}); drawRun(); };
 // a saved run is somebody's file, so everything in it is checked before it's used
 function savedRun() {
   const r = load('catrun', {}); if (!r || r.v !== 1) return null; const n = (v, a, b, d = a) => (Number.isFinite(+v) ? clamp(Math.round(+v), a, b) : d), w = n(r.w, 1, 8), route = []; for (let i = 0; i <= w; i++) { const m = Array.isArray(r.route) ? n(r.route[i], 0, 8, -1) : -1; if (m < 0 || route.includes(m) || (m === 8) !== (i === 8)) return null; route.push(m); } if (!Array.isArray(r.dogs) || !r.dogs.length) return null;
   const dogs = r.dogs.slice(0, 8).map(d => { d = d && typeof d === 'object' ? d : {}; const g = Array.isArray(d.g) ? d.g : [], lv = Array.isArray(d.lv) ? d.lv : [], xp = Array.isArray(d.xp) ? d.xp : [], o = { w: [own(CWW, g[0]) ? g[0] : 'blaster', own(CWW, g[1]) ? g[1] : null], lv: [n(lv[0], 1, CW_GOLD), n(lv[1], 0, CW_GOLD)], xp: [n(xp[0], 0, 16), n(xp[1], 0, 16)], perks: {} }; for (const k of PERK_KEYS) { const q = n(d.perks && d.perks[k], 0, PERK_MAX); if (q) o.perks[k] = q; } if (o.w[1] && !o.lv[1]) o.lv[1] = 1; for (const k of RUN_BITS) o[k] = n(d[k], 0, k === 'cur' ? 1 : k === 'max' ? 400 : k === 'bag' || k === 'bombs' ? 9 : 1e9); o.max = Math.max(100, o.max); o.bag = Math.max(3, o.bag); if (!o.w[1]) o.cur = 0; return o; });
-  return { wave: w, route, rough: r.rough ? 1 : 0, score: n(r.score, 0, 1e9), lives: n(r.lives, 1, 6), fuses: n(r.fuses, 0, 9999), dogs };
+  return { set: cleanSet(r.set || { diff: difficulty, pack: dogs.length }), base: n(r.base, 0, w, 0), wave: w, route, rough: r.rough ? 1 : 0, score: n(r.score, 0, 1e9), lives: n(r.lives, 0, 9, 1), fuses: n(r.fuses, 0, 9999), dogs };
 }
 
 // ---------- the button on the menu ----------
@@ -44,7 +44,7 @@ const teaching = () => !cats.learnt && !cwOnRoad() && !cw.day, lockFor = w => (t
 // ---------- choosing the way, after choosing an upgrade ----------
 function chooseFork(i, p = localDog()) { if (!cw.fork || !p || !inAir() || cw.phase !== 'pick') return; const c = dogOf(p); if (c.rv >= 0 || (i !== 0 && i !== 1)) return; c.rv = i; if (netRole === 'client') cwOwn.rv = i; fxLocal('power'); }
 function drawFork(el, who, row) {
-  row.textContent = ''; row.classList.add('two'); const c = dogOf(who); cw.fork.forEach((m, i) => { const W = WAVES[m], b = mkEl('button', 'way' + (i ? ' hard' : ''), `<div class="wayPic" style="background-image:url(${MAP_PIC[W.map]})"></div><kbd>${i + 1}</kbd><b>${esc(mapName(W.map))}</b><i>${i ? 'Tougher cats' : 'The easier way'}. At the end: ${esc(BOSSES[W.end].name)}</i><u>${i ? '🌟 Everyone’s weapon turns gold for the wave' : '🦴 One spare life'}</u>`); b.disabled = c.rv >= 0; b.addEventListener('click', () => chooseFork(i, who)); row.appendChild(b); });
+  row.textContent = ''; row.classList.add('two'); const c = dogOf(who); cw.fork.forEach((m, i) => { const W = WAVES[m], b = mkEl('button', 'way' + (i ? ' hard' : ''), `<div class="wayPic" style="background-image:url(${MAP_PIC[W.map]})"></div><kbd>${i + 1}</kbd><b>${esc(mapName(W.map))}</b><i>${i ? 'Tougher cats' : 'The easier way'}. At the end: ${esc(BOSSES[W.end].name)}</i><u>${i ? '🌟 Everyone’s weapon turns gold for the wave' : cwLifeCap() > cw.lives || !cw.set ? '🦴 One spare life' : 'A bit of a rest'}</u>`); b.disabled = c.rv >= 0; b.addEventListener('click', () => chooseFork(i, who)); row.appendChild(b); });
 }
 { const st = document.createElement('style'); st.textContent = `
   @keyframes cwPopIn { from { transform: translateY(10px); opacity: 0; } }

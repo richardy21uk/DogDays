@@ -10,7 +10,7 @@ function yardStart() {
   for (let i = 0; i < 8; i++) isBotSlot[i] = i !== hostSlot; hide('menu'); startMatch(); stateTimer = Math.min(stateTimer, 60); showCenter('1', 'Try anything you like', 0); yardDraw(); show('yard');
 }
 { const b = endPractice; endPractice = function (back) { if (yardOn()) { const k = practice.keep; Object.assign(cfg, k.cfg); difficulty = k.difficulty; useCustom = k.custom; lobbyTheme = null; lastCardSig = ''; hide('yard'); setTimeout(() => { if (state === 'menu') { applyChosenBreeds(true); } }, 0); } return b(back); }; }
-{ const b = goMenu; goMenu = function (...a) { if (practice) endPractice(false); if (netRole !== 'client' && state !== 'menu' && players.length !== cfg.players) { lobbyTheme = null; setPlayerCount(cfg.players); setArenaSize(ARENA_FOR[players.length] || 44); } return b.apply(this, a); }; }
+{ const b = goMenu; goMenu = function (...a) { if (practice) endPractice(false); if (netRole !== 'client' && state !== 'menu' && players.length !== menuSize()) { lobbyTheme = null; setPlayerCount(menuSize()); setArenaSize(ARENA_FOR[players.length] || 44); } return b.apply(this, a); }; }
 { const b = customLayout; customLayout = function () { return yardOn() ? [['crate', -13, -14, 0], ['crate', 13, -14, 0]] : b(); }; }
 const yardPlace = (p, x, z) => { p.spawn(x, z); p.angle = Math.atan2(-x, 8 - z); p.sync(); };
 { const b = spawnAll; spawnAll = function () { b(); if (!yardOn()) return; yardDogs().forEach((p, i) => yardPlace(p, ...YARD_HOME[i % 3])); const me = localDog(); if (me) { me.spawn(0, 8); me.angle = Math.PI; me.sync(); } }; }

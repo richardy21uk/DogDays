@@ -44,7 +44,7 @@ function ctlIdx(p) {
 
 // ---------- up to 8 dogs ----------
 function setPlayerCount(n) {
-  n = clamp(n | 0 || 4, 4, 8);
+  n = clamp(n | 0 || 4, 1, 8);
   if (players.length === n) return;
   const old = players.slice();
   players.length = 0; players.push(...ALL_PLAYERS.slice(0, n));
@@ -544,7 +544,7 @@ function footsteps(dt) {
 {
   const baseStart = startMatch;
   startMatch = function () {
-    if (netRole !== 'client') { setPlayerCount(practice ? 4 : cfg.players); setArenaSize(ARENA_FOR[players.length] || 44); }
+    if (netRole !== 'client') { setPlayerCount(matchSize()); setArenaSize(ARENA_FOR[players.length] || 44); }
     killcam = null; $('killcamTag').classList.add('hidden');
     if (texPending || (builtTexMul !== null && builtTexMul !== texMul())) refreshTextures();
     startingMatch = true; try { baseStart(); } finally { startingMatch = false; }

@@ -24,7 +24,6 @@ const DAY_TWISTS = [
 ];
 const DAY_AT = 2, DAY_LEN = 3, dayOk = k => typeof k === 'string' && /^\d{4}-\d{1,2}-\d{1,2}$/.test(k), dayNum = k => { const [y, m, d] = k.split('-').map(Number); return y * 1e4 + m * 100 + d; };
 function dayPlan(k) { const r = mkRng(dayNum(k) % 99991 * 7 + 13); for (let i = 0; i < 5; i++) r(); const L = [0, 1, 2, 3, 4, 5, 6, 7], take = l => l.splice(Math.floor(r() * l.length), 1)[0], maps = [take(L), take(L), take(L)].sort((a, b) => a - b), G = CWW_KEYS.slice(1); return { k, maps, rest: L, guns: [take(G), take(G)], tw: Math.floor(r() * DAY_TWISTS.length) }; }
-const dayNo = w => (cw.day ? w - DAY_AT + 1 : w + 1), dayLast = () => DAY_AT + DAY_LEN - 1;
 let dayRun = (() => { const o = load('dayrun', {}), n = v => (Number.isFinite(+v) ? clamp(Math.floor(+v), 0, 9999999) : 0); return { d: dayOk(o && o.d) ? o.d : '', best: n(o && o.best), won: o && o.won ? 1 : 0, streak: Math.min(9999, n(o && o.streak)), last: dayOk(o && o.last) ? o.last : '' }; })();
 const dayBest = () => (dayRun.d === todayKey() ? dayRun.best : 0), dayStreak = () => (dayRun.last === todayKey() || dayRun.last === yesterdayKey() ? dayRun.streak : 0);
 function recordDay(score, won) {

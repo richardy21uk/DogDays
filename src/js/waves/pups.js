@@ -12,7 +12,7 @@ function peril(c, x, z, near) {
   if (cwBoss && !cwBoss.gone) { const d = bossDist(x, z); if (d < 3.2) bad += (3.2 - d) * 5; } return bad;
 }
 function cwBot(c, dt) {
-  const p = c.p, A = c.ai, K = BOT_SKILL[cwLevel()] || BOT_SKILL.normal, o = { mx: A.mx || 0, mz: A.mz || 0, fire: foes.length > 0 || !!cwBoss || (cw.howl > 0), alt: false, roll: false, bomb: false, special: false, swap: false }; if (cw.phase === 'intro') { const [hx, hz] = cwSpot(p.id, players.length); o.mx = clamp((hx - p.x) * 0.3, -1, 1); o.mz = clamp((hz - p.z) * 0.3, -1, 1); return o; }
+  const p = c.p, A = c.ai, K = BOT_SKILL[cwBots()] || BOT_SKILL.normal, o = { mx: A.mx || 0, mz: A.mz || 0, fire: foes.length > 0 || !!cwBoss || (cw.howl > 0), alt: false, roll: false, bomb: false, special: false, swap: false }; if (cw.phase === 'intro') { const [hx, hz] = cwSpot(p.id, players.length); o.mx = clamp((hx - p.x) * 0.3, -1, 1); o.mz = clamp((hz - p.z) * 0.3, -1, 1); return o; }
   A.t = (A.t || 0) - dt; if (A.t > 0) return o; A.t = K.every + r01() * 2; const near = eshots.filter(b => Math.abs(b.x - p.x) < K.see && Math.abs(b.z - p.z) < K.see);
   // where would I like to be?
   let gx = clamp((p.id - (players.length - 1) / 2) * 3.8 + Math.sin(cw.time * 0.008 + p.id) * 3, -14, 14), gz = 5 + (p.id % 3) * 1.6, pull = 0.16; const hurt = players.map(dogOf).filter(d => d.down > 0 && !d.out).sort((a, b) => Math.hypot(a.p.x - p.x, a.p.z - p.z) - Math.hypot(b.p.x - p.x, b.p.z - p.z))[0];

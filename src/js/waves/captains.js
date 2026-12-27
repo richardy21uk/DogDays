@@ -10,7 +10,7 @@ let paceT = 0;
 // host: how many cats there ought to be right now. Beginners get fewer, bigger packs and later waves get more
 const cwWant = u => (cw.lk === 2 ? 1.2 : CWB.want[0] + u * CWB.want[1] + cw.wave * CWB.want[2]) * (cwLevel() === 'hard' ? 1.2 : 1) * (cw.rough ? 1.3 : 1) * (WAVES[cw.m].busy || 1) * packMore(players.length) / Math.sqrt(Math.max(0.6, cwDiff().rate));
 function keepBusy(dt) {
-  if (cw.phase !== 'fly1' && cw.phase !== 'fly2') return; const T = FLY[cw.phase === 'fly1' ? 0 : 1], u = cw.t / T; if (paceT > 0) paceT -= dt; if (cw.t < 8 || cw.t > T - 90) return;
+  if (cw.phase !== 'fly1' && cw.phase !== 'fly2') return; const T = flyLen(cw.phase === 'fly1' ? 0 : 1), u = cw.t / T; if (paceT > 0) paceT -= dt; if (cw.t < 8 || cw.t > T - 90) return;
   if (cw.capN === 0 && cw.wave > 0 && !cw.lk && !cw.mo && u > cw.capAt) { cw.capN = 1; sendCaptain(); if (cwLevel() === 'hard' && cw.wave > 2) sendCaptain(); }
   if (paceT > 0 || foes.reduce((a, f) => a + heft(f) * (f.en || f.z < CWF.top ? 0.55 : 1), 0) >= cwWant(u)) return;      // the ones still on their way only half count, so there's no gap while you wait for them
   paceT = 48; if (!cw.mo) { cw.beat = 0; return; }

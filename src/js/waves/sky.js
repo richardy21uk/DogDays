@@ -92,7 +92,7 @@ function stepDanger(dt) {
 
 // ---------- a dog gets hit. Each browser decides this for its own dog and tells the host ----------
 function hurtDog(c, n) {
-  if (c.inv > 0 || !cwUp(c) || cw.phase === 'clear' || cw.phase === 'over') return; n = Math.round(n * 1.12 * (cw.rough ? 1.25 : 1) * cwDiff().dmg * (1 + cw.wave * CW_HURT)); c.inv = 72; c.p.hurtT = 18; c.p.flash = 1; sfx.hit(); sfx.yelp(c.p.id); sparkFX(c.p.x, c.p.z, 0xff5c7a, 8, 1.4); if (c.p === localDog()) { addShake(0.45); hurtV = Math.max(hurtV, 0.55); }
+  if (c.inv > 0 || !cwUp(c) || cw.phase === 'clear' || cw.phase === 'over') return; n = Math.round(n * 1.12 * (cw.rough ? 1.25 : 1) * cwBite() * (1 + cw.wave * CW_HURT)); c.inv = 72; c.p.hurtT = 18; c.p.flash = 1; sfx.hit(); sfx.yelp(c.p.id); sparkFX(c.p.x, c.p.z, 0xff5c7a, 8, 1.4); if (c.p === localDog()) { addShake(0.45); hurtV = Math.max(hurtV, 0.55); }
   if (netRole === 'client') { c.hd += n; } else takeHit(c, n);
 }
 function takeHit(c, n) {
@@ -263,8 +263,8 @@ function airStep(dt, pads) {
 }
 // down but not out: a friend who stays close gets them up
 function stepRescue(dt) {
-  let up = 0, down = 0; for (const p of players) { const c = dogOf(p); if (c.out) continue; if (!(c.down > 0)) { up++; continue; } down++; let who = null; for (const q of players) { const d = dogOf(q); if (cwUp(d) && Math.hypot(q.x - p.x, q.z - p.z) < 3.4) { if (!who || perk(d, 'medic') > perk(who, 'medic')) who = d; } } if (who) { c.rev += dt * (perk(who, 'medic') ? 2 : 1); if (c.rev >= 70) { getUp(c, c.max * 0.6); who.saves++; if (perk(who, 'medic')) who.hp = Math.min(who.max, who.hp + 25); tell('saved', p.id, who.p.id); continue; } } else c.rev = Math.max(0, c.rev - dt * 0.5); if (!who) c.down -= dt; if (c.down <= 0) { if (cw.lives > 0) { cw.lives--; getUp(c, c.max); tell('life', cw.lives); } else { c.out = true; c.down = 0; tell('out', p.id); } } }
-  if (!up && cw.phase !== 'clear' && cw.phase !== 'over') { cw.wipe += dt; if (cw.wipe > 75) { cw.wipe = 0; if (cw.lives > 0) { cw.lives--; tell('wipeShots', 0, 0, 99); showCenter('🐾', cw.lives === 0 ? 'Back on your paws. That was your last spare life' : `Back on your paws. Spare lives left: ${cw.lives}`, 90); players.map(dogOf).forEach(c => getUp(c, c.max * 0.8, 200)); } else cwLose(); } } else cw.wipe = 0;
+  let up = 0, down = 0; for (const p of players) { const c = dogOf(p); if (c.out) continue; if (!(c.down > 0)) { up++; continue; } down++; let who = null; for (const q of players) { const d = dogOf(q); if (cwUp(d) && Math.hypot(q.x - p.x, q.z - p.z) < 3.4) { if (!who || perk(d, 'medic') > perk(who, 'medic')) who = d; } } if (who) { c.rev += dt * (perk(who, 'medic') ? 2 : 1); if (c.rev >= 70) { getUp(c, c.max * 0.6); who.saves++; if (perk(who, 'medic')) who.hp = Math.min(who.max, who.hp + 25); tell('saved', p.id, who.p.id); continue; } } else c.rev = Math.max(0, c.rev - dt * 0.5); if (!who) c.down -= dt; if (c.down <= 0) { if (cw.lives > 0) { cw.lives--; cw.lost = (cw.lost | 0) + 1; getUp(c, c.max); tell('life', cw.lives); } else { c.out = true; c.down = 0; tell('out', p.id); } } }
+  if (!up && cw.phase !== 'clear' && cw.phase !== 'over') { cw.wipe += dt; if (cw.wipe > 75) { cw.wipe = 0; if (cw.lives > 0) { cw.lives--; cw.lost = (cw.lost | 0) + 1; tell('wipeShots', 0, 0, 99); showCenter('🐾', cw.lives === 0 ? 'Back on your paws. That was your last spare life' : `Back on your paws. Spare lives left: ${cw.lives}`, 90); players.map(dogOf).forEach(c => getUp(c, c.max * 0.8, 200)); } else cwLose(); } } else cw.wipe = 0;
 }
 // a live wire between neighbours: hurts cats and stops their shots
 function leashLinks() { const l = cwLive().sort((a, b) => a.p.x - b.p.x), out = []; for (let i = 1; i < l.length; i++) { const a = l[i - 1].p, b = l[i].p; if (Math.hypot(a.x - b.x, a.z - b.z) < 17) out.push([l[i - 1], l[i]]); } return out; }

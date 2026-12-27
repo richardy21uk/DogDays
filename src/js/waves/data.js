@@ -118,8 +118,10 @@ const CW_HURT = 0.12;      // how much more a hit hurts with every wave
 const CWB = { want: [3.0, 1.4, 0.48], beat: 64, rate: 0.8 };
 const CW_PACE = { spd: 0.9, rate: 1.14, run: 0.8 };      // how fast everything goes: cats and their shots, how long between shots, and the ground
 const CW_DIFF = {      // lives: how many spares you start with, how many you can carry, and whether clearing a wave earns one
-  sleepy: { dmg: 0.45, hp: 0.6, spd: 0.68, rate: 1.7, lives: [5, 6, 1] }, easy: { dmg: 0.7, hp: 0.8, spd: 0.84, rate: 1.3, lives: [4, 6, 1] }, normal: { dmg: 1.15, hp: 1, spd: 1, rate: 1, lives: [3, 4, 1] }, hard: { dmg: 2.4, hp: 1.35, spd: 1.14, rate: 0.64, lives: [2, 3, 0] },
+  sleepy: { dmg: 0.45, hp: 0.6, spd: 0.68, rate: 1.7, lives: [5, 6, 1] }, easy: { dmg: 0.7, hp: 0.8, spd: 0.84, rate: 1.3, lives: [4, 6, 1] }, normal: { dmg: 1.15, hp: 1, spd: 1, rate: 1, lives: [3, 4, 1] }, hard: { dmg: 2.4, hp: 1.35, spd: 1.14, rate: 0.64, lives: [3, 4, 0], ramp: [0.66, 8], ease: [0.18, 0.5], third: 1 },
 };
+// Hard used to be a wall for anybody who wasn't already good. ramp: it starts at this much of its full bite and reaches all of it by that wave. ease: each spare life lost in a wave takes this much off, down to that much, until the next wave. third: a spare life after every third wave
+const cwBite = () => { const D = cwDiff(); return D.dmg * (D.ramp ? lerp(D.ramp[0], 1, Math.min(1, cw.wave / D.ramp[1])) : 1) * (D.ease ? 1 - Math.min(D.ease[1], D.ease[0] * (cw.lost | 0)) : 1); };
 const packHp = n => 0.5 + 0.125 * n + Math.max(0, n - 4) * 0.21 + Math.max(0, n - 6) * 0.12, packMore = n => (n / 4) ** (n > 4 ? 0.66 : 0.5);      // more dogs: tougher cats, and more of them
 for (const k in CW_DIFF) { CW_DIFF[k].spd *= CW_PACE.spd; CW_DIFF[k].rate *= CW_PACE.rate; } for (const k in FOES) FOES[k].spd *= CW_PACE.spd;
 // nothing may appear or vanish where anybody can see it. Tall phones see furthest up the track, wide screens furthest to the sides

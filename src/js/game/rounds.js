@@ -104,7 +104,7 @@ function endMatch() {
     sub = byScore(p => p.score).map(p => `${p.name} ${p.score}s`).join(' • ');
   } else if (mode === 'waves') {
     winners = byScore(p => dogOf(p).score).slice(0, 2);
-    title = !cw.won ? `🐱 The cats won on wave ${cw.wave + 1}` : cwOnRoad() ? '🏆 Wave cleared!' : '🏆 All nine waves cleared!';
+    title = !cw.won ? `🐱 The cats won on wave ${dayNo(cw.wave)}${cw.day ? ` of ${DAY_LEN}` : ''}` : cw.day ? '📅 Today’s run finished!' : cwOnRoad() ? '🏆 Wave cleared!' : '🏆 All nine waves cleared!';
     sub = `${Math.round(cw.score).toLocaleString('en-GB')} points and ${players.reduce((n, p) => n + dogOf(p).kills, 0)} cats between you. ${byScore(p => dogOf(p).score).slice(0, 4).map(p => `${p.netName || p.name} ${dogOf(p).kills}`).join(' • ')}`;
   } else {
     winners = [players.reduce((a, b) => (b.score > a.score ? b : a))];

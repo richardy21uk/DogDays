@@ -131,7 +131,7 @@ const cosUnlocked = item => !item.need || (lifetime.bought || []).includes(item.
 const cosIdx = c => COS_KEYS.map(k => Math.max(0, COS[k].findIndex(i => i.id === (c && c[k]))));
 const cosFromIdx = a => { const c = {}; COS_KEYS.forEach((k, i) => { c[k] = (COS[k][a && a[i] | 0] || COS[k][0]).id; }); return c; };
 const randomCos = () => { const c = {}; COS_KEYS.forEach(k => { c[k] = pick(COS[k].filter(i => !i.only)).id; }); return c; };
-const needText = n => n && n[0] === 'shows' ? 'finish the Road to Best in Show' : n ? `${n[1]} ${({ kills: 'knockouts', dailies: 'daily sets', xp: 'XP' })[n[0]] || n[0]}` : '';
+const needText = n => n && n[0] === 'shows' ? 'finish the Road to Best in Show' : n && n[0] === 'dogTop' ? `get any dog to level ${n[1]}` : n && n[0] === 'dogs5' ? `get ${n[1]} dogs to level 5` : n && n[0] === 'runs' ? `finish Today’s run on ${n[1]} days` : n ? `${n[1]} ${({ kills: 'knockouts', dailies: 'daily sets', xp: 'XP' })[n[0]] || n[0]}` : '';
 
 const cfg = loadInto({ players: 4, rounds: 3, minutes: 2, pickups: true, startBombs: 2, ff: false, hazards: true, powerups: true, time: 'random', wx: 'random', map: 'random', rule: 'none' }, 'cfg');
 cfg.players = clamp(cfg.players | 0, 2, 8); cfg.rounds = clamp(cfg.rounds | 0, 1, 10); cfg.minutes = clamp(cfg.minutes, 1, 10); cfg.startBombs = clamp(cfg.startBombs | 0, 0, 9);

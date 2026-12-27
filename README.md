@@ -35,6 +35,16 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Learning it, closer in, and reasons to come back (1.01)
+
+- **One new thing at a time.** Every mode now teaches as you play (`ui/coach.js`). A button you haven't met isn't on screen yet, though it still works. Each browser remembers what its player has learned, so a new friend gets the lessons in an old hand's game. **Teach me as I go** under **Choose a wave** brings them back.
+- **Closer camera in Cat Waves.** The new Standard view follows your dog from about a third nearer, and pulls back to fit you and the boss. The old view is still there as **Whole track**. Press V to change.
+- **Things on the ground.** Every track and boss arena has marks and small things lying about: footprints, chalk drawings, puddles, tyre marks, buckets and spades. All flat or ankle high, so nothing looks like something to dodge (`waves/dressing.js`).
+- **Today's run.** Three waves of Cat Waves with the same maps, two weapons and twist for everybody until midnight. Finish it for 60 bones and a daily streak. Works in a party.
+- **Dog levels.** Each dog levels up as you play it. Earns three name tags, a laurel wreath and a medal to wear. No dog gets stronger.
+- **Leaderboard** has two new tables, Today's run and Cat Waves. The worldwide one is still waiting for a score server: see `LEADERBOARD.md`.
+- **Hard is a slope.** Cats start at two thirds of their bite and build to all of it by the last wave, each spare life lost takes some off until the next wave, you start with three spare lives, and every third wave earns one. In test runs a casual pack now reaches wave 5 to 9 and wins about one in six; before, it lost between waves 3 and 6 every time.
+
 ## Bosses with real moves, real barks and a sound pass (1.00)
 
 - **Every boss and halfway boss attacks with its body**, and what flies out makes sense. `waves/bosses.js` has a wind-up, strike and recovery for each move, and shots leave from the paw, mouth, cannon or tool that threw them. Everybody online sees the same pose.

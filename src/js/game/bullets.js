@@ -21,7 +21,7 @@ function updateBullets(dt) {
         const cur = Math.atan2(b.vx, b.vz), want = Math.atan2(b.owner.x - m.position.x, b.owner.z - m.position.z);
         const na = cur + clamp(wrapAngle(want - cur), -0.13 * dt, 0.13 * dt);
         b.vx = Math.sin(na) * b.speed; b.vz = Math.cos(na) * b.speed;
-        if (Math.hypot(b.owner.x - m.position.x, b.owner.z - m.position.z) < 1.5) b.life = 0;
+        if (Math.hypot(b.owner.x - m.position.x, b.owner.z - m.position.z) < 1.5) { b.life = 0; const o = b.owner; if (o.weapon === 'bone' && !b.npc) { if (o.reloadT > 0) { o.reserve++; o.reloadT = Math.max(1, o.reloadT * 0.6); } else o.mag = Math.min(WEAPONS.bone.mag, o.mag + 1); fx('boneCatch', o.id); } }      // caught: that one's yours to throw again
       }
     } else if (b.type === 'frisbee') {
       const a = Math.atan2(b.vx, b.vz) + b.curve * dt; b.vx = Math.sin(a) * b.speed; b.vz = Math.cos(a) * b.speed; m.rotation.y += 0.5 * dt;
@@ -39,8 +39,11 @@ function updateBullets(dt) {
       m.position.x += b.vx * dt / steps; m.position.z += b.vz * dt / steps;
       const x = m.position.x, z = m.position.z;
       if (Math.abs(x) > HALF - 0.3 || Math.abs(z) > HALF - 0.3) {
-        if (b.bounces > 0) {
-          b.bounces--; fx('bounce', b.type, r1(x), r1(z));
+        if (b.type === 'bone' && !b.back && b.owner && b.owner.alive && !b.npc) {      // off the wall and home again
+          b.back = 1; b.age = Math.max(b.age, 27); impactFx('bone', x, m.position.y, z); m.position.x = clamp(x, -HALF + 0.31, HALF - 0.31); m.position.z = clamp(z, -HALF + 0.31, HALF - 0.31);
+          const a = Math.atan2(b.owner.x - m.position.x, b.owner.z - m.position.z); b.vx = Math.sin(a) * b.speed; b.vz = Math.cos(a) * b.speed;
+        } else if (b.bounces > 0) {
+          b.bounces--; fx('bounce', b.type, r1(x), r1(z)); if (b.type === 'tennis') b.dmg *= 1.18;
           if (Math.abs(x) > HALF - 0.3) { b.vx *= -1; m.position.x = Math.sign(x) * (HALF - 0.31); }
           if (Math.abs(z) > HALF - 0.3) { b.vz *= -1; m.position.z = Math.sign(z) * (HALF - 0.31); }
         } else { remove = true; impactFx(b.type, x, m.position.y, z); }
@@ -51,7 +54,7 @@ function updateBullets(dt) {
         const ox = Math.abs(x - o.x), oz = Math.abs(z - o.z);
         if (ox < o.hx + 0.2 && oz < o.hz + 0.2) {
           if (b.bounces > 0) {
-            b.bounces--; fx('bounce', b.type, r1(x), r1(z));
+            b.bounces--; fx('bounce', b.type, r1(x), r1(z)); if (b.type === 'tennis') b.dmg *= 1.18;
             if ((o.hx + 0.2 - ox) < (o.hz + 0.2 - oz)) { b.vx *= -1; m.position.x = o.x + Math.sign(x - o.x) * (o.hx + 0.21); }
             else { b.vz *= -1; m.position.z = o.z + Math.sign(z - o.z) * (o.hz + 0.21); }
           } else { remove = true; impactFx(b.type, x, m.position.y, z); hitCover(o, b.dmg || 10, x, z); }

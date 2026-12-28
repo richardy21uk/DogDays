@@ -35,6 +35,15 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Weapons and weapon effects (1.11)
+
+- Every shot has a glow, a dark edge and a tail, so it reads from the match camera on every map. Effects grow with the distance to the camera. `src/js/fx/weapon-punch.js`
+- Hits land with a comic burst in the weapon's colour. Bites have snapping jaws. Explosions, scorch marks and stink clouds are redone.
+- Live bombs show the size of their blast and blink faster as the fuse runs out. Squeaky ducks mark the dog they're after. Everybody can see an Acorn Sniper's sight, faintly.
+- Tennis balls hit 18% harder with each bounce and change colour as they heat up. The Bone-merang rebounds off the arena wall and comes home, and catching it gives you that throw back.
+- Hydrant Hose damage 4.2 to 5, Frisbee Disc 36 to 34, Bone-merang 36 to 30.
+- Cat Waves keeps the shots it got in 1.09.
+
 ## Fur in matches (1.10)
 
 - Dogs now have real fur during a match, in every mode, not only on the menu, in the wardrobe and on the podium. Each breed keeps its own coat length: short on the pug, long on the golden.

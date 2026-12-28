@@ -17,7 +17,7 @@ const WEAPONS = {
   kibble: { name: 'Kibble Cannon', icon: '🥣', rate: 56, reload: 84, mag: 4, reserve: 12, speed: 0.58, dmg: 7.8, spread: 0.32, count: 7, life: 36, color: 0x8d5524 },
   tennis: { name: 'Tennis Launcher', icon: '🎾', rate: 22, reload: 70, mag: 6, reserve: 18, speed: 0.7, dmg: 21, spread: 0.05, count: 1, life: 115, bounces: 3, color: 0xd4ff3a },
   squeaky: { name: 'Squeaky Seeker', icon: '🦆', rate: 48, reload: 80, mag: 3, reserve: 9, speed: 0.42, dmg: 38, spread: 0, count: 1, life: 190, homing: 0.045, color: 0xffd23f },
-  bone: { name: 'Bone-merang', icon: '🦴', rate: 38, reload: 56, mag: 2, reserve: 10, speed: 0.66, dmg: 36, spread: 0, count: 1, life: 130, color: 0xf5f0e1 },
+  bone: { name: 'Bone-merang', icon: '🦴', rate: 38, reload: 56, mag: 2, reserve: 10, speed: 0.66, dmg: 30, spread: 0, count: 1, life: 130, color: 0xf5f0e1 },
 };
 const PROJ = [...Object.keys(WEAPONS), 'bomb'];
 const PICKUP_INFO = {
@@ -56,9 +56,9 @@ const THEME_KEYS = Object.keys(THEMES);
 //     cosmetics, match settings and local settings
 // ---------------------------------------------------------------------
 Object.assign(WEAPONS, {
-  frisbee: { name: 'Frisbee Disc', icon: '🥏', rate: 36, reload: 70, mag: 3, reserve: 9, speed: 0.55, dmg: 36, spread: 0, count: 1, life: 120, bounces: 2, curve: 0.014, pierce: true, color: 0xff5252 },
+  frisbee: { name: 'Frisbee Disc', icon: '🥏', rate: 36, reload: 70, mag: 3, reserve: 9, speed: 0.55, dmg: 34, spread: 0, count: 1, life: 120, bounces: 2, curve: 0.014, pierce: true, color: 0xff5252 },
   flea: { name: 'Flea Flicker', icon: '🪲', rate: 6, reload: 80, mag: 36, reserve: 72, speed: 0.95, dmg: 6.4, spread: 0.16, count: 1, life: 40, color: 0x8d6e63 },
-  hose: { name: 'Hydrant Hose', icon: '💦', rate: 3, reload: 80, mag: 80, reserve: 160, speed: 0.6, dmg: 4.2, spread: 0.13, count: 1, life: 24, knock: 0.15, slow: true, color: 0x4fc3f7 },
+  hose: { name: 'Hydrant Hose', icon: '💦', rate: 3, reload: 80, mag: 80, reserve: 160, speed: 0.6, dmg: 5, spread: 0.13, count: 1, life: 24, knock: 0.15, slow: true, color: 0x4fc3f7 },
   sniper: { name: 'Acorn Sniper', icon: '🌰', rate: 90, reload: 120, mag: 3, reserve: 6, speed: 1.6, dmg: 55, spread: 0, count: 1, life: 40, laser: true, color: 0xff7043 },
 });
 const THROWABLES = {

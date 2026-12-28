@@ -2,9 +2,9 @@
 //     All of it is drawn in a single call from one sheet of hand-painted shapes.
 // =====================================================================
 const VX = (() => {
-  // ---------- the sheet: 4 x 4 cells ----------
-  const DOT = 0, STAR = 1, PUFF = 2, STREAK = 3, RING = 4, DROP = 5, CRUMB = 6, FUZZ = 7, SPARK = 8, FEATHER = 9, CHIP = 10, ARC = 11, BUG = 12, CONE = 13, SPLASH = 14, SLASH = 15;
-  const C = 128, cv = document.createElement('canvas'); cv.width = cv.height = C * 4;
+  // ---------- the sheet: 4 x 7 cells ----------
+  const DOT = 0, STAR = 1, PUFF = 2, STREAK = 3, RING = 4, DROP = 5, CRUMB = 6, FUZZ = 7, SPARK = 8, FEATHER = 9, CHIP = 10, ARC = 11, BUG = 12, CONE = 13, SPLASH = 14, SLASH = 15, POP = 16, BLOB = 17, TAIL = 18, FANG = 19, FLAME = 20, BUBBLE = 21, AIM = 22, CRACK = 23, LINE = 24;
+  const C = 128, cv = document.createElement('canvas'); cv.width = C * 4; cv.height = C * 7;
   const x = cv.getContext('2d'), r = mkRng(4242), T = Math.PI * 2;
   const cell = (k, f) => { x.save(); x.beginPath(); x.rect((k % 4) * C + 1, (k >> 2) * C + 1, C - 2, C - 2); x.clip(); x.translate((k % 4) * C + C / 2, (k >> 2) * C + C / 2); f(); x.restore(); };
   const glow = (px, py, R, a, col = '255,255,255') => { const g = x.createRadialGradient(px, py, 0, px, py, R); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.45, `rgba(${col},${a * 0.45})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.beginPath(); x.arc(px, py, R, 0, T); x.fill(); };
@@ -26,12 +26,21 @@ const VX = (() => {
   cell(CONE, () => { for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.17, L = 116 - Math.abs(i - 3) * 20 - r() * 12; x.save(); x.translate(-60, 0); x.rotate(a); const g = x.createLinearGradient(0, 0, L, 0); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(0.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(0, -5); x.quadraticCurveTo(L * 0.5, -13, L, 0); x.quadraticCurveTo(L * 0.5, 13, 0, 5); x.fill(); x.restore(); } });
   cell(SPLASH, () => { const n = 13; for (let i = 0; i < n; i++) { const a = i / n * T, R = 34 + r() * 20; x.strokeStyle = `rgba(255,255,255,${0.5 + r() * 0.4})`; x.lineCap = 'round'; x.lineWidth = 4 + r() * 5; x.beginPath(); x.moveTo(Math.cos(a) * 20, Math.sin(a) * 20); x.lineTo(Math.cos(a) * R, Math.sin(a) * R); x.stroke(); } x.lineWidth = 7; x.strokeStyle = 'rgba(255,255,255,.8)'; x.beginPath(); x.arc(0, 0, 25, 0, T); x.stroke(); });
   cell(SLASH, () => { x.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 4; i++) { x.beginPath(); x.arc(-14, 0, 62 - i, -1.05, 1.05); x.arc(-34 + i * 5, 0, 66 - i * 3, 0.95, -0.95, true); x.fill(); } });
+  // the comic ones: solid shapes that still read from high up
+  cell(POP, () => { const n = 11, pts = []; for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * T, R = i % 2 ? 27 + r() * 5 : 46 + r() * 15; pts.push([Math.cos(a) * R, Math.sin(a) * R]); } poly(pts, '#fff'); });
+  cell(BLOB, () => { const g = x.createRadialGradient(0, 0, 0, 0, 0, 60); for (const [p, a] of [[0, 1], [0.42, 0.88], [0.62, 0.42], [1, 0]]) g.addColorStop(p, `rgba(255,255,255,${a})`); x.fillStyle = g; x.fillRect(-64, -64, 128, 128); });
+  cell(TAIL, () => { const im = x.createImageData(124, 124); for (let j = 0; j < 124; j++) for (let i = 0; i < 124; i++) { const u = i / 123, v = Math.abs(j / 123 * 2 - 1), W = 0.12 + 0.86 * Math.pow(u, 0.8), a = Math.max(0, 1 - Math.pow(v / W, 2.2)) * Math.pow(u, 1.25) * Math.min(1, (1 - u) * 12), q = (j * 124 + i) * 4; im.data[q] = im.data[q + 1] = im.data[q + 2] = 255; im.data[q + 3] = a * 255; } x.putImageData(im, 2 * C + 2, 4 * C + 2); });
+  cell(FANG, () => { x.fillStyle = '#fff'; x.strokeStyle = '#3a0d12'; x.lineWidth = 5; x.lineJoin = 'round'; x.beginPath(); x.moveTo(-58, -34); x.quadraticCurveTo(0, -62, 58, -34); x.lineTo(50, 6); x.lineTo(39, -14); x.lineTo(29, 40); x.lineTo(16, -12); x.lineTo(8, 6); x.lineTo(0, -10); x.lineTo(-8, 6); x.lineTo(-16, -12); x.lineTo(-29, 40); x.lineTo(-39, -14); x.lineTo(-50, 6); x.closePath(); x.fill(); x.stroke(); x.fillStyle = '#ff7f92'; x.beginPath(); x.moveTo(-55, -35); x.quadraticCurveTo(0, -60, 55, -35); x.quadraticCurveTo(0, -38, -55, -35); x.fill(); });
+  cell(FLAME, () => { const lick = (n, R0, R1, col, tw) => { x.fillStyle = col; x.beginPath(); for (let i = 0; i < n; i++) { const a = i / n * T, b = (i + 0.5) / n * T, c = (i + 1) / n * T, R = R1 * (0.75 + r() * 0.3); if (!i) x.moveTo(Math.cos(a) * R0, Math.sin(a) * R0); x.quadraticCurveTo(Math.cos(a + 0.1) * R * 0.8, Math.sin(a + 0.1) * R * 0.8, Math.cos(b + tw) * R, Math.sin(b + tw) * R); x.quadraticCurveTo(Math.cos(b + 0.25) * R0 * 1.1, Math.sin(b + 0.25) * R0 * 1.1, Math.cos(c) * R0, Math.sin(c) * R0); } x.fill(); }; x.globalAlpha = 0.75; lick(9, 30, 61, '#d0d0d0', 0.3); x.globalAlpha = 1; lick(8, 23, 48, '#eaeaea', 0.32); lick(7, 13, 32, '#ffffff', 0.3); });
+  cell(BUBBLE, () => { x.fillStyle = 'rgba(255,255,255,.28)'; x.beginPath(); x.arc(0, 0, 46, 0, T); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 7; x.beginPath(); x.arc(0, 0, 46, 0, T); x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.ellipse(-17, -20, 13, 8, -0.7, 0, T); x.fill(); });
+  cell(AIM, () => { x.strokeStyle = '#fff'; x.lineWidth = 8; for (let i = 0; i < 4; i++) { const a = i / 4 * T + 0.3; x.beginPath(); x.arc(0, 0, 47, a, a + 1); x.stroke(); const b = i / 4 * T; poly([[Math.cos(b) * 24, Math.sin(b) * 24], [Math.cos(b - 0.17) * 44, Math.sin(b - 0.17) * 44], [Math.cos(b + 0.17) * 44, Math.sin(b + 0.17) * 44]], '#fff'); } });
+  cell(CRACK, () => { x.lineCap = 'round'; for (let i = 0; i < 9; i++) { let a = i / 9 * T + r() * 0.4, q = 6, X = Math.cos(a) * q, Y = Math.sin(a) * q; for (let j = 0; j < 4; j++) { a += (r() - 0.5) * 0.9; const n = 9 + r() * 7, X2 = X + Math.cos(a) * n, Y2 = Y + Math.sin(a) * n; x.strokeStyle = `rgba(255,255,255,${1 - j * 0.2})`; x.lineWidth = 6 - j * 1.4; x.beginPath(); x.moveTo(X, Y); x.lineTo(X2, Y2); x.stroke(); X = X2; Y = Y2; } } });
+  cell(LINE, () => { x.lineWidth = 3.2; x.strokeStyle = '#fff'; x.lineCap = 'round'; for (let i = 0; i < 16; i++) { const a = i / 16 * T; x.beginPath(); x.arc(0, 0, 59, a, a + 0.25); x.stroke(); } });
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = true; tex.anisotropy = 4;
 
   // ---------- one instanced quad for the lot ----------
-  const MAX = touchMode ? 420 : 900, base = new THREE.PlaneGeometry(1, 1), geo = new THREE.InstancedBufferGeometry(); geo.index = base.index; geo.attributes.position = base.attributes.position; geo.attributes.uv = base.attributes.uv;
-  const buf = (n, s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * s), s); a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(n, a); return a; };
-  const aP = buf('iP', 4), aV = buf('iV', 4), aA = buf('iA', 4), aC = buf('iC', 4);     // position+size, direction+mode, rot/cell/stretch/glow, colour
+  const MAX = touchMode ? 420 : 1200, base = new THREE.PlaneGeometry(1, 1), sheet = max => { const g = new THREE.InstancedBufferGeometry(); g.index = base.index; g.attributes.position = base.attributes.position; g.attributes.uv = base.attributes.uv; return [g, ...['iP', 'iV', 'iA', 'iC'].map(n => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; })]; };
+  const [geo, aP, aV, aA, aC] = sheet(MAX);     // position+size, direction+mode, rot/cell/stretch/glow, colour
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation, uniforms: { m: { value: tex } },
     vertexShader: `attribute vec4 iP, iV, iA, iC; varying vec2 vU; varying vec4 vC; varying float vG;
       void main(){ vec2 c = position.xy; float s = sin(iA.x), k = cos(iA.x); vec2 q = vec2(c.x * k - c.y * s, c.x * s + c.y * k) * iP.w; vec4 mv;
@@ -40,13 +49,22 @@ const VX = (() => {
         else if (iV.w < 2.5) { mv = viewMatrix * vec4(iP.xyz, 1.0); vec2 d = (viewMatrix * vec4(iV.xyz, 0.0)).xy; float L = length(d); d = L > 1e-4 ? d / L : vec2(1.0, 0.0);
           mv.xy += d * c.x * (iP.w + iA.z * L) + vec2(-d.y, d.x) * c.y * iP.w; }                                       // stretched along the way it is going
         else { vec3 n = normalize(iV.xyz + 1e-5), u = normalize(cross(vec3(0.0, 1.0, 0.0), n)), w = cross(n, u); mv = viewMatrix * vec4(iP.xyz + u * q.x + w * q.y, 1.0); }   // a hoop round the barrel
-        gl_Position = projectionMatrix * mv; vU = (vec2(mod(iA.y, 4.0), 3.0 - floor(iA.y / 4.0)) + 0.012 + uv * 0.976) / 4.0; vC = iC; vG = iA.w; }`,
+        gl_Position = projectionMatrix * mv; vU = (vec2(mod(iA.y, 4.0), 6.0 - floor(iA.y / 4.0)) + 0.012 + uv * 0.976) / vec2(4.0, 7.0); vC = iC; vG = iA.w; }`,
     fragmentShader: `uniform sampler2D m; varying vec2 vU; varying vec4 vC; varying float vG;
       void main(){ vec4 t = texture2D(m, vU); gl_FragColor = vec4(t.rgb * vC.rgb, t.a * vC.a); if (gl_FragColor.a < 0.004) discard;
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         gl_FragColor.rgb *= gl_FragColor.a; gl_FragColor.a *= 1.0 - vG; }` });
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 14; mesh.visible = false; scene.add(mesh);
+  // a second layer under the first for things drawn afresh every frame: the glow round a shot, its tail, a laser. It has its own room, so a busy fight never costs you the sight of a shot
+  const NMAX = touchMode ? 260 : 700, [ngeo, nP, nV, nA, nC] = sheet(NMAX), nmesh = new THREE.Mesh(ngeo, mat); nmesh.frustumCulled = false; nmesh.renderOrder = 10; nmesh.visible = false; scene.add(nmesh); let nn = 0;
+  function now(k, X, Y, Z, s, c, a, o) {
+    if (nn >= NMAX) return; const i = nn++ * 4, q = rgb(c), O = o || NONE; nP.array[i] = X; nP.array[i + 1] = Y; nP.array[i + 2] = Z; nP.array[i + 3] = s; nV.array[i] = O.dx || 0; nV.array[i + 1] = O.dy || 0; nV.array[i + 2] = O.dz || 0; nV.array[i + 3] = O.m || 0;
+    nA.array[i] = O.r || 0; nA.array[i + 1] = k; nA.array[i + 2] = O.st || 0; nA.array[i + 3] = O.glow || 0; nC.array[i] = q[0]; nC.array[i + 1] = q[1]; nC.array[i + 2] = q[2]; nC.array[i + 3] = a;
+  }
+  const NONE = {}, flush = () => { ngeo.instanceCount = nn; nmesh.visible = nn > 0; if (nn) for (const a of [nP, nV, nA, nC]) { if (a.clearUpdateRanges) { a.clearUpdateRanges(); a.addUpdateRange(0, nn * 4); } a.needsUpdate = true; } nn = 0; };
+  // everything put down inside here comes out k times the size
+  let SZ = 1; const sized = (k, f) => { const o = SZ; SZ = k; try { f(); } finally { SZ = o; } };
 
   const L = [], pool = [], cc = new THREE.Color(), lin = new Map();
   const rgb = h => { let c = lin.get(h); if (!c) { cc.setHex(h); lin.set(h, c = [cc.r, cc.g, cc.b]); } return c; };
@@ -54,7 +72,7 @@ const VX = (() => {
   // k: shape, s to e: size from start to end, life, c: colour (c2: turns into), a: how solid, glow: 0 paint, 1 light, up to 3 for a hot core
   function put(k, X, Y, Z, o) {
     if (L.length >= MAX) return null; const p = pool.pop() || {}, a = rgb(o.c ?? 0xffffff), b = o.c2 === undefined ? a : rgb(o.c2);
-    p.k = k; p.x = X; p.y = Y; p.z = Z; p.vx = o.vx || 0; p.vy = o.vy || 0; p.vz = o.vz || 0; p.g = o.g || 0; p.dr = o.drag || 0; p.s = o.s ?? 0.3; p.e = o.e ?? p.s; p.t = -(o.wait || 0); p.life = o.life || 20; p.a = a; p.b = b; p.al = o.a ?? 1; p.gl = o.glow || 0; p.r = o.r ?? rand(0, 6.283); p.vr = o.vr || 0; p.st = o.st || 0; p.m = o.m || 0; p.dx = o.dx ?? 0; p.dy = o.dy ?? 0; p.dz = o.dz ?? 0; p.fx = o.dx !== undefined; p.fl = o.floor !== false; p.in = o.in || 0; p.fade = o.fade || 1;
+    p.k = k; p.x = X; p.y = Y; p.z = Z; p.vx = o.vx || 0; p.vy = o.vy || 0; p.vz = o.vz || 0; p.g = o.g || 0; p.dr = o.drag || 0; p.s = o.s ?? 0.3; p.e = o.e ?? p.s; if (SZ !== 1) { p.s *= SZ; p.e *= SZ; const u = 1 + (SZ - 1) * 0.6; p.vx *= u; p.vy *= u; p.vz *= u; } p.t = -(o.wait || 0); p.life = o.life || 20; p.a = a; p.b = b; p.al = o.a ?? 1; p.gl = o.glow || 0; p.r = o.r ?? rand(0, 6.283); p.vr = o.vr || 0; p.st = o.st || 0; p.m = o.m || 0; p.dx = o.dx ?? 0; p.dy = o.dy ?? 0; p.dz = o.dz ?? 0; p.fx = o.dx !== undefined; p.fl = o.floor !== false; p.in = o.in || 0; p.fade = o.fade || 1;
     L.push(p); return p;
   }
   function tick(dt) {
@@ -70,7 +88,7 @@ const VX = (() => {
     geo.instanceCount = n; mesh.visible = n > 0; if (n) for (const a of [aP, aV, aA, aC]) { if (a.clearUpdateRanges) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); } a.needsUpdate = true; }
   }
   let unlit = 1; const night = v => { unlit = v; };         // painted bits aren't lit by the scene, so darken them after dark
-  return { put, tick, night, mesh, mode, get n() { return L.length; }, clear: () => { while (L.length) pool.push(L.pop()); }, DOT, STAR, PUFF, STREAK, RING, DROP, CRUMB, FUZZ, SPARK, FEATHER, CHIP, ARC, BUG, CONE, SPLASH, SLASH, cv };
+  return { put, now, flush, sized, tick, night, mesh, mode, get n() { return L.length; }, clear: () => { while (L.length) pool.push(L.pop()); }, DOT, STAR, PUFF, STREAK, RING, DROP, CRUMB, FUZZ, SPARK, FEATHER, CHIP, ARC, BUG, CONE, SPLASH, SLASH, POP, BLOB, TAIL, FANG, FLAME, BUBBLE, AIM, CRACK, LINE, cv };
 })();
 
 const { put: vput, mode: VM } = VX, calm = () => settings.reduceFlash === 'on', vN = n => { const q = n * FX_SCALE(); return Math.floor(q) + (dice() < q % 1 ? 1 : 0); };
@@ -168,20 +186,23 @@ function bounceFX(type, x, z) {
 }
 sfx.bounce = (type, x, z) => { if (Number.isFinite(+x + +z)) bounceFX(type === 'frisbee' ? 'frisbee' : 'tennis', clamp(+x, -HALF, HALF), clamp(+z, -HALF, HALF)); }; SFX_OK.add('bounce');
 
-// ---------- explosions: a white pop, a fireball that turns to smoke, a skirt of dust, things flying ----------
+// ---------- explosions: a comic flash, a rolling fireball, a shock ring, dust, things flying, and a burnt patch ----------
 function explosionFx(x, z, sc = 1) {
   if (netRole === 'host') netEvents.push(['x', r1(x), r1(z), sc]);
-  sfx.boom(); vLight(x, 2, z, 0xffa040, 130 * sc); const y = 1;
-  if (!calm()) { vput(VX.DOT, x, y + 0.3, z, { s: 9 * sc, e: 5 * sc, life: 8, c: 0xffb060, a: 0.7, glow: 1.3 }); vput(VX.STAR, x, y + 0.3, z, { s: 4.6 * sc, e: 6 * sc, life: 6, c: 0xffffff, glow: 2.2 }); }
-  vput(VX.RING, x, 0.12, z, { m: VM.flat, s: 1.5 * sc, e: 13 * sc, life: 20, c: 0xffe0b0, a: 0.75, glow: 0.7 });
-  for (let i = vN(15); i-- > 0;) { const a = rand(0, 6.283), v = rand(0.02, 0.13) * sc; vput(VX.PUFF, x + Math.cos(a) * 0.4, y + rand(-0.4, 0.8), z + Math.sin(a) * 0.4, { vx: Math.cos(a) * v, vy: rand(0.03, 0.13), vz: Math.sin(a) * v, drag: 0.07, s: 1.7 * sc, e: rand(3, 4.8) * sc, life: rand(20, 38), c: pick([0xffd27a, 0xffa53a, 0xff7a2a]), c2: 0xb03a10, glow: 1.4, a: 0.9, vr: rand(-0.03, 0.03) }); }
-  for (let i = vN(14); i-- > 0;) { const a = rand(0, 6.283), v = rand(0.01, 0.07) * sc; vput(VX.PUFF, x + Math.cos(a) * 0.5, y + rand(0, 1), z + Math.sin(a) * 0.5, { vx: Math.cos(a) * v, vy: rand(0.02, 0.07), vz: Math.sin(a) * v, drag: 0.03, s: 1.6 * sc, e: rand(3.4, 5.4) * sc, life: rand(65, 110), c: 0x6a5f58, c2: 0x3c3a3a, a: 0.6, in: 12, vr: rand(-0.015, 0.015) }); }
-  for (let i = vN(18); i-- > 0;) { const a = i / 18 * 6.283 + rand(-0.1, 0.1), v = rand(0.16, 0.26) * sc; vput(VX.PUFF, x + Math.cos(a) * 1.1, 0.35, z + Math.sin(a) * 1.1, { vx: Math.cos(a) * v, vy: 0.012, vz: Math.sin(a) * v, drag: 0.075, s: 0.8 * sc, e: 2.1 * sc, life: rand(30, 48), c: 0xcdbfae, a: 0.42, vr: rand(-0.02, 0.02) }); }
-  vBits(VX.STREAK, 26, x, y, z, { m: VM.streak, st: 1.1, v0: 0.12, v1: 0.42, u0: 0.08, u1: 0.4, g: 0.012, drag: 0.02, c: [0xffe0a0, 0xffb050, 0xffffff], s: 0.1, life: 32, glow: 1.8 });
-  vBits(VX.CRUMB, 12, x, y, z, { v0: 0.06, v1: 0.24, u0: 0.16, u1: 0.42, g: 0.014, c: [0xe0303a, 0xffd23f, 0x4a4038], s: 0.28, life: 85, vr: 0.4, fade: 0.4 });
-  addDecal(x, z, rand(2.2, 2.8) * sc, scorchMat); boomShake(x, z, sc);
+  sfx.boom(); vLight(x, 2, z, 0xffa040, 130 * sc); const y = 1.2, r = rand(0, 6.283);
+  if (!calm()) { vput(VX.DOT, x, y, z, { s: 9 * sc, e: 6 * sc, life: 9, c: 0xffb060, a: 0.75, glow: 1.3 }); [[1.12, 0x3a0f04, 11, 0.9], [0.98, 0xff6a1a, 10, 1], [0.76, 0xffc93a, 9, 1], [0.48, 0xffffff, 8, 1]].forEach(([k, c, life, a], i) => vput(VX.POP, x, y + 1.4 + i * 0.05, z, { s: 5.2 * sc * k, e: 9 * sc * k, life, r: r + i * 0.12, c, a, fade: i ? 0.35 : 1.1 })); }
+  vput(VX.RING, x, 0.13, z, { m: VM.flat, s: 1.5 * sc, e: 13.4 * sc, life: 22, c: 0xfff0d0, a: 0.95, glow: 0.35 }); vput(VX.RING, x, 0.12, z, { m: VM.flat, s: 1 * sc, e: 11 * sc, life: 26, c: 0xff8a3a, a: 0.7, glow: 0.3, wait: 2 });
+  for (let i = vN(15); i-- > 0;) { const a = rand(0, 6.283), v = rand(0.03, 0.14) * sc; vput(VX.FLAME, x + Math.cos(a) * 0.5, y + rand(-0.4, 0.8), z + Math.sin(a) * 0.5, { vx: Math.cos(a) * v, vy: rand(0.03, 0.12), vz: Math.sin(a) * v, drag: 0.08, s: 1.5 * sc, e: rand(2.4, 3.8) * sc, life: rand(22, 40), c: pick([0xffe85a, 0xffc030, 0xff9a26]), c2: 0xff5a14, glow: 0.22, a: 1, fade: 0.55, vr: rand(-0.04, 0.04) }); }
+  for (let i = vN(11); i-- > 0;) { const a = rand(0, 6.283), v = rand(0.01, 0.06) * sc; vput(VX.PUFF, x + Math.cos(a) * 0.6, y + rand(0.2, 1.2), z + Math.sin(a) * 0.6, { vx: Math.cos(a) * v, vy: rand(0.025, 0.07), vz: Math.sin(a) * v, drag: 0.03, s: 1.5 * sc, e: rand(3, 4.6) * sc, life: rand(55, 95), c: 0xd8cec4, c2: 0x9a928c, a: 0.42, in: 18, vr: rand(-0.015, 0.015), wait: 16 }); }
+  for (let i = vN(18); i-- > 0;) { const a = i / 18 * 6.283 + rand(-0.1, 0.1), v = rand(0.16, 0.26) * sc; vput(VX.PUFF, x + Math.cos(a) * 1.1, 0.35, z + Math.sin(a) * 1.1, { vx: Math.cos(a) * v, vy: 0.012, vz: Math.sin(a) * v, drag: 0.075, s: 0.9 * sc, e: 2.4 * sc, life: rand(30, 48), c: 0xe6dac6, a: 0.55, vr: rand(-0.02, 0.02) }); }
+  vBits(VX.STREAK, 24, x, y, z, { m: VM.streak, st: 1.6, v0: 0.14, v1: 0.46, u0: 0.08, u1: 0.4, g: 0.012, drag: 0.02, c: [0xffe0a0, 0xffb050, 0xffffff], s: 0.16, life: 32, glow: 1.6 });
+  vBits(VX.CRUMB, 12, x, y, z, { v0: 0.06, v1: 0.24, u0: 0.16, u1: 0.42, g: 0.014, c: [0xe0303a, 0xffd23f, 0x4a4038], s: 0.36, life: 85, vr: 0.4, fade: 0.4 });
+  vput(VX.CRACK, x, 0.09, z, { m: VM.flat, s: 5 * sc, e: 5.6 * sc, life: 260, c: 0x1c1410, a: 0.65, fade: 0.5 });
+  addDecal(x, z, rand(2.3, 2.8) * sc, scorchMat); boomShake(x, z, sc);
 }
+// burnt ground: darkest in the middle, ragged at the edge
+scorchMat.map = canvasTex('scorch2', 256, 256, (c, w) => { const g = c.createRadialGradient(128, 128, 0, 128, 128, 120); for (const [p, a] of [[0, 1], [0.35, 0.85], [0.7, 0.3], [1, 0]]) g.addColorStop(p, `rgba(255,255,255,${a})`); c.clearRect(0, 0, w, w); c.fillStyle = g; c.fillRect(0, 0, w, w); const r = mkRng(77); c.lineCap = 'round'; for (let i = 0; i < 46; i++) { const a = r() * 6.283, d = 40 + r() * 40, e = d + 14 + r() * 30; c.strokeStyle = `rgba(255,255,255,${0.15 + r() * 0.4})`; c.lineWidth = 2 + r() * 6; c.beginPath(); c.moveTo(128 + Math.cos(a) * d, 128 + Math.sin(a) * d); c.lineTo(128 + Math.cos(a + 0.05) * Math.min(120, e), 128 + Math.sin(a + 0.05) * Math.min(120, e)); c.stroke(); } }); scorchMat.opacity = 0.46; scorchMat.needsUpdate = true;
 
-onFrame(function (dt, t) { try { const d = paused && netRole !== 'client' ? 0 : dt * timeScale * (killcam && netRole !== 'client' ? 0.3 : 1); VX.night(THEMES[themeKey] && THEMES[themeKey].lamps ? 0.62 : 0.95); trailFX(d); VX.tick(d); } catch (e) { if (!VX.warned) { VX.warned = 1; console.warn('weapon effects', e); } } });
+onFrame(function (dt, t) { try { const d = paused && netRole !== 'client' ? 0 : dt * timeScale * (killcam && netRole !== 'client' ? 0.3 : 1); VX.night(THEMES[themeKey] && THEMES[themeKey].lamps ? 0.62 : 0.95); VX.sized(mode === 'waves' ? 1 : 1.45, () => trailFX(d)); VX.tick(d); } catch (e) { if (!VX.warned) { VX.warned = 1; console.warn('weapon effects', e); } } });
 
 // =====================================================================

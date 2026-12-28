@@ -12,3 +12,35 @@
   - Husky: “My Dog George.wav” by ronfont, CC BY 3.0, http://www.freesound.org/people/ronfont/sounds/30344/
   - Bulldog: “dog.aif” by djym, CC0, http://www.freesound.org/people/djym/sounds/144028/
   - Poodle: “Buddy Bark.wav” by InDaHouse20, CC0, http://www.freesound.org/people/InDaHouse20/sounds/114587/
+- **Howls, yelps, panting, cats, crows, songbirds, crickets, thunder, car horns and applause** (`sfx/`): real recordings from Freesound, every one of them CC0 (public domain). Cut, cleaned, levelled, and some shifted in pitch:
+  - by_cat, by_fat, by_kit, in_leap, ou_cat: “Cat wants something” by Jeanine2012, https://freesound.org/people/Jeanine2012/sounds/149940/
+  - by_cat, by_fat, dz_pounce, in_leap, vb_hurt, vb_yeti: “Cat Wants Food” by Oneirophile, https://freesound.org/people/Oneirophile/sounds/120160/
+  - by_cat, dz_pounce, in_leap, ou_cat, vb_hurt, vb_toff: “MAD CAT !.wav” by temawas, https://freesound.org/people/temawas/sounds/133047/
+  - by_fat, vb_cat, vb_yeti: “catHowling1.wav” by Zabuhailo, https://freesound.org/people/Zabuhailo/sounds/146964/
+  - by_kit: “cat meow II” by tuberatanka, https://freesound.org/people/tuberatanka/sounds/110010/
+  - by_kit: “Cat meow” by philsapphire, https://freesound.org/people/philsapphire/sounds/256452/
+  - by_kit, ou_cat, vb_hurt: “02 Cat Miauing” by aminut, https://freesound.org/people/aminut/sounds/177614/
+  - by_kit, vb_toff: “Cat meowing x5” by peridactyloptrix, https://freesound.org/people/peridactyloptrix/sounds/214759/
+  - carhorn: “car-horn.wav” by krissyeliot, https://freesound.org/people/krissyeliot/sounds/125520/
+  - carhorn: “honk2.mp3” by genel, https://freesound.org/people/genel/sounds/178402/
+  - carhorn: “horn.wav” by guitarguy1985, https://freesound.org/people/guitarguy1985/sounds/54086/
+  - caw: “crow 1” by pepv, https://freesound.org/people/pepv/sounds/188287/
+  - caw: “crow.wav” by UncleSigmund, https://freesound.org/people/UncleSigmund/sounds/138344/
+  - chirp: “bird chirps.wav” by keweldog, https://freesound.org/people/keweldog/sounds/181132/
+  - chirp: “binaural-birds-06-05-2013.flac” by dwareing, https://freesound.org/people/dwareing/sounds/187769/
+  - chirp: “bird chirps4.wav” by keweldog, https://freesound.org/people/keweldog/sounds/182795/
+  - cricket: “CricketFX.wav” by Mark_Ian, https://freesound.org/people/Mark_Ian/sounds/162786/
+  - cricket: “barrage_of_crickets_chirping.wav” by ianjuby, https://freesound.org/people/ianjuby/sounds/134802/
+  - crowd: “cheering and clapping crowd 2” by AlaskaRobotics, https://freesound.org/people/AlaskaRobotics/sounds/221567/
+  - crowd: “cheering and clapping crowd 1” by AlaskaRobotics, https://freesound.org/people/AlaskaRobotics/sounds/221568/
+  - crowd: “Bye_Bye_Claps_ses1.wav” by freesound, https://freesound.org/people/freesound/sounds/25292/
+  - dz_pounce, vb_cat, vb_yeti: “catAttack.wav” by Zabuhailo, https://freesound.org/people/Zabuhailo/sounds/146972/
+  - howl: “dog howling.wav” by simcotter, https://freesound.org/people/simcotter/sounds/115357/
+  - in_leap, vb_cat: “catHowling2.wav” by Zabuhailo, https://freesound.org/people/Zabuhailo/sounds/146965/
+  - ou_cat: “cat meow” by tuberatanka, https://freesound.org/people/tuberatanka/sounds/110011/
+  - pant: “Freesound 827433” by qubodup, https://freesound.org/people/qubodup/sounds/827433/
+  - pant: “Freesound 724909” by PanFlutist, https://freesound.org/people/PanFlutist/sounds/724909/
+  - thunder: “20120202 Bangkok Thunderstorm” by kijjaz, https://freesound.org/people/kijjaz/sounds/144891/
+  - thunder: “Thunder.wav” by chrscrwfrd18, https://freesound.org/people/chrscrwfrd18/sounds/156993/
+  - thunder: “Lightening.wav” by chrscrwfrd18, https://freesound.org/people/chrscrwfrd18/sounds/156999/
+  - yelp: “Freesound 742053” by T_saurus, https://freesound.org/people/T_saurus/sounds/742053/

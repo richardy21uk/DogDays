@@ -51,7 +51,7 @@ wetMat.onBeforeCompile = s => { s.uniforms.wT = WU.t; s.uniforms.wK = WU.k; s.un
 // ---------- putting it together ----------
 const quadG = new THREE.PlaneGeometry(1, 1), LOOKS = {
   rain: { n: 1700, len: 1.15, wid: 0.03, fall: 25, col: 0xc4d4e4, op: 0.42, splash: 260, wet: 1, mist: 0 }, storm: { n: 3000, len: 1.5, wid: 0.032, fall: 30, col: 0xb4c4d6, op: 0.48, splash: 420, wet: 1, mist: 12, mCol: 0x7d8894, mOp: 0.1, mSize: 16, mHigh: 2.5 },
-  fog: { mist: 46, mCol: 0xd3dade, mOp: 0.34, mSize: 15, mHigh: 2.2 }, sandstorm: { n: 1500, len: 0.6, wid: 0.028, fall: 0.8, col: 0xd9a868, op: 0.38, curl: 0.7, mist: 26, mCol: 0xcfa164, mOp: 0.3, mSize: 15, mHigh: 2.6 },
+  fog: { mist: 30, mCol: 0xd3dade, mOp: 0.15, mSize: 15, mHigh: 1.1 }, sandstorm: { n: 1500, len: 0.6, wid: 0.028, fall: 0.8, col: 0xd9a868, op: 0.38, curl: 0.7, mist: 26, mCol: 0xcfa164, mOp: 0.3, mSize: 15, mHigh: 2.6 },
   blizzard: { n: 3600, len: 0.5, wid: 0.15, round: 1, fall: 4.2, col: 0xffffff, op: 0.8, curl: 0.9, mist: 20, mCol: 0xf4f9ff, mOp: 0.34, mSize: 15, mHigh: 3 } };
 const wxOff = new THREE.Vector3(), mOff = new THREE.Vector3(); let wxRamp = 0;
 function wxClear() { if (!wxFx) return; for (const o of wxFx.o) { scene.remove(o); if (o !== wxFx.wet) o.geometry.dispose(); } wxFx = null; }

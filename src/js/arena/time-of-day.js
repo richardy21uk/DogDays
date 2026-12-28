@@ -12,7 +12,7 @@ const TODX = (() => {
     rooftop: { sky: { top: 0x3b82d8, hor: 0xcfe3f2, bot: 0x7a7a80, clouds: 0.45 }, look: { ...own.rooftop.look, sun: 4.3, hemi: 0.72, fill: 0.3, env: 0.95, cloud: 0.2 }, th: { sun: 0xfff2d6, hemiSky: 0xd6e6f6, hemiGround: 0x6a6058 } } };
   const mix = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k).getHex(), grade = { morning: [[0.95, 0.99, 1.07], [1.08, 1.01, 0.92]], sunset: [[0.95, 0.94, 1.12], [1.09, 1.0, 0.88]], night: [[0.84, 0.95, 1.2], [1.09, 1.02, 0.88]] };
   // how much moonlight each place needs: snow and sand throw it back, dark tar swallows it
-  const MOONLIT = { park: [2.5, 1.5], yard: [2.5, 1.5], snow: [1.2, 0.8], beach: [2.0, 1.15], rooftop: [2.5, 1.5] };
+  const MOONLIT = { park: [2.5, 1.5], yard: [2.5, 1.5], snow: [1.2, 0.8], beach: [2.0, 1.15], rooftop: [3.4, 2.3] };
   const MOON = [-22, 20, -27], GAIN = { night: 1.5, rooftop: 1.3 };
   const calc = (key, t) => {
     const d = DAY[key], s = d.sky, l = d.look, G = GAIN[key] || 1; if (t === 'night' && key === 'night') return { ...own.night, at: MOON }; if (t === 'sunset' && key === 'rooftop') return { ...own.rooftop, at: own.rooftop.look.at };
@@ -61,14 +61,14 @@ function todLamps(key) {
 // ---------- the lights themselves ----------
 const LB = { sun: 1, hemi: 1, fill: 0.3 }, skyC = new THREE.Color(), envLRU = [];
 const WXL = {      // cover: how much cloud hides the sky; col: its colour at noon; sun/hemi: what gets through; fog: near, far
-  rain: { over: 0.93, col: 0x8a96a2, sun: 0.36, hemi: 1.15, fog: [45, 165] }, storm: { over: 1, col: 0x59626e, sun: 0.2, hemi: 0.95, fog: [38, 140] }, fog: { over: 1, flat: 1, col: 0xbcc5cb, sun: 0.42, hemi: 1.2, fog: [16, 78] },
+  rain: { over: 0.93, col: 0x8a96a2, sun: 0.36, hemi: 1.15, fog: [45, 165] }, storm: { over: 1, col: 0x59626e, sun: 0.2, hemi: 0.95, fog: [38, 140] }, fog: { over: 1, flat: 1, col: 0xbcc5cb, sun: 0.5, hemi: 1.1, fog: [30, 128] },
   sandstorm: { over: 1, flat: 0.85, col: 0xd9a865, sun: 0.72, hemi: 1.0, fog: [30, 135] }, blizzard: { over: 1, flat: 0.8, col: 0xb7c5d4, sun: 0.55, hemi: 1.05, fog: [32, 130] } };
 const WXB = { morning: 0.86, noon: 1, sunset: 0.62, night: 0.17 };
 function skyLight(key) {
   const K = LOOK[key], S = SKIES[key], T = THEMES[key], out = isOut(key), W = out ? WXL[weather] : null, u = skyDome.material.uniforms, night = tod === 'night'; if (!K) return;
   const dir = new THREE.Vector3(...K.at).normalize(); u.sunDir.value.copy(dir); u.moonDir.value.set(...(night ? K.at : tod === 'sunset' ? [26, 13, -20] : [-26, 22, -20])).normalize();
   u.sunK.value = out && !night ? 1 : 0; u.moonK.value = !out ? 0 : night ? 1 : tod === 'noon' ? 0 : 0.2; u.moon.value = night ? 1 : 0; u.over.value = W ? W.over : 0; u.flat_.value = W ? W.flat || 0 : 0;
-  if (W) { u.overCol.value.set(W.col).multiplyScalar(WXB[tod]).lerp(skyC.set(S.hor), night ? 0.35 : tod === 'sunset' ? 0.22 : 0.08); scene.fog.color.copy(u.overCol.value).lerp(skyC.set(S.hor), 1 - W.over); [scene.fog.near, scene.fog.far] = W.fog; if (night && weather === 'fog') { scene.fog.near = 24; scene.fog.far = 88; } } else scene.fog.color.set(S.hor);
+  if (W) { u.overCol.value.set(W.col).multiplyScalar(WXB[tod]).lerp(skyC.set(S.hor), night ? 0.35 : tod === 'sunset' ? 0.22 : 0.08); scene.fog.color.copy(u.overCol.value).lerp(skyC.set(S.hor), 1 - W.over); [scene.fog.near, scene.fog.far] = W.fog; if (night && weather === 'fog') { scene.fog.near = 34; scene.fog.far = 135; } } else scene.fog.color.set(S.hor);
   if (out) { sun.position.copy(dir).multiplyScalar(60); sun.color.set(T.sun); hemi.color.set(T.hemiSky); hemi.groundColor.set(T.hemiGround); if (W && !night) { sun.color.lerp(skyC.set(0xffffff), 0.5); hemi.color.lerp(u.overCol.value, 0.4); }
     fillLight.position.set(-dir.x * 24, 14, 16 + Math.abs(dir.z) * 6); fillLight.color.set(night ? 0x7f8fd0 : tod === 'sunset' ? 0xc9b4e0 : 0xbfd4ff);
     lookU.sunDir.value.copy(dir); lookU.sunCol.value.set(T.sun); lookU.haze.value = W ? 0 : [0.6, 0.3, 0.75, 0.12][TOD_I[tod]]; if (W) lookU.cloud.value = 0;

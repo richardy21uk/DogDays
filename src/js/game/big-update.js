@@ -221,12 +221,14 @@ function cartPos(s, L) {
     const r = own4 ? undefined : baseRender4(S, statics, t);
     if (statics && statics.k === 'snow' && themeKey === 'kitchen' && hzVis && !hzVis.milk) {
       hzVis.milk = true;
-      const milk = new THREE.MeshPhysicalMaterial({ color: 0xfffbf0, roughness: 0.18, clearcoat: 1, transparent: true, opacity: 0.96 });
+      const milk = new THREE.MeshPhysicalMaterial({ color: 0xb9b3a4, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.2 }), pools = [], TAU2 = Math.PI * 2;
       hzVis.group.traverse(o => { if (o.isMesh && o.geometry.type === 'CircleGeometry') {
-        o.material = milk; const R = o.geometry.parameters.radius;
-        for (let i = 0; i < 7; i++) { const a = rand(0, 6.28), d = R * rand(0.85, 1.15), b = mk(new THREE.CircleGeometry(rand(0.25, 0.6), 20), milk, o.position.x + Math.cos(a) * d, 0.031, o.position.z + Math.sin(a) * d, hzVis.group, false); b.rotation.x = -Math.PI / 2; }
+        const R = o.geometry.parameters.radius, n = 72, m = 9, ph = [rand(0, 6), rand(0, 6), rand(0, 6)], V = [], I = [];      // one puddle with a rounded lip that runs out in fingers, and drips flung clear of it
+        const rim = a => R * (0.98 + 0.07 * Math.sin(a * 3 + ph[0]) + 0.05 * Math.sin(a * 5 + ph[1]) + 0.045 * Math.max(0, Math.sin(a * 11 + ph[2])) ** 2); for (let j = 0; j <= m; j++) for (let i = 0; i < n; i++) { const a = i / n * TAU2, k = j / m, q = 1 - (1 - k) ** 2; V.push(Math.sin(a) * rim(a) * q, 0.012 + 0.085 * Math.sqrt(Math.max(0, 1 - q ** 14)) + 0.008 * Math.sin(a * 4 + q * 7), Math.cos(a) * rim(a) * q); }
+        for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const x = j * n + i, y = j * n + (i + 1) % n; I.push(x, x + n, y, y, x + n, y + n); } const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g2.setIndex(I); g2.computeVertexNormals(); const pud = new THREE.Mesh(g2, milk); pud.position.set(o.position.x, 0, o.position.z); pud.receiveShadow = true; pools.push(pud); o.visible = false;
+        for (let i = 0; i < 11; i++) { const a = rand(0, 6.28), d = R * rand(1.08, 1.4), r2 = rand(0.06, 0.24) * (1.5 - d / R + 0.4), b = new THREE.Mesh(cachedGeo('milkdrop', () => new THREE.SphereGeometry(1, 14, 8)), milk); b.position.set(o.position.x + Math.sin(a) * d, 0.02, o.position.z + Math.cos(a) * d); b.scale.set(r2, 0.045, r2 * rand(1, 1.7)); b.rotation.y = a; pools.push(b); }
         const carton = grp(hzVis.group, o.position.x + R * 0.8, 0, o.position.z - R * 0.6, rand(0, 6)); mk(boxG(0.6, 1.0, 0.6), stdM(0xffffff), 0.3, 0.3, 0, carton, false).rotation.z = Math.PI / 2 - 0.1; mk(boxG(0.62, 0.3, 0.62), stdM(0x1e88e5), 0.9, 0.3, 0, carton, false).rotation.z = Math.PI / 2 - 0.1;
-      } });
+      } }); hzVis.group.add(...pools);
     }
     if (!statics || (statics.k !== 'show' && statics.k !== 'rooftop')) return r;
     if (!hzVis || hzVis.arena !== arenaGroup || hzVis.k !== statics.k + '3') {

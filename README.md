@@ -35,6 +35,13 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Real howls, real fur and faces (1.07)
+- Howls are a real husky now, and other dogs answer. Yelps, panting, cats, crows, songbirds, crickets, thunder, car horns and applause are real recordings too (all public domain, listed in THIRD-PARTY-NOTICES.md)
+- Dogs have real fur wherever you see them close up: menu, wardrobe, podium and victory poses. It is off on phones and on Low
+- Portraits of every dog on the dog buttons, score cards, Cat Waves pack list, results and awards; the wardrobe shows your own dog trying on each item
+- Fog no longer hides the dogs, nights on the junkyard and rooftop are brighter, and indoor Cat Waves maps have proper light and shadow
+- In a boss fight, notes appear at the side instead of over the boss
+
 ## New bosses, paw prints and tidier birds (1.06)
 - Every Cat Waves boss has a new model: real fur, eyes that follow you and blink, moving brows and tails, turning wheels, engine smoke and flames
 - Damage builds up through a fight: soot, chipped paint, plasters and bandages, smoke, and parts that fly off

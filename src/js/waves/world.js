@@ -154,3 +154,9 @@ function cwClearView() {
   const sig = cw.dock && CWC.pitch < 0.9 && CWV.arena ? CWV.key + arenaId : ''; if (sig === cwCut.sig) return; for (const o of cwCut.L) o.visible = true; cwCut = { sig, L: [] }; if (!sig) return; const bx = new THREE.Box3(), A = CWV.arena; A.updateMatrixWorld(true);
   const look = (o, deep) => { if (!o.visible || o.isLight) return; bx.setFromObject(o); if (bx.isEmpty() || bx.max.z < CWF.bot + 2 || bx.max.y < 1.2 || bx.min.x > 24 || bx.max.x < -24) return; if (bx.min.z > CWF.bot + 0.5) { o.visible = false; cwCut.L.push(o); } else if (deep && !o.isMesh) o.children.forEach(q => look(q, deep - 1)); }; A.children.forEach(o => look(o, 3));
 }
+
+// indoors the soft light from all round is turned down, or the floors go pale and nothing has any shape
+{ let dim = null; const DIM = { vet: 0.5, kitchen: 0.6, show: 0.62 }; onFrame(() => {
+  const want = CWR.on !== false && inAir() && !isOut(themeKey) && DIM[themeKey]; if (!want) { if (dim && scene.environment === dim.texture) scene.environment = envTex; return; } if (scene.environment !== envTex && !(dim && scene.environment === dim.texture && dim.k !== want)) return;
+  if (!dim || dim.k !== want) { const s = new THREE.Scene(), old = renderer.getRenderTarget(); s.background = envTex; s.backgroundIntensity = want; if (dim) dim.dispose(); dim = pmrem.fromScene(s, 0, 0.1, 100); dim.k = want; renderer.setRenderTarget(old); } scene.environment = dim.texture;
+}); }

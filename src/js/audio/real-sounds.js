@@ -39,3 +39,9 @@ playBark = (id, w, v = 1) => {
   const b = (players[id] ? bIdx(players[id]) : +id || 0) % BREED_VOICE.length, k = 'bark' + b, t = audioCtx.currentTime, was = throat[id], real = realTakes[k] > 0; if (was && t - was.t < (real ? 0.23 : 0.12) && t >= was.t) return;
   const m = { kibble: 0.86, tennis: 1.1, squeaky: 1.18, bone: 0.95 }[w] || 1, h = wplay(k, v, real ? 1 + (m - 1) * 0.45 : m, v); if (was && was.g) try { was.g.gain.setTargetAtTime(0, t, 0.02); } catch (e) {} throat[id] = { t, g: h };
 };
+// a howl or a yelp is a real dog's too: a big dog's is lower, but not so low that it turns into a slowed-down tape. When one dog howls, the others can't help joining in
+{ const size = (id, real) => Math.pow(BREED_VOICE[(players[id] ? bIdx(players[id]) : +id || 0) % BREED_VOICE.length][0] / 235, real ? 0.32 : 0.6), at = (id, f) => { const p = players[id]; return p ? soundAt(p.x, p.z, f) : f(); }; let last = -9;
+  sfx.yelp = id => at(id, () => wplay('yelp', 1, size(id, realTakes.yelp > 0)));
+  sfx.howl = id => { const t = audioCtx.currentTime, real = realTakes.howl > 0, again = t - last < 1.6 && t >= last; at(id, () => wplay('howl', again ? 0.45 : 1, size(id, real), 1.6)); if (again) return; last = t; if (!real || state === 'menu') return; const L = players.map((p, i) => i).filter(i => i !== id && players[i].alive !== false).slice(0, 2); L.forEach((i, n) => at(i, () => wplay('howl', 0.3 - n * 0.09, size(i, true) * (n ? 0.94 : 1.05), 2.2, 0.55 + n * 0.5 + dice() * 0.25))); };
+  const cheer = sfx.crowd; let was = -9; sfx.crowd = k => { const t = audioCtx.currentTime; if (realTakes.crowd > 0 && t - was < 1.3 && t >= was) { cheerT = 90; return; } was = t; cheer(k); };
+}

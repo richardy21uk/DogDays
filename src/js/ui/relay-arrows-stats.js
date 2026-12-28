@@ -29,6 +29,7 @@ const wStats = {};
   const before = t.hp, wasAlive = t.alive; baseDamage(t, amt, attacker, dx, dz, cause);
   if (wasAlive && attacker && attacker !== t && t.hp < before) { const w = wStats[cause] || (wStats[cause] = { dmg: 0, hits: 0, kills: 0 }); w.dmg += before - Math.max(0, t.hp); w.hits++; if (!t.alive) w.kills++; }
 }; }
+const CAUSE_NAME = { bite: '🦷 Bite', bomb: '💣 Bomb', charge: '💨 Charge', slide: '🍞 Loaf Slide', roll: '🌀 Barrel roll', stink: '🦨 Stink bomb', dig: '🕳️ Dig', slam: '💥 Slam', ball: '⚽ Ball', bolt: '⚡ Lightning', strike: '⚡ Lightning', nut: '🌰 Falling nut', mower: '🚜 Mower', car: '🚗 Car', cart: '🛺 Buggy', crane: '🏗️ Crane', potato: '🥔 Hot potato', zone: '⭕ Outside the ring', fire: '🔥 Fire' };
 function showWStats() {
   let el = $('wstats');
   if (state !== 'matchEnd') { if (el) el.remove(); return; }
@@ -36,7 +37,7 @@ function showWStats() {
   const rows = Object.entries(wStats).sort((a, b) => b[1].dmg - a[1].dmg).slice(0, 8);
   if (!rows.length) return;
   el = document.createElement('div'); el.id = 'wstats';
-  const icon = k => own(WEAPONS, k) ? WEAPONS[k].name : k === 'bite' ? '🦷 Bite' : k === 'bomb' ? '💣 Bomb' : '✨ ' + k;
+  const icon = k => own(WEAPONS, k) ? WEAPONS[k].name : CAUSE_NAME[k] || '✨ Special move';
   el.innerHTML = '<h4>Weapon stats this match</h4>' + rows.map(([k, v]) => `<div><span>${own(WEAPONS, k) ? weaponTag(k) + ' ' : ''}${esc(icon(k))}</span><span>${Math.round(v.dmg)} dmg · ${v.kills} KO</span></div>`).join('');
   document.body.appendChild(el);
 }

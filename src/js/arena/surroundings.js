@@ -304,12 +304,12 @@ let lawnVis = null;
         const tex = canvasTex('road', 1024, 256, (c, w, h) => {
           c.fillStyle = '#2b2d33'; c.fillRect(0, 0, w, h);
           for (let i = 0; i < 14000; i++) { c.fillStyle = pick(['#34363d', '#24262b', '#3d3f46', '#1e2024']); c.fillRect(dice() * w, dice() * h, 2, 2); }
-          c.fillStyle = '#f5f5f5'; c.fillRect(0, 10, w, 8); c.fillRect(0, h - 18, w, 8);
-          c.fillStyle = '#ffd600'; for (let x = 0; x < w; x += 80) c.fillRect(x, h / 2 - 5, 46, 10);
+          c.fillStyle = '#a3a29b'; c.fillRect(0, 10, w, 8); c.fillRect(0, h - 18, w, 8);
+          c.fillStyle = '#c49a1e'; for (let x = 0; x < w; x += 80) c.fillRect(x, h / 2 - 5, 46, 10); for (let i = 0; i < 1500; i++) { c.fillStyle = pick(['#2b2d33', '#34363d']); c.fillRect(dice() * w, pick([8, h / 2 - 7, h - 20]) + dice() * 13, rand(1, 7), rand(1, 3)); }      // worn paint
           c.fillStyle = 'rgba(0,0,0,0.25)'; for (let i = 0; i < 6; i++) { c.beginPath(); c.ellipse(dice() * w, dice() * h, rand(20, 60), rand(8, 20), 0, 0, 7); c.fill(); }
         });
         const rd = mk(new THREE.PlaneGeometry(ARENA, road * 2), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1 }), 0, 0.02, 0, g, false); rd.rotation.x = -Math.PI / 2; rd.position.y = 0.012; rd.receiveShadow = true;
-        for (const s of [-1, 1]) mk(boxG(ARENA, 0.22, 0.45), stdM(0xbdbdbd, { roughness: 0.8 }), 0, 0.11, s * (road + 0.22), g, false);
+        for (const s of [-1, 1]) mk(boxG(ARENA, 0.22, 0.45), stdM(0x7f8084, { roughness: 0.9 }), 0, 0.11, s * (road + 0.22), g, false);
         for (const s of [-1, 1]) for (const ex of [-1, 1]) { const sg = grp(g, ex * (HALF - 1.2), 0, s * (road + 1.2)); mk(cylG(0.07, 0.07, 2.6, 8), M.metal('sign', '#9e9e9e'), 0, 1.3, 0, sg, false); const plate = mk(cylG(0.5, 0.5, 0.06, 24), stdM(0xffd600), 0, 2.6, 0, sg, false); plate.rotation.x = Math.PI / 2; }
         const cols = [0xe53935, 0x1e88e5, 0xfdd835, 0x43a047, 0xffffff];
         const car = new THREE.Group(), paint = stdM(0xe53935, { roughness: 0.25, metalness: 0.5 });

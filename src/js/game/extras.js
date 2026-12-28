@@ -484,7 +484,7 @@ frame = function (now) {
   updateSprites(realDt); updateAmbient(realDt, now); updateFeedback(realDt); footsteps(realDt);
   for (const f of fans) f.rotation.y += 0.3 * realDt;
   const many = players.length > 4; $('cards').classList.toggle('many', many);
-  if (bloomOn) { bloomPass.strength = BLOOM_TH[themeKey] ?? 0.3; composer.render(); } else renderer.render(scene, camera);
+  if (bloomOn) { bloomPass.strength = mode === 'waves' && themeKey === 'show' && state !== 'menu' ? 0.14 : BLOOM_TH[themeKey] ?? 0.3; composer.render(); } else renderer.render(scene, camera);
   afterRender(now); autoQuality(now);
 };
 function updateFeedback(dt) {

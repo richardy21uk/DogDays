@@ -1,61 +1,5 @@
 [
  {
-  "name": "yelp",
-  "rank": 1,
-  "takes": 4,
-  "secs": 0.7,
-  "where": "your dog is hit",
-  "prompt": "a small dog yelps once in surprise, cartoon game sound effect, close microphone, dry, isolated on silence"
- },
- {
-  "name": "howl",
-  "rank": 1,
-  "takes": 3,
-  "secs": 2.8,
-  "where": "the howl special and emote",
-  "prompt": "a dog howls once, long and clear, cartoon game sound effect, close microphone, dry, isolated on silence"
- },
- {
-  "name": "pant",
-  "rank": 1,
-  "takes": 3,
-  "secs": 0.8,
-  "where": "tired dogs",
-  "prompt": "a happy dog panting quickly, cartoon game sound effect, close microphone, dry, isolated on silence"
- },
- {
-  "name": "vb_cat",
-  "rank": 1,
-  "takes": 4,
-  "secs": 1.8,
-  "where": "the Grillfather, the Chef and the runaway trolley",
-  "prompt": "a very large angry tomcat growling yowl, deep and threatening, cartoon game sound effect, close microphone, dry, isolated on silence"
- },
- {
-  "name": "vb_toff",
-  "rank": 1,
-  "takes": 4,
-  "secs": 1.6,
-  "where": "Captain Catnip, Dr Purr and Baron von Whiskers",
-  "prompt": "a posh haughty cat, two short smug meows, cartoon game sound effect, close microphone, dry, isolated on silence"
- },
- {
-  "name": "vb_yeti",
-  "rank": 1,
-  "takes": 4,
-  "secs": 1.9,
-  "where": "the yeti",
-  "prompt": "a huge furry monster cat roars, deep and long, cartoon game sound effect, close microphone, dry, isolated on silence"
- },
- {
-  "name": "vb_hurt",
-  "rank": 1,
-  "takes": 5,
-  "secs": 0.9,
-  "where": "a boss takes a big hit",
-  "prompt": "a big cat yowls in pain and annoyance, short, cartoon game sound effect, close microphone, dry, isolated on silence"
- },
- {
   "name": "vb_honk",
   "rank": 1,
   "takes": 3,
@@ -72,30 +16,6 @@
   "prompt": "an angry squirrel chattering and squeaking fast, cartoon game sound effect, close microphone, dry, isolated on silence"
  },
  {
-  "name": "by_kit",
-  "rank": 1,
-  "takes": 6,
-  "secs": 0.7,
-  "where": "a kitten is seen off",
-  "prompt": "a kitten gives one short high startled meow, cartoon game sound effect, close microphone, dry, isolated on silence"
- },
- {
-  "name": "by_cat",
-  "rank": 1,
-  "takes": 6,
-  "secs": 1.0,
-  "where": "a cat is seen off",
-  "prompt": "an alley cat screeches and hisses as it runs away, short, cartoon game sound effect, close microphone, dry, isolated on silence"
- },
- {
-  "name": "by_fat",
-  "rank": 1,
-  "takes": 4,
-  "secs": 1.4,
-  "where": "a fat cat is seen off",
-  "prompt": "a heavy cat, long low grumpy meow, cartoon game sound effect, close microphone, dry, isolated on silence"
- },
- {
   "name": "by_man",
   "rank": 1,
   "takes": 3,
@@ -110,14 +30,6 @@
   "secs": 0.8,
   "where": "pigeons scatter",
   "prompt": "a pigeon startled, frantic wing flaps, cartoon game sound effect, close microphone, dry, isolated on silence"
- },
- {
-  "name": "ou_cat",
-  "rank": 1,
-  "takes": 5,
-  "secs": 0.6,
-  "where": "a big cat is being hit",
-  "prompt": "a cat gives one short annoyed yowl, cartoon game sound effect, close microphone, dry, isolated on silence"
  },
  {
   "name": "ou_man",
@@ -142,14 +54,6 @@
   "secs": 1.1,
   "where": "a boss calls for help",
   "prompt": "a cat meows three times quickly, calling others, cartoon game sound effect, close microphone, dry, isolated on silence"
- },
- {
-  "name": "dz_pounce",
-  "rank": 1,
-  "takes": 4,
-  "secs": 0.7,
-  "where": "a cat pounces",
-  "prompt": "a cat lunges, fast whoosh with a short snarl, cartoon game sound effect, close microphone, dry, isolated on silence"
  },
  {
   "name": "bs_hurk",
@@ -192,14 +96,6 @@
   "prompt": "a squirrel chattering quickly, cartoon game sound effect, close microphone, dry, isolated on silence"
  },
  {
-  "name": "caw",
-  "rank": 1,
-  "takes": 4,
-  "secs": 0.6,
-  "where": "crows",
-  "prompt": "one crow caw, cartoon game sound effect, close microphone, dry, isolated on silence"
- },
- {
   "name": "gull",
   "rank": 1,
   "takes": 3,
@@ -214,14 +110,6 @@
   "secs": 0.8,
   "where": "pigeons",
   "prompt": "a pigeon cooing softly, cartoon game sound effect, close microphone, dry, isolated on silence"
- },
- {
-  "name": "chirp",
-  "rank": 1,
-  "takes": 5,
-  "secs": 1.1,
-  "where": "the park and the yard",
-  "prompt": "a small garden bird chirping, cartoon game sound effect, close microphone, dry, isolated on silence"
  },
  {
   "name": "bs_cannon",
@@ -584,36 +472,12 @@
   "prompt": "a campfire crackling, cartoon game sound effect, close microphone, dry, isolated on silence"
  },
  {
-  "name": "thunder",
-  "rank": 3,
-  "takes": 3,
-  "secs": 3.5,
-  "where": "storms",
-  "prompt": "a clap of thunder rolling away, cartoon game sound effect, close microphone, dry, isolated on silence"
- },
- {
   "name": "gust",
   "rank": 3,
   "takes": 3,
   "secs": 3.5,
   "where": "wind",
   "prompt": "a strong gust of wind, cartoon game sound effect, close microphone, dry, isolated on silence"
- },
- {
-  "name": "crowd",
-  "rank": 3,
-  "takes": 4,
-  "secs": 2.7,
-  "where": "cheers",
-  "prompt": "a small crowd cheers and claps, cartoon game sound effect, close microphone, dry, isolated on silence"
- },
- {
-  "name": "carhorn",
-  "rank": 3,
-  "takes": 3,
-  "secs": 1.1,
-  "where": "the city",
-  "prompt": "a distant car horn beeps twice, cartoon game sound effect, close microphone, dry, isolated on silence"
  },
  {
   "name": "sizzle",

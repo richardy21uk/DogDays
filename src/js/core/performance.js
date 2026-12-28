@@ -84,6 +84,7 @@ autoQuality = function (now) {
   if (settings.quality !== 'auto' || (state !== 'playing' && state !== 'air') || document.hidden || d > 250) return;
   perf.n++; perf.ms += d; if (perf.n < 150) return;
   const avg = perf.ms / perf.n; perf.n = 0; perf.ms = 0; if (avg <= 21 || window.__autoLow) return;
+  if (!perf.noFur && settings.fur !== 'off' && dogFurPlay()) { perf.noFur = 1; return; }      // the fur goes first: you'd miss the sharpness more
   const pr = v => { renderer.setPixelRatio(v); composer.setPixelRatio(v); composer.setSize(innerWidth, innerHeight); }, cur = renderer.getPixelRatio();
   if (cur > 1.05) return pr(Math.max(1, cur * 0.75));
   if (perf.stage === 0) { perf.stage = 1; sun.shadow.mapSize.set(2048, 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } return; }

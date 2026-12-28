@@ -142,7 +142,7 @@ function drape(m, angleOf, dropOf, nu, nv, out) {
 }
 function seatNeck(m, bd) {
   const n = m.parts.neckCos, T = m.parts.torso; if (!m.meshDog || !T || !neckFit(m)) return; if (n.parent !== T) T.add(n); n.position.set(0, 0, 0); n.scale.set(1, 1, 1); n.rotation.set(0, 0, 0);
-  while (n.children.length) n.remove(n.children[0]); if (!bd || bd === 'none') return;
+  n.userData.band = bd; while (n.children.length) n.remove(n.children[0]); if (!bd || bd === 'none') return;
   const G = (k, make) => cachedGeo('neck3' + m.breed + bd + k, make), put = (k, make, mat) => mk(G(k, make), mat, 0, 0, 0, n, false), at = (geo, mat, a, dy, out) => { const o = mk(geo, mat, 0, 0, 0, n, false); o.position.copy(neckAt(m, a, dy, out)); o.rotation.y = a; return o; };
   if (['red', 'blue', 'camo', 'gold'].includes(bd)) {
     const tex = canvasTex('band3' + bd, 256, 256, (c, w, h) => { const base = { red: '#e23b3b', blue: '#2b7fe0', camo: '#6b7a45', gold: '#f2bd36' }[bd]; c.fillStyle = base; c.fillRect(0, 0, w, h); const R = mkRng(5); if (bd === 'camo') for (let i = 0; i < 46; i++) { c.fillStyle = ['#44522c', '#8c9660', '#3a3122'][i % 3]; c.beginPath(); c.ellipse(R() * w, R() * h, 14 + R() * 22, 8 + R() * 12, R() * 3, 0, 7); c.fill(); } else { c.fillStyle = 'rgba(255,255,255,0.92)'; for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) { const px = (x + (y % 2) / 2 + 0.25) * 44, py = (y + 0.5) * 44; c.beginPath(); c.ellipse(px, py + 4, 6, 5, 0, 0, 7); c.fill(); for (const [dx, dy] of [[-7, -3], [-2.5, -7], [2.5, -7], [7, -3]]) { c.beginPath(); c.arc(px + dx, py + dy, 2.4, 0, 7); c.fill(); } } } });

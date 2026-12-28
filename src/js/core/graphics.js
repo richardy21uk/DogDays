@@ -177,7 +177,7 @@ const seaMat = new THREE.ShaderMaterial({ fog: true,
 onFrame(function (dt, t) { windU.value = (t * 0.001) % 10000; seaMat.uniforms.time.value = windU.value; });
 // ---------- automatic quality lets go of contact shadows before anything you'd notice more ----------
 { const b = autoQuality; autoQuality = function (now) { const s = perf.stage; b(now); if (perf.stage !== s && perf.stage >= 1 && GFX.ao) { GFX.ao = false; GFX.samples = 2; } }; }
-{ const b = applyQuality; applyQuality = function () { perf.stage = 0; GFX.ao = true; GFX.samples = touchMode ? 2 : 4; b(); }; }
+{ const b = applyQuality; applyQuality = function () { perf.stage = 0; perf.noFur = 0; GFX.ao = true; GFX.samples = touchMode ? 2 : 4; b(); }; }
 
 
 // =====================================================================

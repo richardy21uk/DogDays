@@ -35,6 +35,12 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Fur in matches (1.10)
+
+- Dogs now have real fur during a match, in every mode, not only on the menu, in the wardrobe and on the podium. Each breed keeps its own coat length: short on the pug, long on the golden.
+- The fur is shorter under hats, scarves, bandanas and collars, and left off the body under a cape, so nothing pokes through.
+- Settings > Picture has a "Fur in matches" switch. It is never used on phones or on Low. On Auto it is the first thing to go when the frame rate drops.
+
 ## Cat Waves weapons and power-ups (1.09)
 - Every shot your pack fires has its own colour, a dark edge and a tail, and nothing can crowd it off the screen. Yours are strong, friends' are softer
 - Each weapon has a clear job: point-blank kibble makes cats dizzy, tennis balls heat up as they bounce, catching bones in a row makes them bigger, frisbees wipe out cat shots, fleas jump to the next cat, soaked cats take more from everyone, and a fully charged acorn hits harder with every cat it goes through

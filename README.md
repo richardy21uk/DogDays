@@ -35,6 +35,14 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Cat Waves weapons and power-ups (1.09)
+- Every shot your pack fires has its own colour, a dark edge and a tail, and nothing can crowd it off the screen. Yours are strong, friends' are softer
+- Each weapon has a clear job: point-blank kibble makes cats dizzy, tennis balls heat up as they bounce, catching bones in a row makes them bigger, frisbees wipe out cat shots, fleas jump to the next cat, soaked cats take more from everyone, and a fully charged acorn hits harder with every cat it goes through
+- Four big power-ups: Three-Headed Dog, Big Dinner, Nap Time and Popcorn. The time left shows above your health
+- Puppies carry a small one of whatever you're holding, shields burst when they break, the leash works on your own too, and a Weapon up makes you fire faster for a few seconds
+- Cats and bosses are a little tougher to match
+- Other modes are unchanged
+
 ## Cat Waves, cleaned up (1.08)
 - Nothing sits where the cats arrive any more. Notes go down the right, tips and captions along the bottom, and the pack attack name is a ribbon instead of a curtain over the whole screen
 - Pickups are real models that turn over a pool of light: heart, golden bone, bomb, chain links, shield, puppy

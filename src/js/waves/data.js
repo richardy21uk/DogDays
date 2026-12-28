@@ -24,36 +24,41 @@ const waveMap = i => WAVES[i].map, waveOf = k => Math.max(0, WAVES.findIndex(w =
 
 // ---------- weapons: every one has five levels. gun: which model the dog holds ----------
 const CWW = {      // the same nine weapons as every other mode, reworked for running and gunning. Five levels each, and a power shot of its own
-  blaster: { col: 0x4cc3ff, say: 'Steady. Every sixth bark is a big one that goes straight through.', alt: ['Mega Bark', 'One enormous bark that flattens the track and eats every shot in its way'] },
-  kibble: { col: 0xffb35c, say: 'Huge up close, and it shoves cats backwards.', alt: ['Family Size', 'Kibble in every direction at once'] },
-  tennis: { col: 0xd4ff3a, say: 'Hits harder with every bounce, so aim for the edges.', alt: ['Ball Machine', 'Sixteen balls that won’t stop bouncing'] },
-  squeaky: { col: 0xffd23f, say: 'Ducks find their own way to a cat, then burst.', alt: ['Mother Duck', 'She rolls up the track and squashes everything'] },
-  bone: { col: 0xfff3d6, say: 'Run and catch it on the way back to throw again at once.', alt: ['Bone Cyclone', 'Ten bones whirl round you and widen'] },
-  frisbee: { col: 0xff5252, say: 'Cuts through a line of cats and knocks their shots away.', alt: ['Buzzsaw', 'A giant disc that parks itself and keeps sawing'] },
-  flea: { col: 0xc9a08c, say: 'Speeds up the longer you hold it. Cats keep itching.', alt: ['Flea Circus', 'Every cat on screen starts scratching'] },
-  hose: { col: 0x4fc3f7, say: 'Goes through everybody and pushes them back.', alt: ['Burst Main', 'A wall of water sweeps the whole track'] },
-  sniper: { col: 0xffa35c, say: 'Hold to charge, let go to fire. A full charge goes through everything.', alt: ['Nutfall', 'Giant acorns drop on the eight biggest cats'] },
+  blaster: { col: 0x4cc3ff, say: 'Steady. Every sixth bark is a big one that goes straight through and swallows cat shots.', alt: ['Mega Bark', 'One enormous bark that flattens the track and eats every shot in its way'] },
+  kibble: { col: 0xffb84a, say: 'Get close. Point blank, it bowls cats over and leaves them dizzy.', alt: ['Family Size', 'Kibble in every direction at once'] },
+  tennis: { col: 0xc8ff2e, say: 'Every bounce hits harder. Use the edges and watch the balls heat up.', alt: ['Ball Machine', 'Sixteen balls that won’t stop bouncing'] },
+  squeaky: { col: 0xffe14a, say: 'Ducks find their own way to a cat, then burst over its friends.', alt: ['Mother Duck', 'She rolls up the track and squashes everything'] },
+  bone: { col: 0x35ecc8, say: 'Catch it on the way back. Each catch in a row makes the next throw bigger.', alt: ['Bone Cyclone', 'Ten bones whirl round you and widen'] },
+  frisbee: { col: 0xb57bff, say: 'Slices through a line of cats and wipes out every cat shot it touches.', alt: ['Buzzsaw', 'A giant disc that parks itself and keeps sawing'] },
+  flea: { col: 0x7dff5a, say: 'Speeds up as you hold it. When an itchy cat goes, its fleas jump to the next one.', alt: ['Flea Circus', 'Every cat on screen starts scratching'] },
+  hose: { col: 0x35c4ff, say: 'Pushes everybody back, and soaked cats take a fifth more from the whole pack.', alt: ['Burst Main', 'A wall of water sweeps the whole track'] },
+  sniper: { col: 0xffd76a, say: 'Hold to charge, let go to fire. A full charge hits harder with every cat it goes through.', alt: ['Nutfall', 'Giant acorns drop on the eight biggest cats'] },
 };
 // how hard one shot hits, at each of the five levels, and how much of that a boss feels. Set by playing every weapon out with four bots until they all came to about the same
 const CWD = {
-  blaster: [11.7, 7.7, 7.1, 7.2, 6.9], kibble: [6.8, 7.8, 9.4, 10.1, 12], tennis: [7.8, 7.1, 4.8, 6, 6.6], squeaky: [20.5, 22, 23, 25.5, 23], bone: [48, 60, 42, 48, 40], frisbee: [15, 18, 24.5, 15.4, 19.5], flea: [3.6, 5.3, 3.9, 4.8, 6.2], hose: [3, 3.6, 5.3, 6.2, 7.2], sniper: [22, 30, 44, 45, 60],
+  blaster: [11.7, 7.7, 7.1, 7.2, 6.9], kibble: [6.8, 7.8, 9.4, 10.1, 12], tennis: [7.8, 7.1, 4.8, 6, 6.6], squeaky: [21.5, 24, 25.5, 28, 26], bone: [44, 55, 38.5, 44, 37], frisbee: [15.5, 19, 26.5, 16.6, 21.2], flea: [3.6, 5.3, 3.9, 4.8, 6.2], hose: [3.1, 3.8, 5.6, 6.6, 7.6], sniper: [19, 28, 41, 44, 59],
 };
-const ON_BOSS = { blaster: 0.8, kibble: 0.95, squeaky: 0.84, tennis: 2.6, bone: 0.84, frisbee: 1.8, flea: 0.88, hose: 1.25, sniper: 1.45 };
+const ON_BOSS = { blaster: 0.8, kibble: 0.95, squeaky: 0.84, tennis: 2.6, bone: 0.66, frisbee: 1.85, flea: 0.95, hose: 1.25, sniper: 1.6 };
 for (const k in CWW) Object.assign(CWW[k], { name: WEAPONS[k].name, icon: WEAPONS[k].icon });
 const CWW_KEYS = Object.keys(CWW), CW_LV = 5, CW_GOLD = 6;      // a golden weapon is one step beyond level five
 
 // ---------- things that roll down the run. Everybody can take one of each, so nobody steals ----------
 const CWP = {
-  crate: { icon: '🎁', col: 0x6fe0ff }, power: { icon: '🦴', name: 'Weapon up', col: 0xffd54f }, heal: { icon: '❤️', name: 'Treat', col: 0xff5c7a }, bomb: { icon: '💣', name: 'Bark bomb', col: 0xff8a4b },
-  pup: { icon: '🐶', name: 'Puppy pal', col: 0xb7ff7a }, leash: { icon: '🔗', name: 'Leash link', col: 0x9f8bff }, shield: { icon: '🛡️', name: 'Shield', col: 0x40c4ff },
+  crate: { icon: '🎁', col: 0x6fe0ff }, power: { icon: '🦴', name: 'Weapon up', col: 0xffd54f, say: 'Your weapon grows, and fires faster for a bit' }, heal: { icon: '❤️', name: 'Treat', col: 0xff5c7a, say: 'If you’re full up, it fills your power bar' }, bomb: { icon: '💣', name: 'Bark bomb', col: 0xff8a4b, say: 'Clears every cat shot' },
+  pup: { icon: '🐶', name: 'Puppy pal', col: 0xb7ff7a, say: 'Carries a little one of whatever you’ve got' }, leash: { icon: '🔗', name: 'Leash link', col: 0x9f8bff, say: 'Lightning jumps between the pack, or to the nearest cats' }, shield: { icon: '🛡️', name: 'Shield', col: 0x40c4ff, say: 'Takes one hit, then bursts and clears the air' },
+  // the big ones: each changes how you play for a few seconds
+  tri: { icon: '🔱', name: 'Three-Headed Dog', col: 0xff9df0, say: 'Fires three ways at once', big: 1 }, giant: { icon: '🍖', name: 'Big Dinner', col: 0xffb07a, say: 'You’re huge. Nothing hurts. Run them over!', big: 1 }, nap: { icon: '😴', name: 'Nap Time', col: 0xa9b8ff, say: 'Cats and their shots go slow', big: 1 }, pop: { icon: '🍿', name: 'Popcorn', col: 0xfff3a8, say: 'Cats you beat go pop and take their friends with them', big: 1 },
 };
 const CWP_KEYS = Object.keys(CWP);
 // ---------- how much there is to pick up ----------
 //   need: Weapon ups to get from this level to the next. gold: from five to golden, once everybody's on five. kill: how often a small cat, a big cat and a smashed bit of cover drop something
 //   gap: at least this many other things between two with something inside. heal, shield: what one is worth. guard: seconds between Guard Dog's shields
 const CWG = { need: [0, 5, 9, 13, 17], gold: 14, kill: [0.006, 0.045], block: 0.08, gap: 6, heal: 24, snack: 0.35, shield: 1, guard: 30, drop: 860 };
+// how long the timed ones last, in sixtieths of a second. hot: how long a Weapon up keeps you firing faster
+const CWT = { tri: 600, giant: 480, pop: 660, nap: 340, hot: 270, leash: 780 }, CW_TIMED = ['tri', 'giant', 'pop', 'hot'], BIG_ONES = ['tri', 'giant', 'nap', 'pop'];
+const bigOne = () => { const l = BIG_ONES.filter(k => k !== cw.lastBig); return (cw.lastBig = pick(l)); };      // never the same one twice running
 // what turns up when nobody's chosen: treats when the pack's hurt, other things when it isn't
-const cwTreat = () => { const l = cwLive(), hurt = l.length ? 1 - l.reduce((a, c) => a + c.hp / c.max, 0) / l.length : 0; return Math.random() < 0.06 + hurt * 0.8 ? 'heal' : pick(['power', 'power', 'power', 'pup', 'pup', 'leash', 'leash', 'leash', 'bomb', 'bomb', 'shield']); };
+const cwTreat = () => { const l = cwLive(), hurt = l.length ? 1 - l.reduce((a, c) => a + c.hp / c.max, 0) / l.length : 0; return Math.random() < 0.06 + hurt * 0.8 ? 'heal' : pick(['power', 'power', 'power', 'pup', 'pup', 'leash', 'leash', 'bomb', 'bomb', 'shield', 'big', 'big', 'big'].map(k => (k === 'big' ? bigOne() : k))); };
 
 // ---------- upgrades: pick one of three after every wave ----------
 const PERKS = {

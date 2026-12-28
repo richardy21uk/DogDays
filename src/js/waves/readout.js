@@ -59,5 +59,4 @@ for (const [k, s, w, ms] of [['fuse', 0.6, 0.6, 320], ['capDown', 0.4, 0.4, 180]
   #cwBoss em { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(255,255,255,.82); } #cwBoss > div i { position: relative; z-index: 1; } #cwBoss u { position: absolute; inset: 0; z-index: 2; } #cwBoss.tired > div { border-color: var(--gold); box-shadow: 0 0 16px #ffd54f; } #cwBoss.tired i { background: linear-gradient(90deg, #ff8a3c, #ffe27a); }
   @media (max-width: 760px), (max-height: 520px) { #cwPops span { font-size: .85rem; } #cwPops .big { font-size: 1.1rem; } #cwPops .cap { font-size: .7rem; } #cwCombo::after { width: calc(var(--t, 0) * 60px); } }
   @media (max-width: 760px) and (orientation: portrait) { #cwHud #cwTop { left: 126px; right: 84px; width: auto; transform: none; } body.touch #cwHud #cwBoss { left: 126px; right: 84px; width: auto; transform: none; top: 64px; } #cwHud #cwBoss span { font-size: .8rem; } }
-  @media (max-height: 520px) { body.touch #cwHud #cwBoss:not(.hidden) ~ #cwChain { top: 84px; } }
 `; document.head.appendChild(st); }

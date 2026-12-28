@@ -103,15 +103,18 @@ const CWV = (() => {
 
   // ---------- build and take down ----------
   const dockZ = () => CWF.top - 3.4 + HALF;      // where the middle of the arena goes, so its far wall stands just behind the boss
+  // pale sand and snow turned down a shade, so that shots and small cats stand out. Put back when the run's over
+  const SHADE = { beach: [0.88, 0.87, 0.87], snow: [0.92, 0.94, 0.98] }; let toned = [];
+  function tone(k) { const c = SHADE[k]; if (!c) return; const g = arenaGroup.children.find(o => o.geometry && o.geometry.type === 'PlaneGeometry' && o.geometry.parameters.width === 260); for (const m of new Set([floorM(), g && g.material])) if (m && m.color) { toned.push([m, m.color.clone()]); m.color.setRGB(m.color.r * c[0], m.color.g * c[1], m.color.b * c[2]); } }
   function build(k, sd) {
-    clear(); key = k; seed = sd; arena = arenaGroup; root = new THREE.Group(); root.name = 'cwWorld'; scene.add(root); const was = texStream; texStream = true; const n = q() < 0.6 ? 3 : 5;
+    clear(); key = k; seed = sd; arena = arenaGroup; tone(k); root = new THREE.Group(); root.name = 'cwWorld'; scene.add(root); const was = texStream; texStream = true; const n = q() < 0.6 ? 3 : 5;
     try { for (let i = 0; i < n; i++) { const g = new THREE.Group(); withDice('cw' + k + i, () => { try { LAND[k](g, i, mkRng(977 * (i + 1) + 13), q()); edge(g, k); grass(g, k, mkRng(31 + i), q()); DR.lay(g, k, mkRng(71 + i * 7), q(), CWF.x + 0.4, -L / 2, L / 2, 2); } catch (e) { console.warn('scenery', k, i, e); } }); g.traverse(o => { if (o.isMesh) { o.receiveShadow = true; if (!o.isInstancedMesh && o.geometry && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); } }); root.add(g); parts.push(g); } } finally { texStream = was; }
     ring = new THREE.Group(); ring.name = 'cwRing'; scene.add(ring); try { const z = dockZ(); DR.lay(ring, k, mkRng(sd * 13 + 5), q(), CWF.x + 1, CWF.top - z - 1, CWF.bot - z + 7, 3); } catch (e) { console.warn('ring', k, e); } ring.position.z = dockZ(); ring.visible = false; sweep(); arena.visible = false; for (const l of lampLights) l.intensity = 0; tick(0, 0);
   }
   // paddling pools, posts and the like would be in everybody's way, so they're put out of sight until the run is over
   let away = []; const bx = new THREE.Box3(), bs = new THREE.Vector3();
   function sweep() { const z0 = CWF.top - dockZ() - 1, z1 = CWF.bot - dockZ() + 1; arena.updateMatrixWorld(true); for (const o of arena.children) { if (!o.visible || o.isInstancedMesh || o.isLight) continue; bx.setFromObject(o); if (bx.isEmpty()) continue; bx.getSize(bs); if (bs.x < 9 && bs.z < 9 && bx.max.y > 0.55 && bx.min.y < 3 && bx.max.x > -CWF.x && bx.min.x < CWF.x && bx.max.z > z0 && bx.min.z < z1) { o.visible = false; away.push(o); } } }
-  function clear() { if (ring) { scene.remove(ring); cwFree(ring); ring = null; } if (root) { scene.remove(root); cwFree(root); root = null; } parts = []; if (arena) { arena.position.set(0, 0, 0); arena.visible = true; arena = null; } away.forEach(o => { o.visible = true; }); away = []; key = ''; }
+  function clear() { toned.forEach(([m, c]) => m.color.copy(c)); toned = []; if (ring) { scene.remove(ring); cwFree(ring); ring = null; } if (root) { scene.remove(root); cwFree(root); root = null; } parts = []; if (arena) { arena.position.set(0, 0, 0); arena.visible = true; arena = null; } away.forEach(o => { o.visible = true; }); away = []; key = ''; }
   // S: how far we've run. dock: we're in the arena now
   function tick(S, dock) {
     if (!root) return; root.visible = !dock; arena.visible = !!dock; if (ring) ring.visible = !!dock; if (dock) { arena.position.z = dockZ(); return; } const n = parts.length, first = Math.floor((S - 37) / L); for (const p of parts) p.visible = false;

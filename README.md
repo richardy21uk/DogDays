@@ -35,6 +35,17 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Cat Waves, cleaned up (1.08)
+- Nothing sits where the cats arrive any more. Notes go down the right, tips and captions along the bottom, and the pack attack name is a ribbon instead of a curtain over the whole screen
+- Pickups are real models that turn over a pool of light: heart, golden bone, bomb, chain links, shield, puppy
+- Big blasts and shockwaves no longer white out the fight, and the rings on the ground are finer
+- The beach and snow are a shade darker, so shots and cats stand out. The tide has proper foam and depth
+- The moving floor is a real conveyor belt with slats, rails and hazard tape
+- The kitchen and dog show have rugs, spills, medallions, rosettes and more on the floor. No more daisies growing on the road
+- You can see where you are in the power cut
+- Puppies come in three coats
+- Losing a run no longer ends with confetti and a Champion sign
+
 ## Real howls, real fur and faces (1.07)
 - Howls are a real husky now, and other dogs answer. Yelps, panting, cats, crows, songbirds, crickets, thunder, car horns and applause are real recordings too (all public domain, listed in THIRD-PARTY-NOTICES.md)
 - Dogs have real fur wherever you see them close up: menu, wardrobe, podium and victory poses. It is off on phones and on Low

@@ -35,6 +35,15 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Ready-to-publish check (1.22)
+- **Credits:** the people behind the real dog barks are now named in the game, as their licence asks. There's a link to the full list.
+- **Privacy:** a plain notice in the game and in `PRIVACY.md`. Playing alone contacts nothing but the page itself.
+- **First screen:** says the game has cartoon violence and blood as well as flashing lights, and where to turn them down.
+- **Icon, sharing picture and install:** a proper icon, a picture when the link's shared, and `manifest.webmanifest` so it can be installed.
+- **Winner's close-up:** lower camera so hats don't hide faces. The postman, pickups and props no longer get in front of it. The trophy's white square is now a small glint.
+- **Reduce flashing** also calms the Thunderclap knockout effect.
+- **Tidier:** the camera message no longer covers the round details, and the relay boxes in Settings no longer show the game's own key.
+
 ## Outfits, close-ups and showpieces (1.21)
 - **Wardrobe:** show everything, only what's yours, or only what you can buy now. **Surprise me** picks a random outfit from what you own. Five slots save whole outfits.
 - **Winner's close-up:** after each round's kill cam the camera goes in on the winner and names what they're wearing. It uses a pause that was already there. Cat Waves and timed modes have no rounds, so no close-up. (`src/js/game/round-star.js`)

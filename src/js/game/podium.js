@@ -1,7 +1,8 @@
 const WIN_BONE = 1.35;
 buildTrophy = function () {
   const t = new THREE.Group(), b = buildBone(WIN_BONE, GOLD()); b.rotation.x = Math.PI / 2; t.add(b);   // stands upright, one paw round the middle
-  mk(new THREE.OctahedronGeometry(0.13), basicM(0xfff6c2), 0, 0.98, 0, t, false); t.userData.grips = { r: [0, -0.1, 0], l: [0, -0.1, 0] }; return t;
+  { const m = new THREE.SpriteMaterial({ map: canvasTex('trophyglint', 64, 64, c => { c.clearRect(0, 0, 64, 64); c.fillStyle = '#fff'; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * 0.7854, r = i & 1 ? 4 : 31; c.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } c.fill(); }), transparent: true, depthWrite: false, opacity: 0 }), g = new THREE.Sprite(m); g.position.set(0.16, 0.62, 0.2); g.scale.setScalar(0.55); g.onBeforeRender = () => { const w = performance.now() * 0.0016; m.opacity = Math.pow(Math.max(0, Math.sin(w)), 8); m.rotation = w * 0.5; }; t.add(g); }      // a glint that comes and goes
+  t.userData.grips = { r: [0, -0.1, 0], l: [0, -0.1, 0] }; return t;
 };
 // how far the head, ears and headwear reach out towards the trophy, whichever way the dance tips the head
 function headPoints(d) {

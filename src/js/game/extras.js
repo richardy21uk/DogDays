@@ -441,7 +441,7 @@ function applyHdr() {
   try { if (on && p3Screen && THREE.DisplayP3ColorSpace) { renderer.outputColorSpace = THREE.DisplayP3ColorSpace; wide = true; } else renderer.outputColorSpace = THREE.SRGBColorSpace; } catch (e) { renderer.outputColorSpace = THREE.SRGBColorSpace; }
   bloomPass.strength = on ? 0.32 : 0.3;
   const m = document.getElementById('hdrMsg');
-  if (m) m.textContent = on ? `On — full-range lighting${wide ? ' + wide P3 colour' : ''}${hdrScreen ? ' (HDR screen detected)' : ''}.` : (hdrScreen || p3Screen ? 'Off. Your screen supports it.' : 'Off. No HDR or wide-colour screen detected — On still gives richer highlights.');
+  if (m) m.textContent = on ? `On: full-range lighting${wide ? ' and wider colour' : ''}${hdrScreen ? '. HDR screen found' : ''}.` : (hdrScreen || p3Screen ? 'Off. Your screen supports it.' : 'Off. No HDR or wide-colour screen found. Turning it on still gives brighter highlights.');
 }
 applyHdr();
 { const r = document.getElementById('setHdr'); if (r) { const mark = () => r.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === (settings.hdr || 'auto'))); mark();

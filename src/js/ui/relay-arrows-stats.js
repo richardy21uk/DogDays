@@ -1,20 +1,22 @@
 // 1) relay keys can be pasted in Settings, kept in this browser
+const BUILT_RELAY = { ...TURN_RELAY };
 { const r = load('relay', null); if (r && r.app && r.key) { TURN_RELAY.meteredApp = r.app; TURN_RELAY.apiKey = r.key; } }
 (function relaySettings() {
   const grid = document.querySelector('#settings .sxGrid'); if (!grid) return;
   const box = document.createElement('div'); box.className = 'sxItem wide';
   box.innerHTML = `<div class="label">Online relay (helps friends on strict networks join)</div>
-    <div class="row"><input class="txt" id="relayApp" placeholder="Metered app name (the part before .metered.live)" style="flex:1;min-width:220px"><input class="txt" id="relayKey" placeholder="API key" style="flex:1;min-width:220px"><button id="relaySave">💾 Save</button><button id="relayTest">🔌 Test</button></div>
-    <div class="tag" id="relayMsg" style="font-size:0.75rem;opacity:0.8">Free account at metered.ca → TURN Server → copy the app name and an API key. Only the host and joiners on blocked networks need it.</div>`;
+    <div class="row"><input class="txt" id="relayApp" placeholder="App name" style="flex:1;min-width:220px"><input class="txt" id="relayKey" placeholder="API key" style="flex:1;min-width:220px"><button id="relaySave">💾 Save</button><button id="relayTest">🔌 Test</button></div>
+    <div class="tag" id="relayMsg" style="font-size:0.75rem;opacity:0.8">The game already has one, so leave these empty unless you want to use your own from metered.ca.</div>`;
   grid.insertBefore(box, grid.querySelector('.wide'));
-  $('relayApp').value = TURN_RELAY.meteredApp; $('relayKey').value = TURN_RELAY.apiKey;
+  { const r = load('relay', null), mine = r && r.app && r.key; $('relayApp').value = mine ? r.app : ''; $('relayKey').value = mine ? r.key : ''; } const built = { ...BUILT_RELAY };
   const msg = t => { $('relayMsg').textContent = t; };
   $('relaySave').addEventListener('click', () => {
     const app = $('relayApp').value.trim().replace(/^https?:\/\//, '').replace(/\.metered\.live.*$/, ''), key = $('relayKey').value.trim();
-    if (app && !/^[a-z0-9-]{1,63}$/i.test(app)) { msg('That app name doesn’t look right — just the first part, like "dogdays".'); return; }
-    TURN_RELAY.meteredApp = app; TURN_RELAY.apiKey = key; iceCache = null;
+    if (app && !/^[a-z0-9-]{1,63}$/i.test(app)) { msg('That app name doesn’t look right. It’s just the first part, before .metered.live.'); return; }
+    if (!!app !== !!key) { msg('It needs both the app name and the key. Leave both empty to use the game’s own relay.'); return; }
+    TURN_RELAY.meteredApp = app || built.meteredApp; TURN_RELAY.apiKey = key || built.apiKey; iceCache = null;
     store('relay', app && key ? { app, key } : null);
-    msg(app && key ? '✅ Saved. New online games will use the relay.' : 'Relay turned off.');
+    msg(app && key ? '✅ Saved. New online games will use the relay.' : '✅ Using the game’s own relay.');
   });
   $('relayTest').addEventListener('click', async () => {
     msg('Testing…'); iceCache = null;

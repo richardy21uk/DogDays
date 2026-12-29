@@ -1,0 +1,16 @@
+{
+  "name": "DogDays",
+  "short_name": "DogDays",
+  "description": "Cartoon dogs, silly weapons, nine arenas. Solo or online with friends.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#15122e",
+  "theme_color": "#120f1e",
+  "categories": ["games"],
+  "icons": [
+    { "src": "./img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./img/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

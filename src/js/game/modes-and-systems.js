@@ -751,17 +751,18 @@ window.addEventListener('keydown', e => {
   if (e.code !== 'Escape') { settings.keys = Object.assign({}, settings.keys || {}, { [rebinding]: e.code }); saveSettings(); applyKeySettings(); }
   rebinding = null; renderSettings();
 }, true);
+function wearCos(c) { Object.assign(myCos, c); store('cos', myCos); players[0].cos = myCos; if (players[0].model) applyCosmetics(players[0].model, myCos); if (netRole === 'client' && groom) groom.presence({ cos: cosIdx(myCos) }); renderWardrobe(); }
 function renderWardrobe() {
   $('lifeStats').textContent = `Lifetime: ${lifetime.kills} kills • ${lifetime.wins} wins • ${lifetime.matches} matches`;
   const box = $('wardrobeRows'); box.textContent = '';
   COS_KEYS.forEach(k => {
-    const lab = document.createElement('div'); lab.className = 'label'; lab.textContent = { hat: 'Hats', glasses: 'Glasses', band: 'Neck', back: 'Back', win: 'Victory pose: tap one to watch it' }[k]; lab.dataset.k = k;
+    const lab = document.createElement('div'); lab.className = 'label'; lab.textContent = { hat: 'Hats', glasses: 'Glasses', band: 'Neck', back: 'Back', win: 'Victory pose: tap one to watch it', step: 'What your paws leave behind: tap one to watch it', ko: 'What happens when you knock a dog out: tap one to watch it' }[k]; lab.dataset.k = k;
     const row = document.createElement('div'); row.className = 'row';
     COS[k].forEach(item => {
       const b = document.createElement('button'), ok = cosUnlocked(item);
       b.textContent = ok ? item.name : `🔒 ${item.name} (${needText(item.need)})`;
       b.disabled = !ok; b.classList.toggle('sel', myCos[k] === item.id);
-      b.addEventListener('click', () => { myCos[k] = item.id; store('cos', myCos); players[0].cos = myCos; if (players[0].model) applyCosmetics(players[0].model, myCos); if (netRole === 'client' && groom) groom.presence({ cos: cosIdx(myCos) }); renderWardrobe(); });
+      b.addEventListener('click', () => wearCos({ [k]: item.id }));
       row.appendChild(b);
     });
     box.append(lab, row);

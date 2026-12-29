@@ -759,7 +759,7 @@ function nameTags() {
     if (!p._tag) { p._tag = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, depthWrite: false, transparent: true, toneMapped: false })); p._tag.renderOrder = 20; p._tag.scale.set(4.2, 0.79, 1); scene.add(p._tag); }
     if (p._tagKey !== want) { p._tagKey = want; p._tag.material.map = tagTex(tagName(p), ringHex(p)); p._tag.material.needsUpdate = true; }
     if (!p._tag.parent) scene.add(p._tag);
-    p._tag.visible = !!(show && p.alive && p.model && players.indexOf(p) < cfg.players);
+    p._tag.visible = !!(show && p !== STAR.p && p.alive && p.model && players.indexOf(p) < cfg.players);
     if (p._tag.visible) p._tag.position.set(p.x, 0.3, p.z + 2.05);
   }
 }

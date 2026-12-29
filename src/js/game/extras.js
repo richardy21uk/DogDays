@@ -745,27 +745,30 @@ function dailyState() {
 }
 function yesterdayKey() { const d = new Date(Date.now() - 864e5); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
 function dailyProgress(r) {
-  const st = dailyState();
-  for (const id of st.ids) { const c = CHALLENGES.find(x => x.id === id); if (!c) continue; st.prog[id] = Math.min(c.goal, (st.prog[id] || 0) + (c.f(r) || 0)); }
+  const st = dailyState(); let pay = 0;
+  for (const id of st.ids) { const c = CHALLENGES.find(x => x.id === id); if (!c) continue; const had = (st.prog[id] || 0) >= c.goal; st.prog[id] = Math.min(c.goal, (st.prog[id] || 0) + (c.f(r) || 0)); if (!had && st.prog[id] >= c.goal) pay += DAY_BONES.each; }
   const all = st.ids.every(id => (st.prog[id] || 0) >= CHALLENGES.find(x => x.id === id).goal);
   if (all && !st.claimed) {
     st.claimed = true; st.streak = (st.streak || 0) + 1;
-    lifetime.dailies = (lifetime.dailies || 0) + 1; store('stats', lifetime);
+    lifetime.dailies = (lifetime.dailies || 0) + 1; pay += DAY_BONES.all; store('stats', lifetime);
     setTimeout(() => announce('Daily challenges complete!'), 1500);
   }
-  store('daily', st);
+  store('daily', st); if (pay) giveBones(pay, 'daily challenges');
 }
+// a few more bones every day for whoever comes back
+const DAY_BONES = { each: 30, all: 60 };
+function giveBones(n, why) { lifetime.bones = (lifetime.bones || 0) + n; store('stats', lifetime); const el = $('unlocks'); if (el) { const d = document.createElement('div'); d.className = 'xpGain'; d.textContent = `+${n} 🦴 for ${why}`; el.prepend(d); } }
 function renderDaily() {
   const el = $('dailyList'); if (!el) return;
   const st = dailyState(); el.textContent = '';
   st.ids.forEach(id => {
     const c = CHALLENGES.find(x => x.id === id); if (!c) return;
     const v = st.prog[id] || 0, d = document.createElement('div'); d.className = 'daily';
-    d.innerHTML = `<div>${v >= c.goal ? '✅' : '⬜'} ${esc(c.t)} <span class="dv">${v}/${c.goal}</span></div><div class="pb"><div style="width:${Math.round(v / c.goal * 100)}%"></div></div>`;
+    d.innerHTML = `<div>${v >= c.goal ? '✅' : '⬜'} ${esc(c.t)} <span class="dv">${v}/${c.goal} · 🦴 ${DAY_BONES.each}</span></div><div class="pb"><div style="width:${Math.round(v / c.goal * 100)}%"></div></div>`;
     el.appendChild(d);
   });
   const f = document.createElement('div'); f.className = 'dfoot';
-  f.textContent = st.claimed ? `🏅 All done for today! Streak: ${st.streak} day${st.streak === 1 ? '' : 's'} • Complete days to unlock the Halo, Star Glasses and Rainbow Bandana` : `Complete all three for a streak. Days completed: ${lifetime.dailies || 0} • Unlock the Halo (3 days), Star Glasses (5), Rainbow Bandana (7)`;
+  f.textContent = st.claimed ? `🏅 All done for today! Streak: ${st.streak} day${st.streak === 1 ? '' : 's'} • Complete days to unlock the Halo, Star Glasses and Rainbow Bandana` : `Complete all three for a streak and ${DAY_BONES.all} more bones. Days completed: ${lifetime.dailies || 0} • Unlock the Halo (3 days), Star Glasses (5), Rainbow Bandana (7)`;
   el.appendChild(f);
   $('dailySum').textContent = `Daily challenges (${st.ids.filter(id => (st.prog[id] || 0) >= CHALLENGES.find(x => x.id === id).goal).length}/3)`;
 }

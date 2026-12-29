@@ -14,7 +14,7 @@ const CWPAW = (() => {
     for (const c of cwLive()) {
       const p = c.p, L = c.paw || (c.paw = { x: p.x, z: p.z, d: 0, side: 1 }), dx = p.x - L.x, dz = p.z - L.z - v, l = Math.hypot(dx, dz); L.x = p.x; L.z = p.z; if (l > 3 || c.leap > 0 || c.down > 0 || c.out || c.digT > 0) { L.d = 0; continue; } if (l > 0.02) { const k = Math.min(1, 0.25 * dt); L.a = L.a === undefined ? Math.atan2(dx, dz) : L.a + wrapAngle(Math.atan2(dx, dz) - L.a) * k; } L.d += l; if (L.d < 0.95) continue; L.d = 0; L.side = -L.side;
       // a front paw and the opposite back one, the way a trot lands
-      for (const [side, back, s] of [[L.side, 0.25, 0.62], [-L.side, 0.78, 0.54]]) { const i = n = (n + 1) % N, fx = Math.sin(L.a), fz = Math.cos(L.a); _p.set(p.x + fz * 0.33 * side - fx * back, 0.185, p.z - fx * 0.33 * side - fz * back - M.position.z); _q.setFromAxisAngle(UP, L.a + Math.PI + side * -0.12); M.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar(s * (tw.big || 1)))); at.array[i] = now; }
+      for (const [side, back, s] of [[L.side, 0.25, 0.62], [-L.side, 0.78, 0.54]]) { const fx = Math.sin(L.a), fz = Math.cos(L.a); _p.set(p.x + fz * 0.33 * side - fx * back, 0.185, p.z - fx * 0.33 * side - fz * back - M.position.z); if (p.cos && p.cos.step && p.cos.step !== 'none') { if (back < 0.5) STEPS.lay(p, _p.x, 0.19, _p.z + M.position.z, L.a + Math.PI, 0.74); continue; } const i = n = (n + 1) % N; _q.setFromAxisAngle(UP, L.a + Math.PI + side * -0.12); M.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar(s * (tw.big || 1)))); at.array[i] = now; }
       M.instanceMatrix.needsUpdate = true; at.needsUpdate = true;
     }
   }

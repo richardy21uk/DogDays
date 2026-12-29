@@ -1,5 +1,5 @@
 lifetime.bones = lifetime.bones || 0; if (!Array.isArray(lifetime.bought)) lifetime.bought = [];
-function priceOf(k, item) { const i = COS[k].indexOf(item); const base = { wins: 25, kills: 4, dailies: 30, matches: 8, xp: 0.2 }[item.need && item.need[0]] || 10; return Math.max(40, Math.min(600, Math.round(((item.need ? item.need[1] : 3) * base + i * 10) / 10) * 10)); }
+function priceOf(k, item) { if (item.need && item.need[0] === 'buy') return item.need[1]; const i = COS[k].indexOf(item); const base = { wins: 25, kills: 4, dailies: 30, matches: 8, xp: 0.2 }[item.need && item.need[0]] || 10; return Math.max(40, Math.min(600, Math.round(((item.need ? item.need[1] : 3) * base + i * 10) / 10) * 10)); }
 { const bAX = awardXP; awardXP = function (kills, won) {
   const r = bAX(kills, won); const gain = 15 + (kills | 0) * 4 + (won ? 30 : 0); lifetime.bones += gain; store('stats', lifetime);
   const el = $('unlocks'); if (el) { const d = document.createElement('div'); d.className = 'xpGain'; d.textContent = `+${gain} 🦴 bones (you have ${lifetime.bones}) — spend them in the Wardrobe`; el.prepend(d); }

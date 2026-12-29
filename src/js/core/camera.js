@@ -28,7 +28,7 @@ function clearTo(a, b, pad) {
   return best;
 }
 function updateCamera(dt, t) {
-  const me = localDog(), ov = (window.__bark && window.__bark.camOverride) || killcamOv(t) || introOv() || wardrobeOv() || menuOv(), P = cm.pos, K = cm.look, Z = settings.camZoom, soft = document.body.classList.contains('calm') ? 0.35 : 1;
+  const me = localDog(), ov = (window.__bark && window.__bark.camOverride) || killcamOv(t) || starOv() || introOv() || wardrobeOv() || menuOv(), P = cm.pos, K = cm.look, Z = settings.camZoom, soft = document.body.classList.contains('calm') ? 0.35 : 1;
   spectating = false; let view = 'fixed', near = 1, wantFov = baseFov();
   if (ov) { P.set(...ov[0]); K.set(...ov[1]); view = 'ov'; }
   else if (state === 'menu') { menuAngle += 0.0015 * dt; P.set(Math.sin(menuAngle) * 40, 30, Math.cos(menuAngle) * 40); K.set(0, 0, 0); view = 'menu'; }

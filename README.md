@@ -35,6 +35,13 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Outfits, close-ups and showpieces (1.21)
+- **Wardrobe:** show everything, only what's yours, or only what you can buy now. **Surprise me** picks a random outfit from what you own. Five slots save whole outfits.
+- **Winner's close-up:** after each round's kill cam the camera goes in on the winner and names what they're wearing. It uses a pause that was already there. Cat Waves and timed modes have no rounds, so no close-up. (`src/js/game/round-star.js`)
+- **Showpieces:** eight kinds of paw print and seven knockout effects, 800 to 3,500 bones. Everybody online sees them if they have this version. In Cat Waves the knockout effects go off when a boss or captain goes down. (`src/js/game/showpieces.js`)
+- **Daily bones:** each daily challenge pays 30, and all three pay another 60.
+- **Lighter dogs:** dogs that are small on the screen have fewer layers of fur, and parts too small to see aren't drawn. Graphics on High keeps all the fur.
+
 ## Quicker loading (1.20)
 
 - The game's now three files side by side: a small `index.html`, `game.js`, and `lib/three.js` with only the parts of three.js that get used. Browsers keep the compiled code between visits, which they can't do for code inside a page.

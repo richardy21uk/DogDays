@@ -150,7 +150,7 @@ function wardrobeOv() {
   if (!open) { if (wardrobeOv.hid) { wardrobeOv.hid.forEach(o => { if (o.mesh) o.mesh.visible = true; }); wardrobeOv.hid = null; } return null; }
   const p = prevDog();
   if (!p || !p.model) return null;
-  const show = !!posePrev.id, now = performance.now(), pr = w.querySelector('.panel').getBoundingClientRect(), W = innerWidth, small = pr.left < W * 0.22; if (show !== wardrobeOv.s) { wardrobeOv.s = show; wardrobeOv.at = now; } document.body.classList.toggle('posePeek', show && small && now - wardrobeOv.at < 1e9);
+  const now = performance.now(), show = !!posePrev.id || now < showTry.until, pr = w.querySelector('.panel').getBoundingClientRect(), W = innerWidth, small = pr.left < W * 0.22; if (show !== wardrobeOv.s) { wardrobeOv.s = show; wardrobeOv.at = now; } document.body.classList.toggle('posePeek', show && small && now - wardrobeOv.at < 1e9);
   const free = small ? 1 : pr.left / W, hw = Math.tan(camera.fov * Math.PI / 360) * W / innerHeight, roam = show && posePrev.pod && ['zoomies', 'moonwalk', 'nap'].includes(posePrev.pod.dogs[0].poseId), want = clamp(Math.max(show ? small ? 11 : 8.2 : 5.2, (show ? roam ? 3.3 : 2.5 : 1.45) / (free * hw)), 5, 14); wardrobeOv.d = wardrobeOv.d ? wardrobeOv.d + (want - wardrobeOv.d) * 0.12 : want; wardrobeOv.w = (wardrobeOv.w ?? 1) + ((show ? 0 : 1) - (wardrobeOv.w ?? 1)) * 0.08;
   const d = wardrobeOv.d, a = Math.atan2(-p.x, -p.z) + Math.sin(now * 0.0005) * 0.6 * wardrobeOv.w, side = d * hw * (1 - free), rx = Math.cos(a), rz = -Math.sin(a), cx = p.x + Math.sin(a) * d + rx * side, cz = p.z + Math.cos(a) * d + rz * side;
   // nothing in the arena gets to stand between the camera and your dog

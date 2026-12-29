@@ -30,7 +30,7 @@ function trails(dt) {
     const step = Math.hypot(p.x - last.x, p.z - last.z); last.d += step; last.x = p.x; last.z = p.z;
     const speed = step / Math.max(0.5, dt);
     if (step > 2) { last.d = 0; continue; }       // teleport / respawn
-    if (last.d > 0.9 && !(p.y > 0.3)) { last.d = 0; last.side = -last.side; addPrint(p.x, p.z, p.angle || 0, last.side); }
+    if (last.d > 0.9 && !(p.y > 0.3)) { last.d = 0; last.side = -last.side; const a = p.angle || 0; if (!STEPS.lay(p, p.x + Math.cos(a) * 0.25 * last.side, 0.045, p.z - Math.sin(a) * 0.25 * last.side, a, 0.76)) addPrint(p.x, p.z, a, last.side); }
     if (flood && speed > 0.05 && dice() < 0.5) for (let k = 0; k < 2; k++) addSprite({ x: p.x + rand(-0.4, 0.4), y: 0.25, z: p.z + rand(-0.4, 0.4), vx: rand(-0.05, 0.05), vy: rand(0.06, 0.14), vz: rand(-0.05, 0.05), grav: 0.01, color: 0xe1f5fe, size: rand(0.18, 0.32), grow: 0.004, life: 22, opacity: 0.85 });
     if ((dusty || soft) && speed > (p.dashT > 0 ? 0 : 0.17) && dice() < (p.dashT > 0 ? 0.9 : 0.25) * dt) addSprite({ x: p.x + rand(-0.3, 0.3), y: 0.2, z: p.z + rand(-0.3, 0.3), vx: rand(-0.02, 0.02), vy: rand(0.01, 0.03), vz: rand(-0.02, 0.02), grav: 0, color: themeKey === 'snow' ? 0xffffff : themeKey === 'beach' ? 0xe8d3a0 : themeKey === 'park' || themeKey === 'yard' ? 0xa1887f : 0x9e9e9e, size: rand(0.3, 0.6), grow: 0.02, life: 26, opacity: 0.35 });
   }

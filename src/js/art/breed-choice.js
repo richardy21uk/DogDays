@@ -86,7 +86,6 @@ function renderBreedPickers() {
 }
 { const st = document.createElement('style'); st.textContent = '.coatRow{flex-basis:100%;display:flex;justify-content:center;gap:6px;margin-top:6px}.coatBtn{background:#2a2540;color:#ddd;border:1px solid #4a4466;border-radius:8px;padding:4px 10px;font:600 12px system-ui;cursor:pointer}.coatBtn.sel{background:#f0a030;color:#1a1420;border-color:#f0a030}'; document.head.appendChild(st); }
 
-
 // ---------------------------------------------------------------------
 // Breed dogs from the husky base mesh.
 // The mesh is cut into hinged parts (head, torso, tail, thighs, shins,
@@ -97,7 +96,6 @@ function renderBreedPickers() {
 
 // --- breed recipes ---------------------------------------------------
 // coat: [dark fur, light fur]; eye: iris colour; snout: muzzle length; snoutW: muzzle width; ears: 'prick' | 'big' | 'small' | 'floppy' | 'long' | 'button' | 'rose'
-
 
 // cut triangles into parts by where their centre sits on the husky
 
@@ -132,7 +130,5 @@ function renderBreedPickers() {
     try { seatHat(m, cos && cos.hat); seatNeck(m, cos && cos.band); } catch (e) { console.warn('wardrobe', e); }
   };
 }
-
-
 
 // ================= HATS AND NECKWEAR, TAILORED TO EACH DOG =================

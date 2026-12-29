@@ -3,7 +3,7 @@
 //     while a cat with your crown on dances about on the roof with the trophy.
 // =====================================================================
 const catsWon = () => mode === 'waves' && !cw.won && state !== 'menu';
-{ const { kit, G, tube, BOSS } = CWM.parts, { as, turned, surf, crew } = BA;
+{ const { G, tube, BOSS } = CWM.parts, { as, turned, crew } = BA;
   BOSS.gloat = g => { const m = crew(g, { s: 1.0, fur: pick(['#e8a84a', '#6f7480', '#55565e', '#efe6d8']), hat: 'crown', legs: 1, hold: (q, s) => { if (s < 0) return; q.at(0.4, 0.02, 1.12, 0.72, 0, 1.5, 0, () => { as(q, 'gold', turned([[0.42, 0], [0.44, 0.14], [0.1, 0.32], [0.09, 0.62], [0.5, 0.95], [0.62, 1.65], [0.57, 1.66], [0.42, 1.0], [0, 0.85]], 28), '#ffc93c'); for (const e of [-1, 1]) as(q, 'gold', tube([[e * 0.55, 1.5, 0], [e * 0.98, 1.4, 0], [e * 0.86, 0.98, 0], [e * 0.42, 0.95, 0]], [0.07, 0.07], 9), '#ffc93c'); as(q, 'gloss', G.ball(12), '#ff2f5c', 0, 1.25, 0.58, [0.12, 0.12, 0.06]); }); } }); return m; };
 }
 let sadAt = -9e9;

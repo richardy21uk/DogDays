@@ -67,7 +67,6 @@ Object.assign(WREC, {
   paddle: [0.4, 0.3, 4, l => { l.nz(0, 0.3, 1400 * l.j(0.2), 520, 1, { q: 0.9, a: 0.03, k: 12 }); for (let i = 0; i < 4; i++) l.sw(0.05 + l.r() * 0.2, 0.05, 420 + l.r() * 400, 900 + l.r() * 700, 0.2, { k: 45 }); }],
   chatter: [0.42, 0.24, 3, l => { for (let i = 0; i < 9; i++) l.kn(i * 0.042 * l.j(0.06), [[2500 * l.j(0.06), 0.006, 0.8], [1350, 0.008, 0.5]], 0.8); }],
 }); wtodo.push(...['icecrack', 'icebreak', 'splash', 'paddle', 'chatter'].flatMap(k => Array.from({ length: WREC[k][2] }, (_, i) => [k, i])));
-Object.assign(window.__dbgX, { dunk, ICE, hzNow: () => hz, hzS: () => hzStatic, iceVis: () => hzVis });
-Object.assign(window.__dbgX, { axes: {}, podAt: t => { __dbgX._pt = t; const go = () => { if (!podium) return; for (const d of podium.dogs) { d._pm = d._pm || {}; if (d._pm.s0 === undefined) d._pm.s0 = 0; for (let k = 0; k < 40; k++) runPose(d, d.poseId, { x: d.home.x, y: d.home.y, z: d.home.z, t: __dbgX._pt, room: 1 }, 1); if (d._axe) __dbgX.axes[d.breed] = +d._axe.over.toFixed(2); } }; if (!__dbgX._pw) { __dbgX._pw = 1; const b = updatePodium; updatePodium = function (dt, t) { if (__dbgX._pt === undefined) return b(dt, t); go(); }; } go(); } });
+testHook({ hzS: () => hzStatic, iceVis: () => hzVis });
 
 // =====================================================================

@@ -3,7 +3,7 @@
 //      camera, touch controls, settings screens
 // =====================================================================
 let KOTH_TARGET = 60, firstBlood = false, spectating = false, specIdx = 0;
-let npcs = [], npcIdC = 1, strikes = [], gas = [], pools = [], obj = null, waveState = null, hz = null, hzStatic = null;
+let npcs = [], npcIdC = 1, strikes = [], gas = [], obj = null, waveState = null, hz = null, hzStatic = null;
 const clientNpcs = new Map();
 let netStrikes = [], netGas = [], netObj = null, netHz = null, potatoInfo = { holder: -1, fuse: 0 }, waveInfo = { wave: 0, left: 0 };
 
@@ -152,7 +152,7 @@ function specialFx(kind, x, z) {
 }
 function moveDir(p) { const dl = Math.hypot(p.vx, p.vz); return dl > 0.03 ? [p.vx / dl, p.vz / dl] : [Math.sin(p.angle), Math.cos(p.angle)]; }
 // ---------- gore extras ----------
-const meatGeo = new THREE.DodecahedronGeometry(0.16, 0), boneBitGeo = capG(0.05, 0.22, 3, 6);
+const meatGeo = new THREE.DodecahedronGeometry(0.16, 0);
 var addPool;      // set up further down
 var goreBurst;      // set up further down
 function detachPart(p, which) {
@@ -333,6 +333,7 @@ function updateGas(dt) {
     }
   }
 }
+
 const gasVis = [];
 function renderGas(list, t) {
   let i = 0;
@@ -441,7 +442,7 @@ function drawArc(list) {
     const land = pts[pts.length - 1], g = arcMarks[r++], rad = (THROWABLES[kind] || THROWABLES.bomb).radius;
     g.visible = true; g.position.set(land[0], 0.07, land[2]);
     const pulse = 1 + Math.sin(now * 0.012) * 0.04;
-    g.userData.ring.scale.setScalar(rad * pulse); g.userData.disc.scale.setScalar(rad); g.userData.cross.scale.setScalar(1 / 1);
+    g.userData.ring.scale.setScalar(rad * pulse); g.userData.disc.scale.setScalar(rad); g.userData.cross.scale.setScalar(1);
     const col = kind === 'stink' ? 0x9ccc65 : 0xff5252; g.userData.ring.material.color.setHex(col); g.userData.disc.material.color.setHex(col);
   }
   for (; k < arcDots.length; k++) arcDots[k].visible = false;
@@ -520,7 +521,7 @@ function renderHazard(state_, statics, t) {
       g.add(mw); hzVis.mower = mw;
       const lane = new THREE.Mesh(new THREE.PlaneGeometry(ARENA, 3.4), basicM(0xff1744, { transparent: true, opacity: 0.22, depthWrite: false })); lane.rotation.x = -Math.PI / 2; lane.position.y = 0.06; g.add(lane); hzVis.lane = lane;
     } else if (statics.k === 'beach') {
-      const w = new THREE.Group(); const body = mk(boxG(ARENA + 4, 2.2, 3.5), new THREE.MeshStandardMaterial({ color: 0x29b6f6, transparent: true, opacity: 0.6, roughness: 0.1 }), 0, 1.1, 0, w, false);
+      const w = new THREE.Group(); mk(boxG(ARENA + 4, 2.2, 3.5), new THREE.MeshStandardMaterial({ color: 0x29b6f6, transparent: true, opacity: 0.6, roughness: 0.1 }), 0, 1.1, 0, w, false);
       mk(boxG(ARENA + 4, 0.4, 1.2), stdM(0xffffff, { transparent: true, opacity: 0.85 }), 0, 2.3, 0.9, w, false); g.add(w); hzVis.wave = w;
       const warn = new THREE.Mesh(new THREE.PlaneGeometry(ARENA, 3), basicM(0x29b6f6, { transparent: true, opacity: 0.3, depthWrite: false })); warn.rotation.x = -Math.PI / 2; warn.position.set(0, 0.06, -HALF + 1.5); g.add(warn); hzVis.warn = warn;
     } else if (statics.k === 'night') {
@@ -793,6 +794,5 @@ function wireScreens() {
   });
   setupTouch();
 }
-
 
 // =====================================================================

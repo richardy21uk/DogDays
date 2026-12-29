@@ -229,8 +229,8 @@ Object.assign(PROPS, {
     const g = new THREE.Group(), pole = M.metal('hoopPole', '#eeeeee');
     for (const x of [-1.2, 1.2]) mk(cylG(0.08, 0.08, 2.6, 10), pole, x, 1.3, 0, g);
     mk(boxG(2.5, 0.12, 0.3), pole, 0, 2.6, 0, g);
-    const ring = mk(torG(0.85, 0.09, 24), stdM(0xffd600), 0, 1.4, 0, g);
-    for (let i = 0; i < 8; i++) { const s = mk(boxG(0.12, 0.2, 0.2), stdM(i % 2 ? 0xe53935 : 0xffffff), Math.cos(i * 0.785) * 0.85, 1.4 + Math.sin(i * 0.785) * 0.85, 0, g, false); }
+    mk(torG(0.85, 0.09, 24), stdM(0xffd600), 0, 1.4, 0, g);
+    for (let i = 0; i < 8; i++) { mk(boxG(0.12, 0.2, 0.2), stdM(i % 2 ? 0xe53935 : 0xffffff), Math.cos(i * 0.785) * 0.85, 1.4 + Math.sin(i * 0.785) * 0.85, 0, g, false); }
     mk(boxG(2.8, 0.25, 0.6), M.plank('base', '#6d4c41'), 0, 0.12, 0, g);
     return { g, hx: 1.4, hz: 0.35, rotatable: true };
   },
@@ -587,10 +587,9 @@ function customLayout() { return useCustom && customArena && netRole !== 'client
 }
 function validArena(a) {
   if (!a || typeof a !== 'object' || !own(THEMES, a.th) || !Array.isArray(a.ob)) return null;
-  const ob = a.ob.slice(0, 60).filter(o => Array.isArray(o) && own(PROPS, o[0]) && !DECOR_ONLY.has(o[0])).map(([t, x, z, r]) => [t, clamp(Math.round(+x || 0), -20, 20), clamp(Math.round(+z || 0), -20, 20), r ? 1 : 0]);
+  const ob = a.ob.slice(0, 60).filter(o => Array.isArray(o) && own(PROPS, o[0])).map(([t, x, z, r]) => [t, clamp(Math.round(+x || 0), -20, 20), clamp(Math.round(+z || 0), -20, 20), r ? 1 : 0]);
   return { th: a.th, ob };
 }
-const DECOR_ONLY = new Set();
 const ed = { th: 'park', ob: [], tool: 'crate', mirror: true, rot: 0 };
 function edCovers(th) { return [...new Set(['crate', ...(THEMES[th].cover || []), ...(THEMES[th].center || [])])].filter(t => own(PROPS, t)); }
 function openEditor() {

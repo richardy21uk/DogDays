@@ -56,7 +56,7 @@ const THEME_KEYS = Object.keys(THEMES);
 //     cosmetics, match settings and local settings
 // ---------------------------------------------------------------------
 Object.assign(WEAPONS, {
-  frisbee: { name: 'Frisbee Disc', icon: '🥏', rate: 36, reload: 70, mag: 3, reserve: 9, speed: 0.55, dmg: 34, spread: 0, count: 1, life: 120, bounces: 2, curve: 0.014, pierce: true, color: 0xff5252 },
+  frisbee: { name: 'Frisbee Disc', icon: '🥏', rate: 36, reload: 70, mag: 3, reserve: 9, speed: 0.55, dmg: 31.5, spread: 0, count: 1, life: 120, bounces: 2, curve: 0.014, pierce: true, color: 0xff5252 },
   flea: { name: 'Flea Flicker', icon: '🪲', rate: 6, reload: 80, mag: 36, reserve: 72, speed: 0.95, dmg: 6.4, spread: 0.16, count: 1, life: 40, color: 0x8d6e63 },
   hose: { name: 'Hydrant Hose', icon: '💦', rate: 3, reload: 80, mag: 80, reserve: 160, speed: 0.6, dmg: 5, spread: 0.13, count: 1, life: 24, knock: 0.15, slow: true, color: 0x4fc3f7 },
   sniper: { name: 'Acorn Sniper', icon: '🌰', rate: 90, reload: 120, mag: 3, reserve: 6, speed: 1.6, dmg: 55, spread: 0, count: 1, life: 40, laser: true, color: 0xff7043 },
@@ -91,11 +91,11 @@ PROJ.push(...Object.keys(WEAPONS), 'bomb', 'stink', 'cluster', 'bomblet', 'hairb
 const SPECIALS = [
   { id: 'slide', name: 'Loaf Slide', icon: '🍞', desc: 'belly-slide under fire and bowl dogs over', cd: 520 },
   { id: 'blink', name: 'Doge Blink', icon: '✨', desc: 'hop through space and leave a fake dog behind to draw fire. You land loaded and barking fast', cd: 440 },
-  { id: 'snort', name: 'Snort Stun', icon: '💨', desc: 'stun dogs close by and blow shots and bombs back', cd: 340 },
+  { id: 'snort', name: 'Snort Stun', icon: '💨', desc: 'stun dogs close by and blow shots and bombs back', cd: 390 },
   { id: 'charge', name: 'Fetch Charge', icon: '💥', desc: 'charge and bowl dogs over. Into a wall, they stay down longer', cd: 440 },
-  { id: 'tunnel', name: 'Wiener Tunnel', icon: '🕳️', desc: 'burrow underground, then press again to pop up under a dog', cd: 960 },
-  { id: 'frenzy', name: 'Howl Frenzy', icon: '🌕', desc: 'run and shoot faster for a few seconds, and heal with every hit', cd: 930 },
-  { id: 'bounce', name: 'Belly Flop', icon: '💢', desc: 'leap where you’re aiming and flatten whoever is there', cd: 500 },
+  { id: 'tunnel', name: 'Wiener Tunnel', icon: '🕳️', desc: 'burrow underground, then press again to pop up under a dog', cd: 880 },
+  { id: 'frenzy', name: 'Howl Frenzy', icon: '🌕', desc: 'run and shoot faster for a few seconds, and heal with every hit', cd: 760 },
+  { id: 'bounce', name: 'Belly Flop', icon: '💢', desc: 'leap where you’re aiming and flatten whoever is there', cd: 450 },
   { id: 'twirl', name: 'Fancy Twirl', icon: '🎀', desc: 'spin so nothing can hurt you, and bat shots back', cd: 750 },
 ];
 const SPECIAL_CD = 480;

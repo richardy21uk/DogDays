@@ -78,7 +78,7 @@ Object.assign(PROPS, {
   table: () => {
     const g = new THREE.Group(), w = M.plank('table', '#8d6e63');
     mk(boxG(3.0, 0.14, 1.8), w, 0, 1.3, 0, g); for (const [x, z] of [[-1.3, -0.75], [1.3, -0.75], [-1.3, 0.75], [1.3, 0.75]]) mk(cylG(0.08, 0.06, 1.25, 10), w, x, 0.63, z, g);
-    const cloth = mk(boxG(3.1, 0.02, 1.0), stdM(0xe53935), 0, 1.38, 0, g, false);
+    mk(boxG(3.1, 0.02, 1.0), stdM(0xe53935), 0, 1.38, 0, g, false);
     for (const sx of [-0.8, 0.8]) for (const sz of [-1.25, 1.25]) { const c = grp(g, sx, 0, sz, sz > 0 ? Math.PI : 0); mk(boxG(0.7, 0.08, 0.7), w, 0, 0.75, 0, c); mk(boxG(0.7, 0.8, 0.08), w, 0, 1.15, -0.32, c); for (const [x, z] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) mk(cylG(0.04, 0.04, 0.75, 6), w, x, 0.37, z, c); }
     mk(cylG(0.35, 0.3, 0.12, 20), stdM(0xffffff), -0.6, 1.45, 0, g, false); mk(sphG(0.18, 14), stdM(0xff7043), 0.7, 1.52, 0.1, g, false);
     return { g, hx: 1.55, hz: 1.4, rotatable: true };
@@ -94,7 +94,7 @@ Object.assign(PROPS, {
   weave: () => {
     const g = new THREE.Group(), base = M.metal('weave', '#eeeeee');
     mk(boxG(4.0, 0.12, 0.35), base, 0, 0.06, 0, g);
-    for (let i = 0; i < 7; i++) { const p = mk(cylG(0.06, 0.06, 1.8, 10), base, -1.8 + i * 0.6, 0.95, 0, g); for (let k = 0; k < 4; k++) mk(cylG(0.065, 0.065, 0.2, 10), stdM(i % 2 ? 0x1e88e5 : 0xe53935), -1.8 + i * 0.6, 0.35 + k * 0.45, 0, g, false); }
+    for (let i = 0; i < 7; i++) { mk(cylG(0.06, 0.06, 1.8, 10), base, -1.8 + i * 0.6, 0.95, 0, g); for (let k = 0; k < 4; k++) mk(cylG(0.065, 0.065, 0.2, 10), stdM(i % 2 ? 0x1e88e5 : 0xe53935), -1.8 + i * 0.6, 0.35 + k * 0.45, 0, g, false); }
     return { g, hx: 2.0, hz: 0.25, rotatable: true };
   },
   agtunnel: () => {

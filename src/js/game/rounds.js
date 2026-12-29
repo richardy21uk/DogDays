@@ -7,7 +7,6 @@ function clearTransient() {
   npcs.forEach(n => scene.remove(n.model.group)); npcs = [];
   clientNpcs.forEach(n => scene.remove(n.model.group)); clientNpcs.clear();
   strikes = []; gas = []; renderStrikes([], 0); renderGas([], 0);
-  pools.forEach(p => scene.remove(p.mesh)); pools = [];
   if (objVis) { scene.remove(objVis.group); objVis = null; }
   drawArc([]); if (laser) laser.visible = false;
   particles.forEach(p => scene.remove(p.mesh)); particles = [];

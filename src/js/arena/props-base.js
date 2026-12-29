@@ -28,8 +28,8 @@ const PROPS = {
     mk(boxG(0.15, 0.15, 2.65), stdM(0x5d3a1a), 0, 2.62, 0, g);
     mk(cylG(0.5, 0.5, 0.06, 18, false), DARK(), 0, 0.95, 1.16, g).rotation.x = Math.PI / 2;
     mk(boxG(1.0, 0.95, 0.06), DARK(), 0, 0.48, 1.16, g);
-    const sign = mk(new THREE.PlaneGeometry(0.9, 0.34), new THREE.MeshStandardMaterial({ map: signTex(pick(['REX', 'MAX', 'BUDDY', 'LUNA', 'BIXBY']), '#fff3d6', '#5d3a1a') }), 0, 1.55, 1.17, g, false);
-    const bowl = mk(cylG(0.32, 0.22, 0.18, 16, true), stdM(0x0984e3, { side: THREE.DoubleSide }), 0.6, 0.09, 1.65, g);
+    mk(new THREE.PlaneGeometry(0.9, 0.34), new THREE.MeshStandardMaterial({ map: signTex(pick(['REX', 'MAX', 'BUDDY', 'LUNA', 'BIXBY']), '#fff3d6', '#5d3a1a') }), 0, 1.55, 1.17, g, false);
+    mk(cylG(0.32, 0.22, 0.18, 16, true), stdM(0x0984e3, { side: THREE.DoubleSide }), 0.6, 0.09, 1.65, g);
     const bn = buildBone(0.6); bn.position.set(-0.6, 0.12, 1.6); bn.rotation.y = 0.7; g.add(bn);
     return { g, hx: 1.3, hz: 1.25 };
   },
@@ -118,7 +118,7 @@ const DECOR = {
   starfish: () => { const g = new THREE.Group(); for (let i = 0; i < 5; i++) { const a = mk(capG(0.06, 0.3, 3, 6), stdM(0xff7043), 0, 0.04, 0, g, false); a.rotation.set(Math.PI / 2, 0, i / 5 * Math.PI * 2); a.translateY(0.18); } return g; },
   shell: () => { const m = mk(sphG(0.2, 10), stdM(0xfff3e0, { roughness: 0.3 }), 0, 0.05, 0, null, false); m.scale.set(1, 0.4, 1.2); return m; },
   bolts: () => { const g = new THREE.Group(); for (let i = 0; i < 5; i++) mk(cylG(0.08, 0.08, 0.1, 6), M.metal('bolt', '#9e9e9e'), rand(-0.6, 0.6), 0.05, rand(-0.6, 0.6), g, false); return g; },
-  toys: () => { const g = new THREE.Group(); const r = dice(); if (r < 0.33) { mk(sphG(0.22, 14), new THREE.MeshStandardMaterial({ map: tennisTex().map }), 0, 0.22, 0, g); } else if (r < 0.66) { const b = buildBone(0.6); b.position.y = 0.1; b.rotation.y = rand(0, 3); g.add(b); } else { const f = mk(cylG(0.4, 0.42, 0.06, 20), stdM(pick([0xff5252, 0x40c4ff, 0xffd740]), { roughness: 0.4 }), 0, 0.04, 0, g, false); } return g; },
+  toys: () => { const g = new THREE.Group(); const r = dice(); if (r < 0.33) { mk(sphG(0.22, 14), new THREE.MeshStandardMaterial({ map: tennisTex().map }), 0, 0.22, 0, g); } else if (r < 0.66) { const b = buildBone(0.6); b.position.y = 0.1; b.rotation.y = rand(0, 3); g.add(b); } else { mk(cylG(0.4, 0.42, 0.06, 20), stdM(pick([0xff5252, 0x40c4ff, 0xffd740]), { roughness: 0.4 }), 0, 0.04, 0, g, false); } return g; },
   leaves: () => { const g = new THREE.Group(); for (let i = 0; i < 10; i++) { const l = mk(new THREE.CircleGeometry(0.12, 5), stdM(pick([0xd35400, 0xe67e22, 0xc0392b, 0xf1c40f]), { side: THREE.DoubleSide }), rand(-0.6, 0.6), 0.03, rand(-0.6, 0.6), g, false); l.rotation.x = -Math.PI / 2; } return g; },
 };
 

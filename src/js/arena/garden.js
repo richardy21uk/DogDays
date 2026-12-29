@@ -181,7 +181,7 @@ const HEIST = { wait: [520, 1100], fast: 0.3, carry: 0.235, high: 6.4, hold: 80,
 let heist = null, heistV = null;      // heist: { ph 0 waiting / 1 swooping / 2 carrying / 3 flying off, t, x, y, z, a, type, it: [x, y, z] | null }  (host is in charge)
 const heistReset = () => { heist = themeKey === 'yard' && cfg.pickups ? { ph: 0, t: rand(...HEIST.wait), x: 0, y: 3, z: 0, a: 0, type: 'treat', it: null } : null; };
 { const b = initHazard; initHazard = function () { b(); heistReset(); }; }
-function crowNews(kind, id, type) { const nm = POWERUPS[type] ? POWERUPS[type].name : String((PICKUP_INFO[type] || {}).label || 'snack').replace(/^[^A-Za-z]+/, ''), p = players[id]; if (kind === 0) killFeed(`🐦‍⬛ A crow has pinched the <b>${esc(nm)}</b>!`); else if (p) { killFeed(`🐦‍⬛ <b>${esc(nm)}</b> dropped on <b style="color:${ringHex(p)}">${esc(p.name)}</b>`); if (p.model) { spring; (p.model._F || {}).sqv = -0.16; } sfx.thud && sfx.thud(p.x, p.z, 0.4); } if (netRole === 'host') netEvents.push(['cw', kind, id, type]); }
+function crowNews(kind, id, type) { const nm = POWERUPS[type] ? POWERUPS[type].name : String((PICKUP_INFO[type] || {}).label || 'snack').replace(/^[^A-Za-z]+/, ''), p = players[id]; if (kind === 0) killFeed(`🐦‍⬛ A crow has pinched the <b>${esc(nm)}</b>!`); else if (p) { killFeed(`🐦‍⬛ <b>${esc(nm)}</b> dropped on <b style="color:${ringHex(p)}">${esc(p.name)}</b>`); if (p.model) { (p.model._F || {}).sqv = -0.16; } sfx.thud && sfx.thud(p.x, p.z, 0.4); } if (netRole === 'host') netEvents.push(['cw', kind, id, type]); }
 { const b = clientEvent; clientEvent = function (e) { if (Array.isArray(e) && e[0] === 'cw') { const t = String(e[3]); if (own(PICKUP_INFO, t) || own(POWERUPS, t)) crowNews(e[1] ? 1 : 0, e[2] | 0, t); return; } return b(e); }; }
 function crowGive(p, type) {
   if (type === 'treat') { p.hp = Math.max(p.hp, Math.min(100, p.hp + 45)); fx('heal'); } else if (THROWABLES[type]) { p.bombs = p.throwType === type ? Math.min(BOMB.max, p.bombs + 2) : clamp(p.bombs, 2, BOMB.max); p.throwType = type; fx('pickup'); } else if (POWERUPS[type]) applyPowerup(p, type); else if (!weaponPickup(p, type)) { p.setWeapon(type); fx('pickup'); }
@@ -215,7 +215,7 @@ function heistRender(dt, t) {
   if (h.ph === 2 && dice() < 0.006 * dt) crowCaw(G.position, 1.5); if (h.ph === 2 && dice() < 0.012 * dt) addSprite({ x: G.position.x, y: G.position.y, z: G.position.z, vx: rand(-0.02, 0.02), vy: -0.015, vz: rand(-0.02, 0.02), grav: 0.0004, color: 0x23252f, size: 0.18, life: 70, opacity: 0.9 });
 }
 onFrame(function (dt, t) { if (!paused) try { heistRender(dt, t); } catch (e) { if (!heistRender.w) { heistRender.w = 1; console.warn('crow', e); } } });
-Object.assign(window.__dbgX, { heist: () => heist, heistV: () => heistV, heistGo: () => { heist.ph = 0; heist.t = 0; }, heistStep: d => heistUpdate(d), heistRender, HOUSES: GH.HOUSE, spawnPk: t => spawnPickup(t), newPk: () => pickups });
+testHook({ heist: () => heist, heistV: () => heistV, heistGo: () => { heist.ph = 0; heist.t = 0; }, spawnPk: t => spawnPickup(t), newPk: () => pickups });
 // ---------- power-ups and trick bombs you can actually see (they used to be a label over an empty ring) ----------
 const POWER_ART = (() => {
   const ex = (key, pts, d) => cachedGeo('pa' + key, () => { const s = new THREE.Shape(); if (typeof pts === 'function') pts(s); else pts.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 3, curveSegments: 14 }).translate(0, 0, -d / 2); });
@@ -231,7 +231,5 @@ const POWER_ART = (() => {
   };
 })();
 { const b = buildPickupModel; buildPickupModel = function (type) { const m = b(type); if (own(POWER_ART, type)) { m.inner.clear(); POWER_ART[type](m.inner); } return m; }; }
-
-
 
 // =====================================================================

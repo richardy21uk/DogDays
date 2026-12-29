@@ -4,7 +4,7 @@
 //     Link shots: line up with a friend, both shooting the same way, and it builds into one enormous shot.
 //     Hand-me-downs: a dog at full level passes spare upgrades on, and once everybody's there, weapons turn gold.
 // =====================================================================
-const PK_W = 26, chainOf = s => String(s || '').split(',').filter(Boolean).map(q => q.split(':').map(Number)).filter(q => players[q[0]] && (q[1] < 9 ? CWW_KEYS[q[1]] : SPECIALS[q[1] - 10])).slice(0, 16);      // [dog, what]. What: 0 to 8 are weapons, 10 to 17 special moves
+const chainOf = s => String(s || '').split(',').filter(Boolean).map(q => q.split(':').map(Number)).filter(q => players[q[0]] && (q[1] < 9 ? CWW_KEYS[q[1]] : SPECIALS[q[1] - 10])).slice(0, 16);      // [dog, what]. What: 0 to 8 are weapons, 10 to 17 special moves
 const JOIN_COST = 50, joined = (c, sp) => !!cw.ch && chainOf(cw.ch.s).some(([i, k]) => i === c.p.id && (k > 8) === sp), altCost = c => (cw.ch && cw.ch.s && !joined(c, false) ? JOIN_COST : 100);
 function joinChain(c, code) {
   if (!airHost() || cwBusy() || cw.chCd > 0 || cw.lk) return; if (!cw.ch) cw.ch = { t: 200, s: '' }; if (joined(c, code > 8)) return; cw.ch.s += (cw.ch.s ? ',' : '') + c.p.id + ':' + code; const L = chainOf(cw.ch.s), dogs = new Set(L.map(q => q[0])).size; cw.ch.t = Math.max(cw.ch.t, 110); if (dogs >= cwLive().length) cw.ch.t = Math.min(cw.ch.t, 45); tell('joined', L.length, c.p.id);
@@ -45,7 +45,7 @@ function startFuse(s) {
   const L = chainOf(s), I = fuseInfo(L), n = L.length, pw = (1 + cw.wave * 0.23) * (1 + 0.2 * (n - 2)) * (0.62 + 0.38 * Math.min(1, 4 / n)), life = 150 + 14 * n; let x = 0, z = 0; for (const [i] of L) { x += players[i].x / n; z += players[i].z / n; }
   const reps = I.extra.includes('twice') ? 2 : 1, put = (F, c, wait) => fz.push({ F, c, n, pw, x, z, t: -wait, life, k: 0, next: 0 }); L.forEach(([i, k], j) => { for (let r = 0; r < reps; r++) put(FUSE[k], dogOf(players[i]), 24 + j * 9 + r * 26); }); for (const q of I.extra) put(EXTRA[q], dogOf(players[L[0][0]]), 40); for (const c of cwLive()) c.inv = Math.max(c.inv, 120); return I;
 }
-function stepFuse(dt) { const H = airHost(); for (let i = fz.length - 1; i >= 0; i--) { const e = fz[i], was = e.t; e.t += dt; if (e.t < 0) continue; if (e.t >= e.next) { e.next = Math.max(e.next + e.F[0], e.t); if (e.F[0] <= 1 || e.t < e.life) e.F[1](e, H, dt); } if (e.t >= e.life) fz.splice(i, 1); } }
+function stepFuse(dt) { const H = airHost(); for (let i = fz.length - 1; i >= 0; i--) { const e = fz[i]; e.t += dt; if (e.t < 0) continue; if (e.t >= e.next) { e.next = Math.max(e.next + e.F[0], e.t); if (e.F[0] <= 1 || e.t < e.life) e.F[1](e, H, dt); } if (e.t >= e.life) fz.splice(i, 1); } }
 
 // ---------- lining up: stand in a row with a friend, both shooting the same way, and it builds into one enormous shot ----------
 const LINK_T = 55, LINK_REST = 540;

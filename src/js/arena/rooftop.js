@@ -16,7 +16,7 @@ function slabGeo(w, h, d, unit = 3.2) {                 // a box whose texture k
 const pigeonGeo = (() => { let G = null; return () => G || (G = (() => {
   const paint = (g, col, ...ops) => { g = g.index ? g.toNonIndexed() : g; for (const [k, ...a] of ops) g[k](...a); const c = new THREE.Color(col), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
   const S = (r, a = 18, b = 14) => new THREE.SphereGeometry(r, a, b), join = l => mergeGeometries(l, false);
-  const grey = 0x9aa3b0, light = 0xb4bcc6, dark = 0x3c424e, neckG = 0x3f8f72, neckP = 0x7d5296, pink = 0xe0726e;
+  const grey = 0x9aa3b0, light = 0xb4bcc6, dark = 0x3c424e, neckG = 0x3f8f72, pink = 0xe0726e;
   // the colours run into each other instead of stopping at a seam: at(x, y, z) gives the colour there
   const blend = (g, at) => { g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); const P = g.attributes.position, a = new Float32Array(P.count * 3), c = new THREE.Color(), d = new THREE.Color(); for (let i = 0; i < P.count; i++) { const [p, q, t] = at(P.getX(i), P.getY(i), P.getZ(i)); c.set(p).lerp(d.set(q), clamp(t, 0, 1)); a.set([c.r, c.g, c.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
   const tb = (p, r, n) => CWM.tube(p, r, n), violet = 0x86699c;

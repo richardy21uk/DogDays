@@ -12,7 +12,7 @@ Object.assign(WREC, {
   shriek: [0.5, 0.22, 2, l => l.sw(0, 0.4, 520 * l.j(0.12), 980, 0.7, { shape: 1, a: 0.03, k: 5, vib: [13, 0.06] })],
 });
 // ---------- models ----------
-{ const { kit, G, BUILD, shade, wheels, tube } = CWM.parts, add = (k, f, run) => { BUILD[k] = f; CWM.parts.ONE.add(k); if (run) CWM.parts.RUNNERS.add(k); };
+{ const { G, BUILD, shade, wheels, tube } = CWM.parts, add = (k, f, run) => { BUILD[k] = f; CWM.parts.ONE.add(k); if (run) CWM.parts.RUNNERS.add(k); };
   // ---------- people, in three pieces so a boss can move its head and arms ----------
   // legs and body. step: where they are in their stride
   function trunk(k, o) {
@@ -84,7 +84,7 @@ Object.assign(WREC, {
 CWM.parts.BIRDS = { park: ['#8d95a6', '#4f5a74', '#ff9a5c'], yard: ['#8d95a6', '#4f5a74', '#ff9a5c'], beach: ['#d5dbe2', '#9aa6b4', '#ffb81c'], snow: ['#a5563a', '#6b4a38', '#3a3a40'], night: ['#2c2f3a', '#16181f', '#8a8e96'], vet: ['#4fc35a', '#ffd23f', '#ff5c3c'], kitchen: ['#d8d2c4', '#c8413a', '#ffb81c'], rooftop: ['#8d95a6', '#4f5a74', '#ff9a5c'], show: ['#cfd3dc', '#b4b8c6', '#ffb81c'] };
 
 // ---------- bosses: what's waiting halfway isn't always a cat ----------
-{ const { kit, BUILD, BOSS, tube, shade: shade_ } = CWM.parts;
+{ const { kit, BOSS, tube } = CWM.parts;
   // the Postmaster General: greatcoat, gold braid, a moustache with its own postcode, and a rubber stamp the size of a dog
   // the skirt of the greatcoat, open at the front, swinging as he walks. in: the lining
   const skirt = (st, inn) => { const g = new THREE.CylinderGeometry(1, 1, 1, 36, 5, true, 0.42, 5.44), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = 0.5 - p.getY(i), a = Math.atan2(p.getX(i), p.getZ(i)), r = 0.5 + v * 0.38 + Math.sin(a * 7) * 0.035 * v + Math.sin(st + a) * 0.06 * v - inn * 0.02; p.setXYZ(i, Math.sin(a) * r, 1.42 - v * 0.88, Math.cos(a) * r * 0.84); } if (inn) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; } } g.computeVertexNormals(); return g; };

@@ -8,7 +8,7 @@ function cwFree(root) {
   root.traverse(o => { if (o.geometry && o.geometry !== EMPTY_G) o.geometry.dispose(); if (o.material) for (const m of [].concat(o.material)) for (const t of texOf(m)) if (!shared.has(t)) t.dispose(); if (o.isInstancedMesh) o.dispose(); });
 }
 const CWV = (() => {
-  const L = CWF.chunk; let root = null, ring = null, sky = null, parts = [], key = '', arena = null, seed = 1, busy = 0;
+  const L = CWF.chunk; let root = null, ring = null, parts = [], key = '', arena = null, seed = 1;
   const floorM = () => { const f = arenaGroup.children.find(o => o.geometry && o.geometry.type === 'PlaneGeometry' && o.geometry.parameters.width === ARENA && o.material && o.material.map); return f && f.material; };
   const flatM = (hex, r = 0.95) => matCacheGet('cwflat' + hex + r, () => new THREE.MeshStandardMaterial({ color: hex, roughness: r }));
   const plane = (g, m, w, l, x, y, z, uv = 0, ry = 0) => { const p = new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2); if (uv) { const a = p.attributes.uv, q = p.attributes.position; for (let i = 0; i < a.count; i++) a.setXY(i, q.getX(i) / uv, -q.getZ(i) / uv); } const o = new THREE.Mesh(p, m); o.position.set(x, y, z); o.rotation.y = ry; o.receiveShadow = true; o.userData.cwOwn = true; g.add(o); return o; };

@@ -61,7 +61,7 @@ function poseKit(d, o, dt) {
   g.position.set(o.x, o.y, o.z); g.rotation.set(0, o.ry || 0, 0, 'XYZ'); g.scale.setScalar(b); pt.legs.forEach(l => { l.rotation.z = 0; }); pt.head.rotation.set(0, 0, 0); pt.torso.rotation.set(0, 0, 0); pt.legs.forEach(l => { l.rotation.set(0, 0, 0); if (l.userData.knee) l.userData.knee.rotation.x = 0; }); pt.tail.rotation.set(0, Math.sin(o.t * 0.016) * 0.6, 0);
   const H = d._hgt || (d._hgt = (() => { g.updateMatrixWorld(true); const q = new THREE.Box3().setFromObject(pt.head); return Math.max(2.4, (q.max.y - g.position.y)); })()), ry = o.ry || 0;
   const P = { m,
-    hand(i, [x, y, z], abs) { const a = A[i]; aimArm(a, abs ? x : x, S.y + y, S.z + z, d.armLen, 1.35); }, hands(l, r) { P.hand(0, l); P.hand(1, r); },
+    hand(i, [x, y, z], abs) { const a = A[i]; aimArm(a, x, S.y + y, S.z + z, d.armLen, 1.35); }, hands(l, r) { P.hand(0, l); P.hand(1, r); },
     legs(l, r, k = 0, ks) { pt.legs[0].rotation.x = l; pt.legs[1].rotation.x = r; pt.legs.forEach((q, i) => { if (q.userData.knee) q.userData.knee.rotation.x = ks ? ks[i] : k; }); },
     head(x, y, z) { pt.head.rotation.set(x, y, z); }, tilt(x, y, z) { g.rotation.x = x; g.rotation.z = z; }, turn(y) { g.rotation.y = ry + y; }, face(y) { g.rotation.y = ry + y; }, squash(k) { g.scale.set(b / Math.sqrt(k), b * k, b / Math.sqrt(k)); },
     lift(y) { g.position.y = up + y; }, drop(y) { g.position.y = up - y * 0.55; }, sway(a) { g.rotation.z = a; }, slide(x, z = 0) { g.position.x = o.x + x * (o.room || 1); g.position.z = o.z + z; }, wag(k) { pt.tail.rotation.y *= k; },
@@ -102,7 +102,7 @@ function posePreview(dt, t) { const p = prevDog(), open = state === 'menu' && !$
   if (posePrev.go || !posePrev.pod || posePrev.pod.who !== p) { posePrev.go = false; prevStart(p, t); } else { const T = t - posePrev.t0, id = posePrev.pod.dogs[0].poseId; if (T > (id === 'breakdance' ? 13600 : posePrev.id === 'random' ? 7500 : 1e9)) prevStart(p, t); }
   const v = posePrev.pod; if (!v) return; p.model.group.visible = false; const a = wardrobeOv(); v.group.position.set(p.x, -v.dogs[0].home.y, p.z); if (a) v.group.rotation.y = Math.atan2(a[0][0] - p.x, a[0][2] - p.z); v.group.updateMatrixWorld(true); const keep = podium, conf = confetti; podium = v; confetti = []; try { updatePodium(dt, t); } finally { podium = keep; confetti = conf; } }
 onFrame(function (dt, t) { try { floatTick(dt); posePreview(dt, t); } catch (e) { if (!posePreview.w) { posePreview.w = 1; console.warn('poses', e); } } });
-Object.assign(window.__dbgX = window.__dbgX || {}, { POSES, POSE_IDS, podFor: (a, ids) => { __pod(a, ids); }, poseFor });
-function __pod(a, ids) { removePodium(); buildPodium(a.map((i, k) => ({ id: i, cfg: DOGS[i], cos: { ...players[0].cos, hat: window.__podHat || 'none', win: ids[k] }, team: 0 }))); }
+testHook({ poseFor });
+
 
 // =====================================================================

@@ -35,7 +35,7 @@ function vetModel() {
   const st = mk(cachedGeo('vetsteth', () => new THREE.TorusGeometry(0.33, 0.035, 8, 28, Math.PI * 1.35).rotateZ(-Math.PI * 1.175).rotateX(-1.15)), dk, 0, 3.5, 0.06, body, false); st.rotation.y = 0; mk(cylG(0.028, 0.028, 0.55, 8), dk, 0.22, 3.12, 0.47, body, false).rotation.x = -0.12; mk(cylG(0.09, 0.09, 0.05, 14), steel, 0.22, 2.84, 0.52, body, false).rotation.x = Math.PI / 2;
   // head: surgical cap with paw spots, round glasses, mask, tufts of hair
   const head = grp(body, 0, 4.2, 0.02, 0, 1.22); mk(cylG(0.17, 0.2, 0.3, 14), skin, 0, -0.5, 0, head); mk(sphG(0.5, 24), skin, 0, 0, 0, head).scale.set(0.95, 1.05, 0.98);
-  for (const s of [-1, 1]) { mk(sphG(0.11, 10), skin, s * 0.49, -0.02, 0, head); mk(sphG(0.14, 10), hair, s * 0.42, 0.06, -0.16, head).scale.set(0.8, 1.3, 1); const e = mk(sphG(0.085, 12), stdM(0xffffff, { roughness: 0.3 }), s * 0.17, 0.1, 0.43, head, false); mk(sphG(0.045, 10), dk, s * 0.165, 0.1, 0.5, head, false); mk(cachedGeo('vetglass', () => new THREE.TorusGeometry(0.145, 0.022, 8, 24)), dk, s * 0.18, 0.1, 0.49, head, false); const br = mk(capG(0.03, 0.14, 4, 8), hair, s * 0.18, 0.3, 0.45, head, false); br.rotation.z = Math.PI / 2 + s * 0.25; }
+  for (const s of [-1, 1]) { mk(sphG(0.11, 10), skin, s * 0.49, -0.02, 0, head); mk(sphG(0.14, 10), hair, s * 0.42, 0.06, -0.16, head).scale.set(0.8, 1.3, 1); mk(sphG(0.085, 12), stdM(0xffffff, { roughness: 0.3 }), s * 0.17, 0.1, 0.43, head, false); mk(sphG(0.045, 10), dk, s * 0.165, 0.1, 0.5, head, false); mk(cachedGeo('vetglass', () => new THREE.TorusGeometry(0.145, 0.022, 8, 24)), dk, s * 0.18, 0.1, 0.49, head, false); const br = mk(capG(0.03, 0.14, 4, 8), hair, s * 0.18, 0.3, 0.45, head, false); br.rotation.z = Math.PI / 2 + s * 0.25; }
   mk(boxG(0.08, 0.022, 0.02), dk, 0, 0.12, 0.51, head, false);
   mk(cachedGeo('vetmask', () => new THREE.SphereGeometry(0.53, 24, 12, 0.35, Math.PI - 0.7, 1.62, 0.85)), stdM(0x9fdcec, { roughness: 0.85, side: THREE.DoubleSide }), 0, 0, 0, head); for (const y of [-0.12, -0.2, -0.28]) { const t = mk(cachedGeo('vetpleat', () => new THREE.TorusGeometry(0.5, 0.012, 5, 18, 1.3).rotateX(Math.PI / 2).rotateY(-Math.PI / 2 + 1.3 / 2 - Math.PI)), stdM(0x7cc3d6), 0, y, 0.035, head, false); t.rotation.y = Math.PI; t.visible = false; }
   const capT = canvasTex('vetcap', 256, 128, (c, w, h) => { c.fillStyle = '#2fa99a'; c.fillRect(0, 0, w, h); c.fillStyle = '#e9fffb'; for (let i = 0; i < 12; i++) { const x = (i * 47 + 20) % w, y = 20 + (i % 3) * 38; c.beginPath(); c.ellipse(x, y + 5, 7, 6, 0, 0, 7); c.fill(); for (const d of [-8, -3, 3, 8]) { c.beginPath(); c.arc(x + d, y - 4 - (Math.abs(d) < 5 ? 3 : 0), 2.6, 0, 7); c.fill(); } } });
@@ -123,8 +123,6 @@ sfx.shakeOff = () => {};
 }; }
 { const b = speedMul0; speedMul0 = p => b(p) * (p.shakeT > 0 ? 0.12 : 1); }
 onFrameFirst(vetRender); onFrame(sightTick);
-Object.assign(window.__dbgX, { soak, vet: () => vetVis, vetModel, sight: () => [sightK, sightM.visible], VET, vetAt, spray: n => { for (let i = 0; i < n; i++) sprayTick(1); }, zoneAt, prac: () => practice, startPractice, coned: p => jabbed(p), vetTick: d => vetRender(d, 0), sightTick, jabRender });
-
-
+testHook({ soak, vet: () => vetVis, sight: () => [sightK, sightM.visible], coned: p => jabbed(p) });
 
 // =====================================================================

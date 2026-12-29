@@ -35,6 +35,14 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Bug, balance and clean-up pass (1.18)
+
+- **Cat Waves on your own or in a pair** was far harder than with four: bosses took two to three times as long and hits were just as heavy. Packs of one, two and three now face weaker bosses (`packHp`) and softer hits (`packBite`). Four and up are unchanged.
+- Snowy Kennels is a little calmer, and tennis balls gain a little less each time they bounce to another cat.
+- **Versus modes:** the frisbee does slightly less damage. Snort Stun recharges slower; Howl Frenzy, Wiener Tunnel and Belly Flop recharge faster.
+- **Fixes:** bark colour buttons are bigger on touch screens, the "?" map tile is easier to read, and lampshades and spotlight beams are open at the bottom.
+- **Code:** unused variables and functions removed, and test-only hooks now go through one helper (`testHook` in `core/helpers.js`), which the real page throws away.
+
 ## Gibs and gore in Cat Waves (1.17)
 
 - A switch of its own (Set up Cat Waves, Settings > Game, and the pause screen). It follows the Knockouts setting until you change it, and only affects your own screen (`waves/gore.js`).

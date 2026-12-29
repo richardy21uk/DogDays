@@ -31,4 +31,4 @@ onFrame(function (dt) {
   if (press && !toyHeld && toyCd <= 0) { toyCd = TOY.wait; if (netRole === 'client') { if (groom) groom.presence({ ty: [++toySeq, r1(x), r1(z)] }); } else throwToy(me, x, z); } toyHeld = press;
 });
 { const st = document.createElement('style'); st.textContent = `#toyHint { position: absolute; bottom: 48px; left: 50%; transform: translateX(-50%); background: rgba(24,20,56,.88); padding: 7px 14px; border-radius: 10px; font-size: .9rem; font-weight: 700; white-space: nowrap; }`; document.head.appendChild(st); }
-Object.assign(window.__dbgX = window.__dbgX || {}, { toys: () => toys, throwToy: (i, x, z) => throwToy(players[i], x, z), vote, voteFor: i => voteFor(i), voteCount: () => voteCount(), road, onRoad: () => onRoad(), roadStart: () => roadStart(), cfgNow: () => ({ ...cfg, mode, difficulty }), endMatch: () => endMatch(), ko: (i, a = 1) => kill(players[i], players[a], 'blaster', 1, 0), wave: n => { waveState.wave = n; } });
+testHook({ toys: () => toys, vote, voteCount: () => voteCount(), endMatch: () => endMatch(), ko: (i, a = 1) => kill(players[i], players[a], 'blaster', 1, 0) });

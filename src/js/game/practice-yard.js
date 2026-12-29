@@ -59,4 +59,4 @@ onFrame(function () {
   @media (max-width: 700px), (max-height: 560px) { #yard { top: 54px; max-height: calc(100vh - 64px); } }
 `; document.head.appendChild(st); }
 $('practiceBtn').textContent = 'Practice yard';
-Object.assign(window.__dbgX = window.__dbgX || {}, { yardStart: () => yardStart(), practice: () => practice, yardDog, yardWeapon, rule: () => [rule, sameSp], setCfg: o => Object.assign(cfg, o), lines: () => PACK });
+testHook({ rule: () => [rule, sameSp] });

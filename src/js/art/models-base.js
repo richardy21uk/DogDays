@@ -36,7 +36,7 @@ function buildWeaponModel(type) {
     rotX(mk(cylG(0.19, 0.22, 0.78, 22), plastic(0xd63031), 0, 0, 0.3, w));
     mk(torG(0.22, 0.05, 22), plastic(0xffffff), 0, 0, 0.7, w);
     mk(new THREE.CircleGeometry(0.18, 18), DARK(), 0, 0, 0.71, w, false);
-    const bowl = mk(cylG(0.25, 0.17, 0.18, 22, true), stdM(0x0984e3, { roughness: 0.35, side: THREE.DoubleSide }), 0, 0.27, 0.12, w);
+    mk(cylG(0.25, 0.17, 0.18, 22, true), stdM(0x0984e3, { roughness: 0.35, side: THREE.DoubleSide }), 0, 0.27, 0.12, w);
     mk(torG(0.25, 0.03, 22), stdM(0x74b9ff, { roughness: 0.3 }), 0, 0.36, 0.12, w).rotation.x = Math.PI / 2;
     for (let i = 0; i < 12; i++) { const a = i * 2.4, rr = (i % 4) * 0.05; mk(new THREE.DodecahedronGeometry(0.05), stdM(0x8d5524, { roughness: 0.7 }), Math.cos(a) * rr, 0.33 + (i % 3) * 0.02, 0.12 + Math.sin(a) * rr, w); }
     rotX(mk(capG(0.12, 0.25, 4, 12), plastic(0x2d3436), 0, -0.02, -0.25, w));
@@ -73,7 +73,6 @@ function buildWeaponModel(type) {
   w.userData.grips = grips; w.userData.muzzle = muzzle;
   return w;
 }
-
 
 // Point an arm (shoulder pivot, hanging along -Y) at a target in the dog's own space
 const _v3 = new THREE.Vector3(), _down = new THREE.Vector3(0, -1, 0);
@@ -137,7 +136,6 @@ function buildPickupModel(type) {
   spr.scale.set(5.6, 1.05, 1); spr.position.y = 3.0; spr.renderOrder = 5; g.add(spr);
   return { group: g, inner };
 }
-
 
 // ---------------------------------------------------------------------
 // 6b. MORE MODELS: breed faces, cosmetics, new weapons, cats, mailman,
@@ -275,12 +273,12 @@ function applyCosmetics(m, cos) {
   const hat = cos.hat, gl = cos.glasses, bd = cos.band;
   if (hat === 'party') { const c = mk(coneG(0.2, 0.5, 18), new THREE.MeshStandardMaterial({ map: canvasTex('partyhat', 64, 64, c2 => { for (let i = 0; i < 8; i++) { c2.fillStyle = i % 2 ? '#ff4081' : '#ffeb3b'; c2.fillRect(i * 8, 0, 8, 64); } }) }), 0.08, 0.6, 0, h); c.rotation.z = -0.2; mk(sphG(0.06, 8), stdM(0xffffff), 0.13, 0.86, 0, h); }
   else if (hat === 'beanie') { const b = mk(new THREE.SphereGeometry(0.46, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), stdM(0x1e88e5, { roughness: 0.95 }), 0, 0.14, -0.02, h); b.scale.set(1.05, 0.8, 1); mk(torG(0.44, 0.06, 20), stdM(0x1565c0), 0, 0.16, -0.02, h).rotation.x = Math.PI / 2; mk(sphG(0.09, 10), stdM(0xffffff), 0, 0.52, -0.02, h); }
-  else if (hat === 'cowboy') { mk(cylG(0.62, 0.62, 0.04, 24), stdM(0x8d5524), 0, 0.42, 0, h); const top = mk(cylG(0.28, 0.33, 0.32, 20), stdM(0x8d5524), 0, 0.6, 0, h); mk(torG(0.31, 0.03, 20), stdM(0x3e2723), 0, 0.47, 0, h).rotation.x = Math.PI / 2; }
+  else if (hat === 'cowboy') { mk(cylG(0.62, 0.62, 0.04, 24), stdM(0x8d5524), 0, 0.42, 0, h); mk(cylG(0.28, 0.33, 0.32, 20), stdM(0x8d5524), 0, 0.6, 0, h); mk(torG(0.31, 0.03, 20), stdM(0x3e2723), 0, 0.47, 0, h).rotation.x = Math.PI / 2; }
   else if (hat === 'tophat') { mk(cylG(0.45, 0.45, 0.04, 24), DARK(), 0, 0.42, 0, h); mk(cylG(0.28, 0.28, 0.5, 20), DARK(), 0, 0.68, 0, h); mk(cylG(0.285, 0.285, 0.08, 20), stdM(0xd32f2f), 0, 0.48, 0, h); }
-  else if (hat === 'propeller') { const cap = mk(new THREE.SphereGeometry(0.4, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), stdM(0xffeb3b), 0, 0.28, 0, h); const prop = new THREE.Group(); prop.position.y = 0.72; h.add(prop); mk(cylG(0.02, 0.02, 0.1, 6), DARK(), 0, -0.05, 0, prop); for (const s of [-1, 1]) mk(boxG(0.36, 0.02, 0.08), stdM(s > 0 ? 0xf44336 : 0x2196f3), s * 0.18, 0, 0, prop); h.userData.prop = prop; }
-  else if (hat === 'crown') { const c = mk(cylG(0.3, 0.32, 0.2, 10, true), GOLD(), 0, 0.5, 0, h); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; mk(coneG(0.06, 0.16, 6), GOLD(), Math.cos(a) * 0.3, 0.66, Math.sin(a) * 0.3, h); mk(sphG(0.04, 8), stdM(0xe91e63, { roughness: 0.1 }), Math.cos(a) * 0.31, 0.5, Math.sin(a) * 0.31, h); } }
+  else if (hat === 'propeller') { mk(new THREE.SphereGeometry(0.4, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), stdM(0xffeb3b), 0, 0.28, 0, h); const prop = new THREE.Group(); prop.position.y = 0.72; h.add(prop); mk(cylG(0.02, 0.02, 0.1, 6), DARK(), 0, -0.05, 0, prop); for (const s of [-1, 1]) mk(boxG(0.36, 0.02, 0.08), stdM(s > 0 ? 0xf44336 : 0x2196f3), s * 0.18, 0, 0, prop); h.userData.prop = prop; }
+  else if (hat === 'crown') { mk(cylG(0.3, 0.32, 0.2, 10, true), GOLD(), 0, 0.5, 0, h); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; mk(coneG(0.06, 0.16, 6), GOLD(), Math.cos(a) * 0.3, 0.66, Math.sin(a) * 0.3, h); mk(sphG(0.04, 8), stdM(0xe91e63, { roughness: 0.1 }), Math.cos(a) * 0.31, 0.5, Math.sin(a) * 0.31, h); } }
   if (gl === 'shades') { for (const sx of [-1, 1]) { const l = mk(cylG(0.12, 0.12, 0.03, 16), stdM(0x111111, { roughness: 0.05, metalness: 0.5 }), sx * 0.2, 0.08, 0.5, h, false); l.rotation.x = Math.PI / 2; } mk(boxG(0.2, 0.025, 0.025), DARK(), 0, 0.12, 0.5, h, false); }
-  else if (gl === 'monocle') { const r = mk(torG(0.1, 0.015, 16), GOLD(), 0.2, 0.08, 0.52, h, false); mk(cylG(0.004, 0.004, 0.35, 4), GOLD(), 0.27, -0.1, 0.48, h, false).rotation.z = 0.3; }
+  else if (gl === 'monocle') { mk(torG(0.1, 0.015, 16), GOLD(), 0.2, 0.08, 0.52, h, false); mk(cylG(0.004, 0.004, 0.35, 4), GOLD(), 0.27, -0.1, 0.48, h, false).rotation.z = 0.3; }
   else if (gl === 'nerd') { for (const sx of [-1, 1]) mk(torG(0.11, 0.02, 14), DARK(), sx * 0.2, 0.08, 0.51, h, false); mk(boxG(0.16, 0.03, 0.03), DARK(), 0, 0.1, 0.52, h, false); }
   if (bd && bd !== 'none') {
     const col = { red: 0xe53935, blue: 0x1e88e5, camo: 0x556b2f, gold: 0xffc93c }[bd] || 0xe53935;
@@ -296,13 +294,13 @@ function buildWeaponModel2(type, w) {
   if (type === 'frisbee') {
     rotX(mk(capG(0.1, 0.55, 4, 12), plastic(0x37474f), 0, 0, 0.2, w));
     for (let i = 0; i < 3; i++) mk(cylG(0.24, 0.26, 0.05, 22), plastic([0xff5252, 0xffeb3b, 0x40c4ff][i]), 0, 0.12 + i * 0.055, 0.25, w);
-    const arm = mk(boxG(0.06, 0.06, 0.5), plastic(0xff5252), 0, 0.05, 0.6, w);
+    mk(boxG(0.06, 0.06, 0.5), plastic(0xff5252), 0, 0.05, 0.6, w);
     return { grips: { r: [0.02, -0.12, 0.0], l: [-0.08, -0.08, 0.38] }, muzzle: 0.9 };
   }
   if (type === 'flea') {
     rotX(mk(cylG(0.11, 0.11, 0.55, 14), plastic(0x6d4c41), 0, 0, 0.25, w));
     for (let i = 0; i < 9; i++) mk(boxG(0.012, 0.12, 0.012), plastic(0xffffff), 0, -0.14, 0.02 + i * 0.055, w);
-    const jar = mk(cylG(0.12, 0.12, 0.22, 14), new THREE.MeshPhysicalMaterial({ color: 0xccffcc, transparent: true, opacity: 0.45, roughness: 0.05 }), 0, 0.2, 0.15, w);
+    mk(cylG(0.12, 0.12, 0.22, 14), new THREE.MeshPhysicalMaterial({ color: 0xccffcc, transparent: true, opacity: 0.45, roughness: 0.05 }), 0, 0.2, 0.15, w);
     for (let i = 0; i < 7; i++) mk(sphG(0.02, 5), DARK(), rand(-0.07, 0.07), 0.15 + rand(0, 0.1), 0.15 + rand(-0.07, 0.07), w, false);
     rotX(mk(cylG(0.035, 0.035, 0.2, 8), DARK(), 0, 0, 0.62, w));
     const grip = mk(capG(0.05, 0.14, 4, 8), plastic(0x3e2723), 0, -0.2, -0.02, w); grip.rotation.x = -0.25;
@@ -322,7 +320,7 @@ function buildWeaponModel2(type, w) {
     rotX(mk(cylG(0.035, 0.035, 0.7, 10), M.metal('barrel2', '#424242'), 0, 0.05, 0.75, w));
     rotX(mk(cylG(0.06, 0.06, 0.38, 12), DARK(), 0, 0.16, 0.25, w));
     mk(sphG(0.065, 10), stdM(0x66ccff, { roughness: 0.05, metalness: 0.3 }), 0, 0.16, 0.44, w, false);
-    const acorn = mk(sphG(0.07, 10), stdM(0xa0522d), 0.1, 0.0, 0.2, w); mk(new THREE.SphereGeometry(0.075, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), stdM(0x5d4037), 0.1, 0.03, 0.2, w);
+    mk(sphG(0.07, 10), stdM(0xa0522d), 0.1, 0.0, 0.2, w); mk(new THREE.SphereGeometry(0.075, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), stdM(0x5d4037), 0.1, 0.03, 0.2, w);
     const tail = mk(capG(0.07, 0.25, 4, 8), stdM(0xc56a2d, { roughness: 0.95 }), 0, 0.05, -0.38, w); tail.rotation.x = 1.1;
     return { grips: { r: [0.0, -0.14, 0.02], l: [-0.06, -0.06, 0.5] }, muzzle: 1.1 };
   }
@@ -418,6 +416,5 @@ function buildHill() {
   g.userData = { ring, disc, wall, crown };
   return g;
 }
-
 
 // =====================================================================

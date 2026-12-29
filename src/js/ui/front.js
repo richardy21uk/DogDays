@@ -25,7 +25,7 @@ function sizeMenu() { if (netRole === 'client' || state !== 'menu') return; cons
   const more = k => segRow(...k);
   run.append(more(['What sort of run', K3(RUN_TYPES), () => catSet.type, v => setCat('type', v)]),
     more(['How tough the cats are', K3(CAT_TOUGH), () => catSet.diff, v => setCat('diff', v)]),
-    more(['Dogs in the pack', PACK_SIZES.map(n => [n, n === 1 ? 'Just me' : String(n), n === 1 ? 'Nobody to pick you up if you’re knocked down.' : 'You, any friends, and bots for the rest. More dogs means more cats, and they’re tougher.']), () => catSet.pack, v => setCat('pack', +v)]),
+    more(['Dogs in the pack', PACK_SIZES.map(n => [n, n === 1 ? 'Just me' : String(n), n === 1 ? 'Nobody to pick you up, so cats hit softer and bosses have less health.' : 'You, any friends, and bots for the rest. More dogs means more cats, and they’re tougher.']), () => catSet.pack, v => setCat('pack', +v)]),
     more(['How good the bots are', [['sleepy', 'Sleepy'], ['easy', 'Puppy'], ['normal', 'Good Boy'], ['hard', 'Alpha']].map(([k, n]) => [k, n, 'Only for the dogs on your side. It doesn’t change the cats.']), () => difficulty, v => document.querySelector(`#diffRow [data-diff=${v}]`).click()]),
     more(['Spare lives', K3(LIFE_SETS), () => catSet.lives, v => setCat('lives', v)]));
   kit.append(more(['Everybody starts with', GUN_KEYS.map(k => [k, k === 'any' ? 'Surprise' : CWW[k].name, k === 'any' ? 'A different one for each dog.' : 'You’ll still find other weapons on the way.']), () => catSet.gun, v => setCat('gun', v)]),

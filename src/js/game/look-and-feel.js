@@ -108,5 +108,4 @@ let cheerT = 0;
 }
 function updateBackdrop(dt, t) { if (cheerT > 0) cheerT -= dt; for (const f of backdropAnim) f(t); }
 
-
 // =====================================================================

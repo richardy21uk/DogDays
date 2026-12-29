@@ -59,4 +59,4 @@ onFrame(function () {
 { const b = voxEnd; voxEnd = function (t) {
   const s = String(t); if (/Boss rush finished/.test(s)) callOut('rush-clear', 5, 5); else if (/(Short|Today’s) run finished/.test(s)) callOut('run-clear', 5, 5); else b(t); const from = { ...was };
   setTimeout(() => { if (state !== 'matchEnd') return; const L = []; if (from.best > 0 && cats.best > from.best) L.push('best-ever'); else if (dayBest() > from.day) L.push('day-best'); if (from.dog === myBreed && dogLv(dogXp(myBreed)) > from.lv) L.push('dog-level'); callSoon(L, 1600, () => state === 'matchEnd'); }, 900); }; }
-Object.assign(window.__dbgX = window.__dbgX || {}, { callOut, callLog, CALL_NEAR, CALL_REC, callClip });
+

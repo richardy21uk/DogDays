@@ -19,7 +19,7 @@ const cwSpot = (i, n) => [(i - (n - 1) / 2) * Math.min(5, 27 / n), 5.5 + (i % 2)
 const CWE = {};
 function tell(k, ...a) { if (netRole === 'host') netEvents.push(['w', k, ...a]); CWE[k](...a); }
 const cwSnd = (k, x, v = 1, rate = 1) => { try { soundAt(x, 0, () => wplay(k, v, rate, 0.4)); } catch (e) {} };
-const glowOf = c => (BRIGHT.has(themeKey) ? 0.4 : 1.4);
+
 function boomFX(x, z, s = 1, col = 0xffa23c) {
   const Y = CWF.y, lo = FX_SCALE() < 1; VX.put(VX.STAR, x, Y, z, { s: 1.6 * s, e: 4.2 * Math.min(s, 1.7), life: 9, c: 0xfff2c0, c2: col, glow: s > 1.7 ? 1.3 : 2, a: s > 1.7 ? 0.8 : 1, floor: false }); VX.put(VX.RING, x, Y, z, { s: 0.6 * s, e: 4.6 * s, life: 18, c: 0xffffff, c2: col, a: 0.8, glow: 1, floor: false });
   const n = Math.round((lo ? 5 : 11) * Math.min(1.6, s)); for (let i = 0; i < n; i++) { const a = r01() * 6.283, v = rr(0.05, 0.26) * Math.sqrt(s); VX.put(i % 3 ? VX.PUFF : VX.SPARK, x, Y, z, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: rr(-0.02, 0.08), drag: 0.05, s: rr(0.5, 1.1) * s, e: i % 3 ? rr(1.4, 2.4) * s : 0.1, life: rr(18, 34), c: i % 3 ? 0xfff0dc : 0xffe08a, c2: i % 3 ? 0x8a7f86 : col, a: i % 3 ? 0.55 : 1, glow: i % 3 ? 0 : 1.6, floor: false }); }
@@ -210,7 +210,7 @@ const F_HEAVY = new Set(['fat', 'piano', 'trojan', 'snip', 'yarn']);
 function hitWith(b, f, x, z, H) {      // what a shot does once it has hit. True: it's used up
   const fast = b.k === 'flea' || b.k === 'hose'; let fresh = true; if (b.k !== 'back' && b.k !== 'hose' && (!fast || r01() < 0.4)) fresh = SHO.pop(x, z, SHO.ink(b), (b.sc > 3 ? 5 : fast ? 1.7 : 2.5) * (b.small ? 0.6 : 1), b.c); if (b.k === 'back') sparkFX(x, z, 0x9dffa8, 2); else if (HIT[b.k] && b.k !== 'frisbee' && !b.small && VX.n < (b.c.p === localDog() ? 620 : 380) && (fresh || r01() < 0.2) && (!fast || r01() < (b.k === 'hose' ? 0.8 : 0.3))) { const l = Math.hypot(b.vx, b.vz) || 1; if (b.k === 'blaster') barkInk = barkSet(b.c.p); HIT[b.k](x, b.k === 'hose' ? 2 : CWF.y, b.k === 'hose' ? z + 0.7 : z, -b.vx / l, -b.vz / l); barkInk = BARK_INK; } if (r01() < (fast ? 0.1 : 0.3)) cwSnd('hit_' + (b.k === 'back' ? 'blaster' : b.k), x, 0.3);
   if (b.splash) { boomFX(x, z, 0.55, 0xffd23f); if (H) for (const g of foes.slice()) if (g !== f && Math.hypot(g.x - x, g.z - z) < b.splash + g.r) hitFoe(g, b.dmg * 0.5, b.c); }
-  if (b.hop) { let n = null, bd = 150; for (const g of foes) if (g !== f && !g.dead && cwIn(g)) { const d = (g.x - x) ** 2 + (g.z - z) ** 2; if (d < bd) { bd = d; n = g; } } if (!n && cwBoss && f !== cwBoss) n = cwBoss; if (n) { b.hop--; const l = Math.hypot(n.x - b.x, n.z - b.z) || 1; b.vx = (n.x - b.x) / l; b.vz = (n.z - b.z) / l; b.t = Math.min(b.t, 30); b.dmg *= 1.15; b.heat = (b.heat | 0) + 1; return false; } return true; }
+  if (b.hop) { let n = null, bd = 150; for (const g of foes) if (g !== f && !g.dead && cwIn(g)) { const d = (g.x - x) ** 2 + (g.z - z) ** 2; if (d < bd) { bd = d; n = g; } } if (!n && cwBoss && f !== cwBoss) n = cwBoss; if (n) { b.hop--; const l = Math.hypot(n.x - b.x, n.z - b.z) || 1; b.vx = (n.x - b.x) / l; b.vz = (n.z - b.z) / l; b.t = Math.min(b.t, 30); b.dmg *= 1.08; b.heat = (b.heat | 0) + 1; return false; } return true; }
   if (b.pierce) { b.hit.set(f === cwBoss ? -1 : f.id, 1); if (b.full) b.dmg *= 1.2; return --b.pierce <= 0 && (b.k === 'frisbee' || b.k === 'pup'); } return true;
 }
 
@@ -256,7 +256,7 @@ function leashZaps() { const tied = new Set(leashLinks().flat()), out = []; for 
 
 // ---------- one small step of everything ----------
 function airStep(dt, pads) {
-  const H = airHost(); twEase(dt); cw.time += dt; if (cw.howl > 0) cw.howl -= dt; if (cw.leash > 0) cw.leash -= dt; if (cw.nap > 0) cw.nap -= dt; const slow = napOf(dt) * dt; if (H) stepPopQ(dt);
+  const H = airHost(); twEase(dt); cw.time += dt; if (cw.howl > 0) cw.howl -= dt; if (cw.leash > 0) cw.leash -= dt; if (cw.nap > 0) cw.nap -= dt; const slow = napOf() * dt; if (H) stepPopQ(dt);
   for (const p of players) {
     const c = dogOf(p); for (const k of ['inv', 'roll', 'rollCd', 'sp', 'loafT', 'ramT', 'twirlT', 'dbl', 'hitFlash', ...CW_TIMED]) if (c[k] > 0) c[k] = Math.max(0, c[k] - dt); if (c.digT > 0 && (c.digT -= dt) <= 0) { c.digT = 0; digUp(c); } c.spin += 0.085 * dt; if (c.decoy && (c.decoy.t -= dt) <= 0) { boomFX(c.decoy.x, c.decoy.z, 0.6, 0xb388ff); c.decoy = null; }
     if (c.out) continue; const ox = p.x, oz = p.z;

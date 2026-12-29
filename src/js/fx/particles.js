@@ -82,7 +82,6 @@ function updateEffects(dt) {
     r.mesh.material.opacity = (r.ball ? 0.9 : 0.8) * (1 - t);
     if (r.life <= 0) { scene.remove(r.mesh); r.mesh.material.dispose(); if (!r.ball) r.mesh.geometry.dispose(); rings.splice(i, 1); }
   }
-  for (const pl of pools) { pl.t += dt; pl.mesh.scale.setScalar(lerp(0.2, pl.r, Math.min(1, pl.t / 220))); }
   flashLights.forEach(l => { if (l.intensity > 0) { l.intensity *= Math.pow(0.7, dt); if (l.intensity < 0.2) l.intensity = 0; } });
   for (let i = gibs.length - 1; i >= 0; i--) {
     const g = gibs[i], o = g.obj;

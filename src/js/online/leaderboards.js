@@ -41,7 +41,6 @@ async function drawBoard() {
   const card = $('profileCard'); if (card) { const r = document.createElement('div'); r.id = 'myNameRow'; r.innerHTML = '<label for="myName" class="tag" style="margin:0">Your name</label><input class="txt" id="myName" maxlength="14" placeholder="Pup" autocomplete="nickname">'; card.before(r); const f = $('myName'); f.value = myName(); f.addEventListener('change', () => { store('name', f.value.trim().slice(0, 14)); $('nameBox').value = myName(); boardSent = ''; shareBoard(); worldPush(); }); $('nameBox').addEventListener('change', () => { f.value = $('nameBox').value; }); }
   $('lobbyList').addEventListener('click', e => { const b = e.target.closest('.kick'); if (b) { const p = players[+b.dataset.p]; if (p) kickFriend(p); lobbyTick = 0; } }); }
 
-Object.assign(window.__dbgX, { pals: () => pals, WORLD, drawBoard });
-
+testHook({ pals: () => pals });
 
 // =====================================================================

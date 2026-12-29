@@ -32,7 +32,7 @@ function popFX(x, y, z, c, s, life = 8) {
 // ---------- what a shot looks like on the way ----------
 const _shotDir = new THREE.Vector3();
 function shotGlow(b) {
-  const m = b.mesh, K = PUNCH[b.type]; if (!m || !K) return; const p = m.position, h = b.vx !== undefined ? Math.atan2(b.vx, b.vz) : b.h || 0, gold = b.owner && b.owner.golden;
+  const m = b.mesh, K = PUNCH[b.type]; if (!m || !K) return; const p = m.position, gold = b.owner && b.owner.golden;
   if (!b.big && K.sc !== 1 && b.type !== 'hose') { b.big = 1; m.scale.multiplyScalar(K.sc); }
   if (b.type === 'blaster') m.scale.setScalar((1 + (b.age || 0) * 0.008) * (1 + (punchK(p.x, p.z) - 1) * 0.6));
   const c = b.type === 'tennis' ? (gold && !b.heat ? 0xffd23f : heatOf(b)) : b.type === 'kibble' ? (b.age < 9 ? 0xffc04a : b.age < 18 ? 0xff9a3a : 0xc47a3c) : gold ? 0xffd23f : b.type === 'blaster' ? barkInk.hoop[1] : K.c, k = 1 + (punchK(p.x, p.z) - 1) * 0.35, hot = 1 + (b.type === 'tennis' ? Math.min(3, b.heat | 0) * 0.18 : 0);

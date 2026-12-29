@@ -6,6 +6,9 @@
 const FRAME = [], FRAME_FIRST = [], onFrame = f => { FRAME.push(f); }, onFrameFirst = f => { FRAME_FIRST.push(f); };
 function runAll(list, ...a) { for (const f of list) { try { f(...a); } catch (e) { if (!f.broken) { f.broken = true; console.warn('frame', e); } } } }
 
+// things the automatic tests need to get at. start.js throws them away on the real page
+const testHook = o => Object.assign(window.__dbgX = window.__dbgX || {}, o);
+
 let dice = () => Math.random();
 // chance decided by a name: the same key gives the same rolls on every machine (three.js keeps the real Math.random for its ids)
 function withDice(key, fn) {
@@ -37,7 +40,7 @@ function cachedGeo(key, make) { if (!geoCache.has(key)) geoCache.set(key, withDi
 const boxG = (w, h, d) => cachedGeo(`b${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
 const sphG = (r, s = 14) => cachedGeo(`s${r},${s}`, () => new THREE.SphereGeometry(r, s, Math.max(8, s - 4)));
 const cylG = (rt, rb, h, s = 14, open = false) => cachedGeo(`c${rt},${rb},${h},${s},${open}`, () => new THREE.CylinderGeometry(rt, rb, h, s, 1, open));
-const coneG = (r, h, s = 12) => cachedGeo(`k${r},${h},${s}`, () => new THREE.ConeGeometry(r, h, s));
+const coneG = (r, h, s = 12, rings = 1, open = false) => cachedGeo(`k${r},${h},${s},${rings},${open}`, () => new THREE.ConeGeometry(r, h, s, rings, open));
 const torG = (r, t, s = 20) => cachedGeo(`t${r},${t},${s}`, () => new THREE.TorusGeometry(r, t, 8, s));
 
 const matCache = new UseMap();

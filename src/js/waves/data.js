@@ -13,7 +13,7 @@ const WAVES = [
   { map: 'park', mid: 'quacks', other: 'nutking', end: 'catnip', foes: ['kit', 'glide', 'dart'], hat: 'flower', furs: ['#f09a3c', '#9a9a9a', '#f3ece0'] },
   { map: 'yard', mid: 'mower', other: 'postmaster', end: 'grill', foes: ['kit', 'glide', 'box', 'dart'], hat: 'straw', furs: ['#8c8c94', '#e8b25a', '#4a4a52'] },
   { map: 'beach', mid: 'jetski', other: 'gander', end: 'galleon', foes: ['kit', 'glide', 'fat', 'bub', 'vac'], hat: 'shades', furs: ['#f3ece0', '#e58a3a', '#c9a27e'] },
-  { map: 'snow', busy: 0.9, fire: 0.85, mid: 'snowmeow', other: 'postmaster', end: 'yeti', foes: ['kit', 'glide', 'umb', 'stack', 'yarn'], hat: 'santa', furs: ['#7f8ea3', '#d98a4a', '#55565e'] },
+  { map: 'snow', busy: 0.85, fire: 0.75, mid: 'snowmeow', other: 'postmaster', end: 'yeti', foes: ['kit', 'glide', 'umb', 'stack', 'yarn'], hat: 'santa', furs: ['#7f8ea3', '#d98a4a', '#55565e'] },
   { map: 'night', busy: 1.8, fire: 1.3, mid: 'fork', other: 'dustup', end: 'mech', foes: ['kit', 'dart', 'box', 'snip', 'stack', 'trojan'], hat: 'hard', furs: ['#c97b3a', '#8a8f98', '#e6d3b0'] },
   { map: 'vet', busy: 1.65, fire: 1.3, mid: 'gurney', other: 'dustup', end: 'drpurr', foes: ['kit', 'umb', 'bub', 'fat', 'vac', 'stack'], hat: 'cone', furs: ['#f3ece0', '#a9a9b2', '#e0964a'] },
   { map: 'kitchen', mid: 'mixer', other: 'nutking', end: 'chef', foes: ['glide', 'dart', 'yarn', 'stack', 'fat', 'piano'], hat: 'chef', furs: ['#55565e', '#f0a04a', '#cfc6b8'] },
@@ -128,8 +128,9 @@ const CW_DIFF = {      // lives: how many spares you start with, how many you ca
   sleepy: { dmg: 0.45, hp: 0.6, spd: 0.68, rate: 1.7, lives: [5, 6, 1] }, easy: { dmg: 0.7, hp: 0.8, spd: 0.84, rate: 1.3, lives: [4, 6, 1] }, normal: { dmg: 1.15, hp: 1, spd: 1, rate: 1, lives: [3, 4, 1] }, hard: { dmg: 2.4, hp: 1.35, spd: 1.14, rate: 0.64, lives: [3, 4, 0], ramp: [0.66, 8], ease: [0.18, 0.5], third: 1 },
 };
 // Hard used to be a wall for anybody who wasn't already good. ramp: it starts at this much of its full bite and reaches all of it by that wave. ease: each spare life lost in a wave takes this much off, down to that much, until the next wave. third: a spare life after every third wave
-const cwBite = () => { const D = cwDiff(); return D.dmg * (D.ramp ? lerp(D.ramp[0], 1, Math.min(1, cw.wave / D.ramp[1])) : 1) * (D.ease ? 1 - Math.min(D.ease[1], D.ease[0] * (cw.lost | 0)) : 1); };
-const packHp = n => 0.5 + 0.125 * n + Math.max(0, n - 4) * 0.21 + Math.max(0, n - 6) * 0.12, packMore = n => (n / 4) ** (n > 4 ? 0.66 : 0.5);      // more dogs: tougher cats, and more of them
+const cwBite = () => { const D = cwDiff(); return D.dmg * packBite(players.length) * (D.ramp ? lerp(D.ramp[0], 1, Math.min(1, cw.wave / D.ramp[1])) : 1) * (D.ease ? 1 - Math.min(D.ease[1], D.ease[0] * (cw.lost | 0)) : 1); };
+const packHp = n => [1, 0.35, 0.56, 0.76][n] ?? 0.5 + 0.125 * n + Math.max(0, n - 4) * 0.21 + Math.max(0, n - 6) * 0.12, packMore = n => (n / 4) ** (n > 4 ? 0.66 : 0.5);      // more dogs: tougher cats, and more of them. On your own or in a pair there's a lot less shooting back, so bosses have to have a lot less in them
+const packBite = n => [1, 0.64, 0.84, 0.95][n] ?? 1;      // and nobody (or only one friend) to pick you up
 for (const k in CW_DIFF) { CW_DIFF[k].spd *= CW_PACE.spd; CW_DIFF[k].rate *= CW_PACE.rate; } for (const k in FOES) FOES[k].spd *= CW_PACE.spd;
 // nothing may appear or vanish where anybody can see it. Tall phones see furthest up the track, wide screens furthest to the sides
 const CW_FAR = -82, CW_SIDE = 84, CW_GONE = 38, cwRush = x => (Math.abs(x) > 44 ? 3 : 1), cwSide = () => (themeKey === 'rooftop' ? (cw.dock ? HALF + 3 : 27) : CW_SIDE);

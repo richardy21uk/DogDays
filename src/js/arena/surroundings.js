@@ -46,7 +46,7 @@ const BD = {
         const pk = mk(boxG(0.22, 1.4, 0.08), w, x, 0.7, z, p, false); if (ax === 'x') pk.rotation.y = Math.PI / 2;
         const tip = mk(coneG(0.16, 0.3, 4), w, x, 1.55, z, p, false); tip.rotation.y = Math.PI / 4 + (ax === 'x' ? Math.PI / 2 : 0);
       }
-      for (const y of [0.45, 1.05]) { const rail = mk(boxG(ax === 'z' ? len * 2 : 0.08, 0.1, ax === 'z' ? 0.08 : len * 2), w, ax === 'z' ? 0 : sgn * (d + 0.08), y, ax === 'z' ? sgn * (d + 0.08) : 0, p, false); }
+      for (const y of [0.45, 1.05]) { mk(boxG(ax === 'z' ? len * 2 : 0.08, 0.1, ax === 'z' ? 0.08 : len * 2), w, ax === 'z' ? 0 : sgn * (d + 0.08), y, ax === 'z' ? sgn * (d + 0.08) : 0, p, false); }
     }
   },
   palm(p, x, z, s) {
@@ -61,7 +61,7 @@ const BD = {
   umbrella(p, x, z) {
     const u = grp(p, x, 0, z, rand(0, 6)); const col = pick([0xe53935, 0x1e88e5, 0xfdd835, 0x43a047]);
     mk(cylG(0.06, 0.06, 3, 8), stdM(0xffffff), 0, 1.5, 0, u, false);
-    const top = mk(coneG(1.8, 0.8, 16), stdM(col, { side: THREE.DoubleSide }), 0, 3.1, 0, u, false);
+    mk(coneG(1.8, 0.8, 16), stdM(col, { side: THREE.DoubleSide }), 0, 3.1, 0, u, false);
     const towel = mk(boxG(1.2, 0.03, 2.2), stdM(pick([0xffffff, 0xff8a80, 0x80deea])), 1.4, 0.03, 0.3, u, false); towel.rotation.y = 0.3;
     return u;
   },
@@ -280,7 +280,7 @@ let lawnVis = null;
         for (let i = 0; i < 9000; i++) { c.fillStyle = pick(['#4a8f34', '#356b25', '#5aa03f', '#2f5f20']); c.fillRect(dice() * 1024, dice() * 256, 2, rand(3, 7)); }
         const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
         const lawn = mk(new THREE.PlaneGeometry(ARENA, band * 2), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 }), 0, 0.02, 0, g, false); lawn.rotation.x = -Math.PI / 2; lawn.position.y = 0.012; lawn.receiveShadow = true;
-        for (const s of [-1, 1]) { const edge = mk(boxG(ARENA, 0.12, 0.3), M.stone(), 0, 0.06, s * band, g, false); }
+        for (const s of [-1, 1]) { mk(boxG(ARENA, 0.12, 0.3), M.stone(), 0, 0.06, s * band, g, false); }
         // tall grass tufts that disappear as the mower passes
         const n = Math.round(700 * (settings.quality === 'low' ? 0.4 : 1)), tg = new THREE.ConeGeometry(0.06, 0.5, 4); tg.translate(0, 0.25, 0);
         const tufts = new THREE.InstancedMesh(tg, stdM(0x4f9a36), n); const mtx = new THREE.Matrix4(), tp = [];
@@ -315,7 +315,7 @@ let lawnVis = null;
         const car = new THREE.Group(), paint = stdM(0xe53935, { roughness: 0.25, metalness: 0.5 });
         const bodyShape = new THREE.Shape(); bodyShape.moveTo(-2.3, 0.3); bodyShape.lineTo(2.3, 0.3); bodyShape.quadraticCurveTo(2.5, 0.35, 2.45, 0.9); bodyShape.lineTo(1.2, 1.0); bodyShape.lineTo(0.7, 1.75); bodyShape.lineTo(-1.2, 1.75); bodyShape.lineTo(-1.8, 1.05); bodyShape.lineTo(-2.4, 1.0); bodyShape.quadraticCurveTo(-2.5, 0.4, -2.3, 0.3);
         const bodyG = new THREE.ExtrudeGeometry(bodyShape, { depth: 1.9, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.12, bevelSegments: 4, curveSegments: 16 }); bodyG.translate(0, 0, -0.95);
-        const body = mk(bodyG, paint, 0, 0, 0, car);
+        mk(bodyG, paint, 0, 0, 0, car);
         const glass = stdM(0x1c2a35, { roughness: 0.05, metalness: 0.3 });
         mk(boxG(1.55, 0.6, 2.0), glass, -0.25, 1.38, 0, car, false);
         for (const sx of [-1.55, 1.55]) for (const sz of [-1.0, 1.0]) { const w = mk(cylG(0.45, 0.45, 0.32, 24), M.rubber(), sx, 0.42, sz, car); w.rotation.x = Math.PI / 2; mk(cylG(0.22, 0.22, 0.34, 16), M.metal('rim', '#cfd8dc'), sx, 0.42, sz, car, false).rotation.x = Math.PI / 2; }

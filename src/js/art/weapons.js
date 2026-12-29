@@ -192,7 +192,7 @@ const GUN_FWD = { kibble: 0.22, tennis: 0.18, squeaky: 0.17, frisbee: 0.16, flea
 // ---------- throwables and shots to match ----------
 buildBomb = function (s = 1) {
   const { m, S, on, lat, tube } = WS, g = new THREE.Group();
-  const core = on(g, cachedGeo('bomb_c', () => new THREE.SphereGeometry(0.255, 30, 22)), m('rubber', '#e02f38', { roughness: 0.5 }));
+  on(g, cachedGeo('bomb_c', () => new THREE.SphereGeometry(0.255, 30, 22)), m('rubber', '#e02f38', { roughness: 0.5 }));
   const pos = cachedGeo('ico10', () => new THREE.IcosahedronGeometry(1, 0)).attributes.position, seen = new Set(), up = new THREE.Vector3(0, 1, 0);
   for (let i = 0; i < pos.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(pos, i), k = v.toArray().map(n => n.toFixed(2)).join(); if (seen.has(k)) continue; seen.add(k); if (v.y > 0.95) continue; const c = on(g, lat('bnub', [[0.085, -0.02], [0.07, 0.015], [0.045, 0.05], [0.036, 0.085], [0.02, 0.1], [0, 0.103]], 14), m('poly', '#ffce33'), v.x * 0.245, v.y * 0.245, v.z * 0.245); c.quaternion.setFromUnitVectors(up, v.normalize()); }
   on(g, lat('bcol', [[0.09, 0.215], [0.1, 0.225], [0.098, 0.27], [0.08, 0.285], [0.045, 0.29], [0.04, 0.27]], 20), S.steel()); on(g, tube('bfuse', [[0, 0.26, 0], [0.01, 0.33, 0.01], [0.04, 0.38, 0.0], [0.03, 0.43, 0.0]], 0.02, 16, 7), m('leather', '#cdb48a'));
@@ -202,7 +202,7 @@ buildBomb = function (s = 1) {
 { const old = buildProjectile2; buildProjectile2 = function (type) {
   const { m, S, on, lat, disc, acorn } = WS, g = new THREE.Group(), done = k => { mergeRigid(g, null, { cache: weaponGeo['p_' + k] || (weaponGeo['p_' + k] = []) }); return g; };
   if (type === 'kibble') { const o = mk(pick(WS.kibG()), m('kib', pick(WS.KC))); o.scale.setScalar(2.1); o.rotation.set(rand(0, 3), rand(0, 3), 0); g.add(o); return g; }
-  if (type === 'frisbee') { const d = disc(g, '#ff5252', 0, 0, 0, 1.45); on(g, lat('pdr', [[0.335, -0.02], [0.362, -0.018], [0.365, 0.004], [0.34, 0.01]], 36), stdM(0xffffff, { roughness: 0.4 })); return done('frisbee'); }
+  if (type === 'frisbee') { disc(g, '#ff5252', 0, 0, 0, 1.45); on(g, lat('pdr', [[0.335, -0.02], [0.362, -0.018], [0.365, 0.004], [0.34, 0.01]], 36), stdM(0xffffff, { roughness: 0.4 })); return done('frisbee'); }
   if (type === 'sniper') { acorn(g, 0, 0, 0, 2.1, -Math.PI / 2); return done('sniper'); }
   if (type === 'flea') { const o = on(g, sphG(0.09, 9), m('poly', '#3a2013'), 0, 0, 0, 0, 0, 0, false); o.scale.set(0.7, 0.9, 1.4); return g; }
   if (type === 'stink') {   // a flask of something that used to be a sandwich

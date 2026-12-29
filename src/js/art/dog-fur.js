@@ -47,5 +47,5 @@ const dogFurOn = []; let dogFurShow = () => {}, dogFurPlay = () => false;
       d.group.getWorldPosition(w); const px = 2.6 * d.group.scale.y * k / Math.max(0.5, w.distanceTo(camera.position)); show(d, px > (F.on === 1 ? 200 : 225) ? 1 : perf.noFur || settings.fur === 'off' || px < 26 ? 0 : 2); if (!F.on || !F.mats) continue; F.dress.value = d.parts.neckCos && d.parts.neckCos.children.length ? 0.8 : 0; if (F.on === 2) for (const X of F.trunk) X.visible = d.parts.neckCos.userData.band !== 'cape';      // scarves and bandanas lie flat on it; a cape hides the lot
       const s = d.mats[0]; for (const m of F.mats) { m.color.copy(s.color); m.emissive.copy(s.emissive); m.emissiveIntensity = s.emissiveIntensity; if (m.transparent !== s.transparent) { m.transparent = s.transparent; m.needsUpdate = true; } m.opacity = s.opacity; } }
   };
-  dogFurPlay = () => dogFurOn.some(r => { const d = r.deref(); return d && d.dogFur.on === 2; }); dogFurShow = show; onFrame(() => tick()); Object.assign(window.__dbgX = window.__dbgX || {}, { dogFurTick: tick });
+  dogFurPlay = () => dogFurOn.some(r => { const d = r.deref(); return d && d.dogFur.on === 2; }); dogFurShow = show; onFrame(() => tick()); testHook({ dogFurTick: tick });
 }

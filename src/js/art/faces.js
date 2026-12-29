@@ -43,6 +43,5 @@ function faceTick(dt, t) {
 // a knockout puts a grin on the winner's face (runs on every screen)
 { const b = killMsg; killMsg = function (t, a, c) { if (a && a !== t) a._joy = 80; return b(t, a, c); }; }
 onFrame(function (dt, t) { if (paused && netRole !== 'client') return; try { faceTick(dt, t); } catch (e) { if (!faceTick.w) { faceTick.w = 1; console.warn('faces', e); } } });
-Object.assign(window.__dbgX = window.__dbgX || {}, { setFace, faceOf, moodOf, NEUTRAL, mkDog: (i, c = 0) => buildDog({ ...DOGS[i], coat: c }, 0x2980b9), dogs: () => DOGS.map(d => d.name) });
 
 // =====================================================================

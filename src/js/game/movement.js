@@ -86,6 +86,5 @@ function glide(vx, vz, tx, tz, dt, p) {
 }
 const dashSpeed = p => (p.lowT > 0 ? 0.62 : 0.58 * (1.5 - clamp(1 - p.dashT / 10, 0, 1)));      // explosive start that eases into the run; same distance as before
 { const b = idleAnim; idleAnim = function (p, t) { const m = p.model, F = m && m._F; if (F) { F.up.forEach(u => u.o.position.copy(u.p)); m.group.rotation.x = m.group.rotation.z = 0; m.group.position.y = 0; m.group.scale.setScalar(m.baseScale * (p.sizeMul || 1)); m.parts.legs.forEach((l, i) => { l.position.x = F.legs[i].x; l.position.z = F.legs[i].z; l.rotation.set(0, 0, 0); if (l.userData.knee) l.userData.knee.rotation.x = 0.08; }); m.parts.torso.rotation.set(0, 0, 0); m.parts.head.position.x = F.hx; m.parts.holder.rotation.set(0, 0, 0); m.ring.position.set(0, 0.04, 0); m.ring.quaternion.copy(_flat); m.ptr.position.set(0, 0.06, 1.85); m.ptr.quaternion.copy(_fwdQ); if (m.parts.neckCos) m.parts.neckCos.rotation.set(0, 0, 0); m.parts.tail.rotation.x = 0; m._F = null; } return b(p, t); }; }
-Object.assign(window.__dbgX = window.__dbgX || {}, { anim: (p, dt) => animateDog(p, dt), pause: v => { paused = v; }, glide, dashSpeed });
 
 // =====================================================================

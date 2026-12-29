@@ -26,7 +26,7 @@ const WATER = (() => {
         #include <colorspace_fragment>
       }` });
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 13; mesh.visible = false; scene.add(mesh); let nj = 0;
-  const dir = new THREE.Vector3(), R = (a, b) => a + dice() * (b - a), mix = (a, b, u) => a + (b - a) * u;
+  const R = (a, b) => a + dice() * (b - a), mix = (a, b, u) => a + (b - a) * u;
   function strip(P, w, str, seed, shadow, cut, wave, tail = 2.2) {
     const L = P[P.length - 1][3], o = nj++ * PTS * 2;
     for (let i = 0; i < PTS; i++) {

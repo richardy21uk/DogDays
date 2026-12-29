@@ -36,7 +36,6 @@ setInterval(prewarm, 900);
 { const b = refreshTextures; refreshTextures = function () { texQ.length = 0; warm.clear(); kitDone = 0; b(); }; }
 { const b = applySnap; applySnap = function (s) { if (Array.isArray(s && s.nx)) nextUp = s.nx.slice(0, 2); b(s); }; }
 
-Object.assign(window.__dbgX, { loader, gate, warm: () => [...warm], lineup: () => lineup, party, room: () => groom, seats: () => players.map(p => [p.netName, p.remotePeer ? 1 : 0, p.remoteCid ? 1 : 0, p.isBot ? 1 : 0]), stopHosting, leaveGame, kickFriend: i => kickFriend(players[i]), code: () => roomCode, role: () => netRole, dropLine: () => groom._cut() });
-
+testHook({ loader, gate, warm: () => [...warm], lineup: () => lineup, room: () => groom, seats: () => players.map(p => [p.netName, p.remotePeer ? 1 : 0, p.remoteCid ? 1 : 0, p.isBot ? 1 : 0]), stopHosting, kickFriend: i => kickFriend(players[i]), code: () => roomCode, role: () => netRole, dropLine: () => groom._cut() });
 
 // =====================================================================

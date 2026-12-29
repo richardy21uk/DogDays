@@ -115,7 +115,7 @@ function touchReady(m) { const set = (a, c, n) => { const b = document.querySele
 onFrame(function (dt, t) { try { drawMe(); } catch (e) { if (!drawMe.w) { drawMe.w = 1; console.warn('hud', e); } } });
 // the weather label says its piece, then gets out of the way
 { const b = wxLabel; let was = ''; wxLabel = function () { b(); const el = $('wxTag'), k = el.textContent + state; if (k === was) return; was = k; el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); }; }
-Object.assign(window.__dbgX = window.__dbgX || {}, { vox, voxFind, voxWarm, casterSpeak: t => casterSpeak(t), VOX_ALL });
+testHook({ vox });
 
 { const st = document.createElement('style'); st.textContent = `
   .hidden { display: none; } kbd { display: inline-block; min-width: 1.7em; padding: 2px 7px; margin: 0 3px 0 0; border-radius: 6px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); border-bottom-width: 2px; font: 700 .85em Inter, 'Segoe UI', system-ui, sans-serif; text-align: center; color: #fff; }
@@ -166,7 +166,6 @@ Object.assign(window.__dbgX = window.__dbgX || {}, { vox, voxFind, voxWarm, cast
     body.inMatch #cards { width: auto; left: 4px; right: 4px; transform: none; max-width: none; flex-wrap: wrap; gap: 4px; } body.inMatch #cards .card, body.inMatch #cards.many .card { flex: 1 1 22%; width: auto; padding: 4px 6px 5px; } body.inMatch #cards .cname { font-size: .7rem; } body.inMatch #cards .score { font-size: .58rem; letter-spacing: 0; } body.inMatch #cards .cname:has(em) { font-size: 0; } body #wxTag, body.many #wxTag { top: 128px !important; } body.many #topbar { top: 104px; } body.many #wxTag { top: 164px !important; } #roundInfo { font-size: .76rem; padding: 4px 12px; } #roundInfo .seg + .seg::before { margin: 0 6px; } }
   @media (max-height: 560px) { #joinPanel .logo { display: none; } .pBtns { display: grid; grid-template-columns: 1fr 1fr; margin: 2px 0 6px; } .pBtns button { padding: 10px; } #pause .panel { width: min(460px, 92vw); padding: 14px 20px; max-height: calc(96vh / var(--uiz, 1)); overflow-y: auto; } .panel.sheet { max-height: calc(97vh / var(--uiz, 1)); padding: 12px 18px 10px; } .panel.sheet h2 { font-size: 1.2rem; margin-bottom: 8px; } .sLine { min-height: 44px; padding: 6px 4px; } .shFoot { padding-top: 8px; margin-top: 6px; } #settings .tabPages, #howto .tabPages { min-height: 0; } #me { transform: scale(.85); transform-origin: bottom left; } }
 `; document.head.appendChild(st); }
-
 
 // =====================================================================
 

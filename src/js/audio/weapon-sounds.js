@@ -119,7 +119,6 @@ sfx.reloadStart = (id, w) => gunFoley('ro_', id, w); sfx.reloadDone = (id, w) =>
 sfx.dry = id => { const p = players[id]; if (p && p === localDog()) wplay('dry', 1, 1, 0.3); }; SFX_OK.add('dry');
 { const g = {}; const lim = (n, gap, f) => { sfx[n] = (...a) => { const t = audioCtx.currentTime; if (t - (g[n] ?? -1) < gap) return; g[n] = t; f(...a); }; }; lim('hit', 0.03, () => wplay('thud')); lim('boom', 0.06, () => wplay('boom')); }
 onFrame(function (dt, t) { try { wprep(); setRoom(); hoseTick(); } catch (e) { if (!wprep.w) { wprep.w = 1; console.warn('weapon sounds', e); } } });
-Object.assign(window.__dbgX = window.__dbgX || {}, { imp: (...a) => impactFx(...a), vx: VX, bare: () => { pickups.forEach(k => { k.group.visible = false; }); obstacles.forEach(o => { o.active = false; o.mesh.visible = false; }); }, fxTick: n => { trailFX(n); VX.tick(n); }, synthAll: () => Object.fromEntries(Object.keys(WREC).map(k => [k, [WREC[k][1], Array.from(wmake(k, 0).getChannelData(0))]])), hoseB: () => Array.from(hoseLoop().getChannelData(0)), sr: WS_SR, wleft: () => wtodo.length });
-
+testHook({ vx: VX });
 
 // =====================================================================

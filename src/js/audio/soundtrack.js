@@ -117,7 +117,7 @@ function playBarStep(D, S, bar, st, t, s16, lvl, tr) {
 // ---------- the conductor ----------
 Object.assign(mus, { lvl: 0, want: 0, tr: 0, E: 0, bar: 0 });
 const desk = makeDesk(audioCtx, trackGain); musicRev.gain.value = 0;
-const SONG_KEYS = Object.keys(SONGS);
+
 function prepSong(key) {      // every note a song can ask for, in both its keys
   const S = SONGS[key]; if (!S || S.ready) return; S.ready = true; S.uses = new Set(); const ask = (k, m) => { const r = rootOf(k, m); S.uses.add(k + '|' + r); bandAsk(k, r); }; for (const L of KITS[S.kit]) for (const k in L) if (k !== 'timp') ask(k, 60); ['crash', 'sA', 'tomH', 'tomL', 'riser', 'boomS', 'timp'].forEach(k => k === 'timp' ? [0, 3, 4].forEach(d => ask(k, degM(S, d) - 24)) : ask(k, 60));
   for (const tr of [0, 2]) { for (const [mel, L] of [[S._a, S.lead], [S._b, S.lead2]]) for (const b of mel) for (const n of b) { ask(L[0], degM(S, n.deg, tr) + L[1]); if (!tr) ask(mel === S._a ? S.lead2[0] : S.lead[0], degM(S, n.deg - 2) + L[1]); } for (const c of new Set([...S.A, ...S.B])) { for (const P of [S.comp, S.comp2]) if (P) voice(S, c, P[4], tr).forEach((m, i) => { ask(P[0], m); if (!i) ask(P[0], m + 12); }); if (S.pad) voice(S, c, S.pad[2], tr, 4).forEach(m => ask(S.pad[0], m)); if (S.arp) voice(S, c, S.arp[4], tr).forEach((m, i) => { ask(S.arp[0], m); if (!i) ask(S.arp[0], m + 12); }); if (S.ost) voice(S, c, S.ost[0] === 'sbass' ? 48 : 60, tr).forEach(m => ask(S.ost[0], m)); for (let m = 29; m < 49; m += 4) ask(S.bass[0], m); [2, 4].forEach(k => ask('strings', degM(S, c + k, tr) + (S.root > 56 ? 0 : 12))); } }
@@ -163,8 +163,6 @@ musicMood = function () {
   trackGain.gain.setTargetAtTime([0.8, 1.02, 1.26, 1.4][mus.lvl] * (state === 'menu' || state === 'matchEnd' ? 0.65 : 1), t, 0.25); mus.want = state === 'menu' || state === 'matchEnd' ? 2 : state === 'countdown' ? 0 : state === 'roundEnd' ? 0 : final ? 3 : mus.lvl >= 2 ? (mus.E > 0.16 ? 2 : 1) : mus.E > 0.4 ? 2 : 1; mus.heat = final ? 1 : 0;
   if (state === 'menu' && mus.song === SONGS.menu && !SONGS.victory.ready && !BAND.want.size) prepSong('victory'); else if (state === 'menu' && lineup[0] && SONGS[lineup[0]] && !BAND.want.size) prepSong(lineup[0]);
 };
-Object.assign(window.__dbgX = window.__dbgX || {}, { mus, SONGS, KITS, sting, BAND, prepSong,
-  // the test bench: play a song into a file instead of the speakers
-  bounce: async (key, lvl, bars, from = 0, tr = 0, only = null) => { const S = SONGS[key]; prepSong(key); for (let i = 0; i < 900 && BAND.want.size; i++) await new Promise(r => setTimeout(r, 20)); const s16 = 60 / S.bpm / 4, len = bars * 16 * s16 + 1.5, ac = new OfflineAudioContext(2, Math.ceil(len * 44100), 44100), D = makeDesk(ac, ac.destination); if (only) for (const k in D.p) D.p[k].lv.gain.value = only[0] === '!' ? (k === only.slice(1) ? 0 : 1) : k === only ? 1 : 0; for (let i = 0; i < bars * 16; i++) { D.live = 0; playBarStep(D, S, from + Math.floor(i / 16), i % 16, 0.02 + i * s16 + (i % 2 ? S.swing * s16 : 0), s16, lvl, tr); } const b = await ac.startRendering(); return [b.getChannelData(0), b.getChannelData(1)]; } });
+testHook({ mus });
 
 // =====================================================================

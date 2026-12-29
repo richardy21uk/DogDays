@@ -9,7 +9,7 @@ const CWGIB = (() => {
   const RED = { inks: [0x7a0808, 0x660505, 0x880c0c, 0x700707], wet: 1 }, OIL = { inks: [0x14100c, 0x1e1812, 0x0c0a0a], wet: 1, dry: 1 }, DRY = { inks: [0x6b5a44, 0x8a7a66], wet: 0, dry: 1 };
   const FOE_INK = { hoover: OIL, mouse: OIL, trojan: DRY, door: DRY }, BOSS_INK = { mech: OIL, dustup: DRY }, inkOf = f => (f === cwBoss ? BOSS_INK[f.k] : FOE_INK[f.k]) || RED;
   const GY = 0.2, G = 0.0165, lite = () => LITE(), _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0);
-  let P = null, gibs = [], bits = [], drops = [], wet = [], jets = [], seen = [], queue = [], cuts = new Map(), later = [], old = [], spurts = 0, flocksWas = null, blown = null;
+  let P = null, gibs = [], bits = [], drops = [], wet = [], jets = [], seen = [], queue = [], cuts = new Map(), old = [], spurts = 0, flocksWas = null, blown = null;
 
   // a torn lump, not a star
   const lumpGeo = () => cachedGeo('cwlump', () => { const g0 = new THREE.IcosahedronGeometry(0.17, 3); g0.deleteAttribute('normal'); g0.deleteAttribute('uv'); const g = mergeVertices(g0, 1e-4), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.24 * Math.sin(x * 19 + 1) + 0.2 * Math.sin(y * 25 + z * 17) + 0.1 * Math.sin(z * 47 + x * 31); p.setXYZ(i, x * k * 1.45, y * k * 0.62, z * k * 0.85); } g.computeVertexNormals(); return g; });
@@ -25,7 +25,7 @@ const CWGIB = (() => {
     scene.add(P.root);
   }
   function close() {
-    for (const p of players) mend(p); for (const g of gibs) if (g.o) dropObj(g); gibs = []; bits = []; drops = []; wet = []; jets = []; queue = []; later = []; seen = []; flocksWas = null; blown = null;
+    for (const p of players) mend(p); for (const g of gibs) if (g.o) dropObj(g); gibs = []; bits = []; drops = []; wet = []; jets = []; queue = []; seen = []; flocksWas = null; blown = null;
     for (const L of cuts.values()) for (const c of L) freeCut(c); cuts.clear(); for (const O of old) O.f(); old = [];
     if (!P) return; scene.remove(P.root); for (const S of [...Object.values(P.st), ...Object.values(P.ch), { m: P.d }, { m: P.cap }, { m: P.nub }]) S.m.dispose(); P = null;
   }
@@ -96,7 +96,7 @@ const CWGIB = (() => {
   // its skin is thrown away with it, so that has to wait until the last piece of it has gone
   function keepSkin(m) { if (m.kept) return; m.kept = 1; const real = [m.own, m.furM].filter(Boolean).map(q => { const d = q.dispose.bind(q); q.dispose = () => {}; return d; }); old.push({ m, f: () => real.forEach(d => d()) }); }
   function tidyOld() { for (let i = old.length - 1; i >= 0; i--) { const O = old[i]; if (O.m !== CWR.boss && !gibs.some(g => g.boss === O.m)) { O.f(); old.splice(i, 1); } } }
-  function bossTear(m, L, v, ink, up) { keepSkin(m); for (const o of L) { const n = gibs.length; if (tear(o, v, 0, 0, ink, up)) { const g = gibs[gibs.length - 1]; g.boss = m; g.fin = () => cwFree(g.o); } } }
+  function bossTear(m, L, v, ink, up) { keepSkin(m); for (const o of L) {  if (tear(o, v, 0, 0, ink, up)) { const g = gibs[gibs.length - 1]; g.boss = m; g.fin = () => cwFree(g.o); } } }
   const bossY = m => new THREE.Box3().setFromObject(m.g).getCenter(new THREE.Vector3()).y;
   function bossHurt(x, z) { const b = cwBoss, m = CWR.boss; if (!P || !b || !m) return; const ink = BOSS_INK[b.k] || RED; if (ink === DRY) return; const y = clamp(bossY(m), 1.5, 5); spray(x, y, z + 1, 0, 0.7, 0.4, 90, 0.26, 0.2, ink, 0.12); if (ink === RED) { burst(x, y, z + 1, 0.2, { meat: 10, bone: 2, gut: 1 }, 1.6); pool(x, z + 3, 2.4); squish(x, z); } if (m.hats && m.hats[0]) bossTear(m, [m.hats[0]], 0.14, DRY, 0.1); }
   function bossDies(x, z, end) {

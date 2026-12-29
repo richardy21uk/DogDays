@@ -755,7 +755,7 @@ function renderWardrobe() {
   $('lifeStats').textContent = `Lifetime: ${lifetime.kills} kills • ${lifetime.wins} wins • ${lifetime.matches} matches`;
   const box = $('wardrobeRows'); box.textContent = '';
   COS_KEYS.forEach(k => {
-    const lab = document.createElement('div'); lab.className = 'label'; lab.textContent = { hat: 'Hats', glasses: 'Glasses', band: 'Bandanas', win: 'Victory pose: tap one to watch it' }[k]; lab.dataset.k = k;
+    const lab = document.createElement('div'); lab.className = 'label'; lab.textContent = { hat: 'Hats', glasses: 'Glasses', band: 'Neck', back: 'Back', win: 'Victory pose: tap one to watch it' }[k]; lab.dataset.k = k;
     const row = document.createElement('div'); row.className = 'row';
     COS[k].forEach(item => {
       const b = document.createElement('button'), ok = cosUnlocked(item);

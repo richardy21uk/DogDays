@@ -7,6 +7,8 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 // how far down the forehead each hat is worn (1 = just above the eyes)
 const HAT_DEPTH = { party: 0.3, beanie: 0.95, cowboy: 0.66, tophat: 0.55, propeller: 0.8, crown: 0.42, chef: 0.6, viking: 0.88, flowers: 0.72, santa: 0.82, cap: 0.88, wizard: 0.68, laurel: 0.52 };
 const HAT_TILT = -0.12;
+// a poodle's topknot is mostly fur, so anything pulled down over it has to be cut bigger
+const ROOMY = { viking: 1.2, cap: 1.2, wizard: 1.2, cowboy: 1.12, tophat: 1.1, propeller: 1.2, jester: 1.2, octopus: 1.2, pirate: 1.2, cone: 1.16 }, LIFT = { viking: 0.17, cap: 0.17, wizard: 0.08, propeller: 0.17, jester: 0.17, octopus: 0.12, pirate: 0.12 };
 function hatFit(m, hat) {
   const id = m.breed + hat; if (HATFIT[id]) return HATFIT[id];
   const head = m.parts.head, skin = skinOf(head); if (!skin) return null; head.updateWorldMatrix(true, false); skin.updateWorldMatrix(true, false);
@@ -104,7 +106,7 @@ function seatHat(m, hat) {
   const h = m.parts.hat, P = m.parts; if (!m.meshDog || !hat || hat === 'none') return;
   while (h.children.length) h.remove(h.children[0]); h.scale.set(1, 1, 1); h.rotation.set(0, 0, 0); h.position.set(0, 0, 0);
   const head = P.head, skin = skinOf(head);
-  if (HAT_DEPTH[hat] !== undefined) { const f = hatFit(m, hat); if (!f) return; h.position.copy(f.pos); h.rotation.x = HAT_TILT; h.scale.set(f.rx, f.s, f.rz); hatModel(hat, f.dn, h, P); return; }
+  if (HAT_DEPTH[hat] !== undefined) { const f = hatFit(m, hat); if (!f) return; h.position.copy(f.pos); h.rotation.x = HAT_TILT; if (m.breed === 'Poodle') h.position.y += LIFT[hat] || 0; { const k = m.breed === 'Poodle' && ROOMY[hat] || (hat === 'cone' ? 1.07 : 1); h.scale.set(f.rx * k, f.s * k, f.rz * k); } hatModel(hat, f.dn, h, P); return; }
   const f = hatFit(m, 'crown'), top = f.top;
   if (hat === 'halo') { const ears = P.ears && P.ears.length && (BAD.BREEDS[BD_KEY[m.breed]] || {}).ears === 'pointy'; h.position.set(0, top.y + (ears ? 0.42 : 0.24), f.cz); const hl = mk(cachedGeo('halo3', () => new THREE.TorusGeometry(0.36, 0.045, 12, 40).rotateX(Math.PI / 2)), new THREE.MeshStandardMaterial({ color: 0xffe082, emissive: 0xffc107, emissiveIntensity: 1.5, metalness: 0.5, roughness: 0.25 }), 0, 0, 0, h, false); hl.rotation.x = -0.12; }
   else if (hat === 'bow') {

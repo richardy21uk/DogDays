@@ -35,6 +35,15 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Wacky wardrobe (1.19)
+
+- 42 new things to wear: 16 hats, 9 glasses, 7 for the neck, and a new Back slot with 10.
+- The models live in `src/js/art/wacky.js`; the finishing touches for each are in `src/js/art/wacky-details.js`. An item is a function that gets a kit: a still group, moving groups, a per-frame hook, and helpers for the neck, head strap and body.
+- `k.tiny()` is for sparkles, drips and puffs. They're only drawn when the camera is close.
+- The Back tab turns your dog round so you can see what it's wearing.
+- Hats that sink into a poodle's topknot are cut bigger and sit higher (`ROOMY` and `LIFT` in `hats.js`).
+- The online version number is unchanged. The new slot is sent last, so an older page ignores it.
+
 ## Bug, balance and clean-up pass (1.18)
 
 - **Cat Waves on your own or in a pair** was far harder than with four: bosses took two to three times as long and hits were just as heavy. Packs of one, two and three now face weaker bosses (`packHp`) and softer hits (`packBite`). Four and up are unchanged.

@@ -46,7 +46,7 @@ const POSES = {
   robot: { floor: true, run(d, s, P) { const q = Math.floor(s * 2.6), f = Math.min(1, (s * 2.6 - q) * 5), R = (n, a, b) => { const h = v => (Math.abs(Math.sin((v + 1) * 91.7 + n * 13.1)) * 7919) % 1; return lerp(lerp(a, b, h(q - 1)), lerp(a, b, h(q)), f); }; P.turn(R(1, -0.7, 0.7)); P.head(0, R(2, -0.8, 0.8), R(3, -0.18, 0.18)); P.hand(0, [-0.7, R(4, -0.6, 0.7), R(5, 0.05, 0.6)]); P.hand(1, [0.7, R(6, -0.6, 0.7), R(7, 0.05, 0.6)]); P.tilt(R(8, 0, 0.22), 0, 0); P.legs(R(9, -0.3, 0.3), R(10, -0.3, 0.3)); if (P.m.q !== q) { P.m.q = q; P.servo(); } return { lid: 0.32, low: 0.3, grin: 0, tilt: 0.1, lx: R(11, -1, 1), jaw: q % 4 === 3 ? 0.4 : 0 }; } },
 };
 COS.win = [{ id: 'random', name: '🎲 Surprise me' }, { id: 'champ', name: 'Show-off' }, { id: 'flex', name: '💪 Flex' }, { id: 'bow', name: '🎩 Take a bow' }, { id: 'zoomies', name: '💨 Zoomies' }, { id: 'howl', name: '🌙 Howl' }, { id: 'nap', name: '😴 Nap time' }, { id: 'moonwalk', name: '🕺 Moonwalk', need: ['matches', 5] }, { id: 'robot', name: '🤖 Robot', need: ['kills', 30] }, { id: 'backflip', name: '🤸 Backflip', need: ['wins', 2] }, { id: 'guitar', name: '🎸 Air guitar', need: ['wins', 4] }, { id: 'breakdance', name: '🌀 Breakdance', need: ['wins', 7] }];
-COS_KEYS.push('win'); if (!COS.win.some(i => i.id === myCos.win)) myCos.win = 'random';
+COS_KEYS.push('win', 'back'); if (!COS.win.some(i => i.id === myCos.win)) myCos.win = 'random';
 for (const p of players) if (p.cos && !p.cos.win) p.cos.win = 'random';
 const POSE_IDS = ['champ', ...Object.keys(POSES)];
 // 'Surprise me' has to land on the same routine on every screen, so it's worked out from the match, not rolled

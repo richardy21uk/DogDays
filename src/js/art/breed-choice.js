@@ -121,7 +121,7 @@ function renderBreedPickers() {
     baseApplyCos(m, cos);
     if (!m || !m.meshDog) return;
     const P = m.parts, fit = HAT_FIT[m.breed] || { s: 0.95 }, s = m.faceS;
-    if (m.meshDog && P.ears) { const covers = ['beanie', 'cowboy', 'tophat', 'propeller', 'chef', 'viking', 'santa', 'cap', 'wizard'].includes(cos && cos.hat), key = BD_KEY[m.breed], kind = key && BAD.BREEDS[key].ears, pointy = kind === 'pointy' || (kind === 'rose' && !['tophat', 'chef'].includes(cos.hat));
+    if (m.meshDog && P.ears) { const covers = HAT_COVERS.has(cos && cos.hat), key = BD_KEY[m.breed], kind = key && BAD.BREEDS[key].ears, pointy = kind === 'pointy' || (kind === 'rose' && !['tophat', 'chef'].includes(cos.hat));
       P.ears.forEach(e => { e.visible = !(covers && pointy); }); }   // tucked away under the hat
     if (m.hatS) { const onHead = m.hatYHead !== undefined && ['headphones'].includes(cos && cos.hat); P.hat.position.set(0, onHead ? m.hatYHead : m.hatY, 0); P.hat.scale.setScalar(onHead ? m.hatSHead : m.hatS); P.hat.rotation.x = -0.08; }
     else { P.hat.position.set(0, m.hatY + (m.breed === 'Poodle' ? 0.28 : 0), 0.06); P.hat.scale.setScalar(fit.s * 0.78); }

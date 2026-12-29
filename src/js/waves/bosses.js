@@ -61,6 +61,8 @@ const ACTS = {
   whisk: { t: 190, wind: 34, gap: 6.5, pose: 'whisk', go(b, i, q, K) { b.n += 0.27; bossShot(b, 'fan', 2 + (L_() > 3) + (b.ph > 1), 0.15, K, Math.sin(b.n) * 1.25, b.x, b.z + 4, 0.7, 'tip'); } },
   score: { t: 180, wind: 30, gap: 24, pose: 'score', go(b, i, q, K) { const n = i % 3, x = b.x + (n - 1) * 3; bossShot(b, 'fan', 3 + (L_() >> 2) + b.ph, 0.18, K, aimAt(x, b.z), x, b.z + 3, 0.6, 'j' + n); } },
   call: { t: 110, wind: 34, gap: 999, pose: 'call', go(b) { GROUPS.vee('kit', Math.round(5 * packMore(players.length))); if (L_() > 2) GROUPS.darts('dart', 2); } },
+  // not picked like the others: it does this when somebody's got too close (see knocks.js)
+  shoo: { t: 122, wind: 58, gap: 999, pose: 'shoo', each(b) { b.hx = b.x; } },
   last: { t: 1e9, wind: 90, gap: 95, pose: 'swipe', each(b) { b.hx = Math.sin(b.t * 0.01) * 4; }, go(b, i, q) { bossShot(b, 'ring', 12, 0.11, 'claw', b.n++ * 0.2, b.x, b.z, 0); } },
 };
 for (const k in ACTS) MOVES[k] = ACTS[k];
@@ -71,6 +73,7 @@ function bossYaw(b) {
 }
 { const b0 = bossSpots; bossSpots = b => { const y = bossYaw(b), L = b0(b); if (!y) return L; const c = Math.cos(y), s = Math.sin(y); return L.map(([x, z, r]) => [x * c + z * s, -x * s + z * c, r]); }; }
 
+const SHOO = { quacks: 'whirl', mower: 'whirl', jetski: 'whirl', galleon: 'whirl', fork: 'whirl', gurney: 'whirl', mixer: 'whirl', heli: 'whirl', dustup: 'whirl', whiskers: 'whirl', catnip: 'blow', blimp: 'blow', gander: 'blow', nutking: 'blow', chef: 'blow' };
 // ---------- the poses ----------
 //   T: where every part should be. x y z yaw pitch roll sq: the body. a: [left arm, right arm], each [up and down, across]. hd: the head. jaw: how open its mouth is. k: how quickly it gets there
 const armTo = (T, s, x, y = 0) => { T.a[s > 0 ? 1 : 0] = [x, -s * y]; };
@@ -96,6 +99,13 @@ const BPOSE = {
   jabs(T, S) { T.pitch = 0.1; T.jaw = 0.5; for (const s of [-1, 1]) armTo(T, s, -1.0 + Math.sin(S.post * 0.3) * 0.2, -0.4); T.tool = [S.i % 4, S.post]; },
   whisk(T, S, b, A) { const e = bease(clamp(b.mt / A.wind, 0, 1)); T.pitch = S.i < 0 ? -0.14 * e : 0.16; T.yaw = S.i < 0 ? 0 : Math.sin(b.mt * 0.13) * 0.28; T.shake = 0.06 * e; T.fast = 1; T.jaw = 0.6 * e; for (const s of [-1, 1]) armTo(T, s, -0.9 * e, 0.3 * e); },
   score(T, S) { T.bench = [S.i, S.post, S.pre]; },
+  // winding up to clear a space: some whirl round, some come down with a thump, some take a huge breath and blow
+  shoo(T, S, b) {
+    const d = novaOf(-1), u = d ? d.t / d.warn : 2, e = bease(clamp(u / 0.8, 0, 1)), r = d && u >= 1 ? d.t - d.warn : b.mt > 70 ? b.mt - 60 : -1, how = SHOO[b.k] || 'thump'; if (r > 34) return;
+    if (how === 'whirl') { if (r < 0) { T.yaw = -0.95 * e; T.sq = 1 - 0.16 * e; T.shake = 0.1 * e; for (const s of [-1, 1]) armTo(T, s, -0.2, 1.1 * e); } else { T.turn = 6.2832 * 2 * bease(clamp(r / 26, 0, 1)); T.k = 0.6; T.jaw = 1; T.y = 0.3; for (const s of [-1, 1]) armTo(T, s, -0.1, -1.4); } }
+    else if (how === 'blow') { if (r < 0) { T.sq = 1 + 0.24 * e; T.pitch = -0.34 * e; T.hd = -0.4 * e; T.shake = 0.14 * e; T.jaw = 0.4 * e; for (const s of [-1, 1]) armTo(T, s, -0.4 * e, -1.1 * e); } else { T.pitch = 0.42; T.sq = 0.84; T.jaw = 1.3; T.k = 0.7; T.shake = 0.16; T.z = 1.2; for (const s of [-1, 1]) armTo(T, s, 0.3, -1); } }
+    else if (r < 0) { const j = clamp((u - 0.5) / 0.5, 0, 1); T.sq = u < 0.5 ? 1 - 0.18 * bease(u / 0.5) : 1.08; T.lift = Math.sin(Math.min(1, j * 1.02) * Math.PI) * 5; T.jaw = 0.8 * e; T.k = 0.5; for (const s of [-1, 1]) armTo(T, s, -2.7 * e, -0.2); } else { T.sq = 0.76; T.pitch = 0.24; T.jaw = 1.1; T.k = 0.75; for (const s of [-1, 1]) armTo(T, s, 0.6, 0.6); }
+  },
   call(T, S) { const e = bease(clamp(1 - S.pre / 34, 0, 1)), on = S.post < 60; if (S.i < 0) { T.hd = 0.3 * e; T.sq = 1 - 0.06 * e; } else if (on) { T.hd = -0.6; T.pitch = -0.2; T.jaw = 1.1; for (const s of [-1, 1]) armTo(T, s, -2.4 + Math.sin(S.post * 0.4 + s) * 0.25, -0.4); T.k = 0.5; } },
 };
 // roaring when it changes, slumped when it's worn out, and never quite still

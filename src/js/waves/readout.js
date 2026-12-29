@@ -46,7 +46,7 @@ onFrame(function (dt) {
 });
 
 // ---------- the controller shakes ----------
-{ const b = hurtDog; hurtDog = function (c, n) { const was = c.inv; b(c, n); if (was <= 0 && c.inv > 0 && localHuman(c.p)) rumble(c.p, 0.6, 0.6, 170); }; }
+{ const b = hurtDog; hurtDog = function (c, ...a) { const was = c.inv; b(c, ...a); if (was <= 0 && c.inv > 0 && localHuman(c.p)) rumble(c.p, 0.6, 0.6, 170); }; }
 { const b = powerShot; powerShot = function (c, a) { b(c, a); if (localHuman(c.p)) rumble(c.p, 0.3, 0.5, 140); }; }
 for (const [k, s, w, ms] of [['fuse', 0.6, 0.6, 320], ['capDown', 0.4, 0.4, 180], ['phase', 0.6, 0.4, 260], ['bossDown', 0.9, 0.7, 520]]) { const b = CWE[k]; CWE[k] = function (...a) { const r = b(...a); for (const p of players) if (localHuman(p)) rumble(p, s, w, ms); return r; }; }
 

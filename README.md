@@ -35,6 +35,13 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Knocks and falls in Cat Waves (1.15)
+- Stay too close to a boss, a halfway boss, a captain or one of the giant cats and it winds up and throws everybody off it (`shoo` in `waves/bosses.js`, `stepNear` in `waves/knocks.js`). A ring fills up for about a second first, there's always time to walk out, and a worn-out boss never does it
+- A dog that's hit flinches away from the hit. Two hits close together, several things at once or something heavy make it stumble: about three quarters of a second of not shooting and barely steering, and nothing can hurt it meanwhile
+- Going down is a proper fall: slow motion, the camera moves in, the dog goes right over backwards, the gun flies off, and a paw reaches up. Rescued dogs flip back on to their feet. Out for good, and they float off up a shaft of light. Calmer visuals turns the bars and camera off
+- Going down costs you: both weapons drop a level (golden goes back to level 5), timed power-ups stop, one puppy leaves and half your power bar goes. Upgrades picked between waves stay
+- Online version 26: everybody needs the new version to play together
+
 ## Weapon effects tidy-up (1.14)
 - Every shot has one clean trail (`fx/shot-trails.js`): a thin ribbon that follows where the shot has really been, bends round a bounce, comes to a point, and catches the shot up when it lands. It replaces the fog blobs, flat wedges and streaks, in every mode
 - A thin rim of light and a soft shadow on the ground instead of a thick glow, so you can see the ball, bone or flea itself

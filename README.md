@@ -35,6 +35,12 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Gibs and gore in Cat Waves (1.17)
+
+- A switch of its own (Set up Cat Waves, Settings > Game, and the pause screen). It follows the Knockouts setting until you change it, and only affects your own screen (`waves/gore.js`).
+- Enemies are sliced into pieces of their own models. Bosses lose parts as they die. A downed dog loses an arm and a leg until it's rescued. Machines leak oil or splinter instead.
+- Pieces and stains travel with the ground, darken once they land, and are capped (fewer on Low).
+
 ## In the doghouse, and rebuilt bosses (1.16)
 
 - Losing Cat Waves no longer shows the winners' podium. The pack sits in the mud under its own rain cloud while a cat dances on the doghouse roof with the trophy (`waves/doghouse.js`). Winning is unchanged.

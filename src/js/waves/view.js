@@ -109,5 +109,5 @@ const CWR = (() => {
     const K = gun ? 'gun' : bossX(cwBoss).kinds && bossX(cwBoss).kinds[cwBoss.mv] || BOSSES[cwBoss.k].shot, wet = K === 'hair' || K === 'milk' || K === 'dough', c = gun ? 0xf2ece0 : K === 'hair' ? 0xb9c65a : K === 'fire' ? 0xff9a3a : K === 'snow' ? 0xffffff : K === 'dust' ? 0xa59fac : 0xfff0dc;
     if (gun) VX.put(VX.STAR, O.x, O.y, O.z, { s: 1.6, e: 4.2, life: 8, c: 0xfff2c0, c2: 0xff9a3c, glow: 2, floor: false }); for (let j = 0; j < (gun ? 9 : 4); j++) VX.put(wet ? VX.DROP : VX.PUFF, O.x + rr(-0.3, 0.3), O.y + rr(-0.2, 0.3), O.z + rr(0, 0.4), { vx: rr(-0.07, 0.07), vz: rr(0.04, gun ? 0.26 : 0.16), vy: rr(-0.02, 0.06), drag: 0.05, g: wet ? 0.006 : 0, s: wet ? 0.45 : gun ? 1 : 0.6, e: wet ? 0.15 : gun ? 3 : 1.5, life: rr(16, gun ? 44 : 26), c, a: 0.75, floor: false });
   }
-  return { open, close, draw, drawDog, bossUp, muz, fired, get root() { return root; }, get wave() { return wave; }, get boss() { return bossM; } };
+  return { open, close, draw, drawDog, bossUp, muz, fired, get root() { return root; }, get wave() { return wave; }, get boss() { return bossM; }, get flocks() { return flocks; } };
 })();

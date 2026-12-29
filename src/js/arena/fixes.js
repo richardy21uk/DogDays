@@ -151,7 +151,12 @@ Object.assign(COVER_HP, { woodpile: 120, sled: 70, snowfort: 110, surfrack: 80, 
   buildArena = function (key, layout = null) {
     const r = baseBuild5(key, layout);
     const smokers = []; for (const o of obstacles) if (o.mesh.userData.smoke) smokers.push(o);
-    backdropAnim.push(() => { for (const o of smokers) if (!o.dead && dice() < 0.05) addSprite({ x: o.x + rand(-0.2, 0.2), y: o.mesh.userData.smoke && o.hx < 0.8 ? 3.4 : 1.6, z: o.z + rand(-0.2, 0.2), vx: 0.005, vy: 0.025, vz: 0.003, color: 0xb0b0b0, size: 0.7, grow: 0.025, life: 90, opacity: 0.45 }); });
+    // about three puffs a second whatever the frame rate, out of the top, and none at all while the thing itself is hidden
+    let last = 0; const box = new THREE.Box3();
+    backdropAnim.push(t => { const h = clamp((t - last) / 16.67, 0, 4); last = t; for (const o of smokers) {
+      if (!o.mesh.visible) { if (o.puffs) { for (const f of fxSprites) if (f.src === o) { f.op = 0; f.t = f.life; } o.puffs = false; } continue; }
+      if (o.dead || dice() >= 0.05 * h) continue; if (!o.top) o.top = Math.min(box.setFromObject(o.mesh).max.y, 4.5);
+      o.puffs = true; addSprite({ src: o, x: o.x + rand(-0.2, 0.2), y: o.type === 'chimney' ? o.top + 0.1 : 1.6, z: o.z + rand(-0.2, 0.2), vx: 0.005, vy: 0.025, vz: 0.003, color: 0xb0b0b0, size: 0.7, grow: 0.025, life: 90, opacity: 0.45 }); } });
     return r;
   };
 }

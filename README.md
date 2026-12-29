@@ -37,6 +37,7 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 
 ## Wacky wardrobe (1.19)
 
+- 1.19.1: a chimney or barbecue that the wardrobe camera hides stops smoking too. Chimney smoke comes out of the pots, at the same rate on any screen.
 - 42 new things to wear: 16 hats, 9 glasses, 7 for the neck, and a new Back slot with 10.
 - The models live in `src/js/art/wacky.js`; the finishing touches for each are in `src/js/art/wacky-details.js`. An item is a function that gets a kit: a still group, moving groups, a per-frame hook, and helpers for the neck, head strap and body.
 - `k.tiny()` is for sparkles, drips and puffs. They're only drawn when the camera is close.

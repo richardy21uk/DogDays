@@ -6224,7 +6224,12 @@ Object.assign(COVER_HP, { woodpile: 120, sled: 70, snowfort: 110, surfrack: 80, 
   buildArena = function (key, layout = null) {
     const r = baseBuild5(key, layout);
     const smokers = []; for (const o of obstacles) if (o.mesh.userData.smoke) smokers.push(o);
-    backdropAnim.push(() => { for (const o of smokers) if (!o.dead && dice() < 0.05) addSprite({ x: o.x + rand(-0.2, 0.2), y: o.mesh.userData.smoke && o.hx < 0.8 ? 3.4 : 1.6, z: o.z + rand(-0.2, 0.2), vx: 0.005, vy: 0.025, vz: 0.003, color: 0xb0b0b0, size: 0.7, grow: 0.025, life: 90, opacity: 0.45 }); });
+    // about three puffs a second whatever the frame rate, out of the top, and none at all while the thing itself is hidden
+    let last = 0; const box = new THREE.Box3();
+    backdropAnim.push(t => { const h = clamp((t - last) / 16.67, 0, 4); last = t; for (const o of smokers) {
+      if (!o.mesh.visible) { if (o.puffs) { for (const f of fxSprites) if (f.src === o) { f.op = 0; f.t = f.life; } o.puffs = false; } continue; }
+      if (o.dead || dice() >= 0.05 * h) continue; if (!o.top) o.top = Math.min(box.setFromObject(o.mesh).max.y, 4.5);
+      o.puffs = true; addSprite({ src: o, x: o.x + rand(-0.2, 0.2), y: o.type === 'chimney' ? o.top + 0.1 : 1.6, z: o.z + rand(-0.2, 0.2), vx: 0.005, vy: 0.025, vz: 0.003, color: 0xb0b0b0, size: 0.7, grow: 0.025, life: 90, opacity: 0.45 }); } });
     return r;
   };
 }
@@ -11208,7 +11213,7 @@ onFrame(function (dt, t) {
 (function storePanels() {
   const panel = (id, title, body) => { const o = document.createElement('div'); o.id = id; o.className = 'overlay hidden'; o.style.zIndex = 41; o.innerHTML = `<div class="panel sp"><h2>${title}</h2><div class="spBody">${body}</div><div class="row" style="margin-top:12px"><button class="big spClose" style="margin-top:0">Done</button></div></div>`; document.body.appendChild(o); o.querySelector('.spClose').addEventListener('click', () => hide(id)); o.addEventListener('click', e => { if (e.target === o) hide(id); }); return o; };
   const T = panel('trophies', '🏆 Trophies', ''); panel('credits', '🎬 Credits', `
-    <h3>DogDays</h3><p>Version 1.19, online version ${NET.ver}. Created and directed by <b>richardy21uk</b>.</p><p>Code, 3D scenery, weapons, textures, music and sound effects made with <b>Claude</b>, Anthropic's AI model, under their direction.</p>
+    <h3>DogDays</h3><p>Version 1.19.1, online version ${NET.ver}. Created and directed by <b>richardy21uk</b>.</p><p>Code, 3D scenery, weapons, textures, music and sound effects made with <b>Claude</b>, Anthropic's AI model, under their direction.</p>
     <h3>Built with</h3><p><b>three.js</b> r160 · MIT licence · © 2010–2023 three.js authors<br><b>PeerJS</b> 1.5.4 · MIT licence · © 2015 Michelle Bu and Eric Zhang</p><p>Announcer voice made by <b>richardy21uk</b> with <b>Chatterbox</b> by Resemble AI.</p>
     <h3>Good to know</h3><p>Contains cartoon violence, with optional blood you can swap for fluff in Settings. Flashing effects can be reduced in Settings. Your progress is saved in this browser only, and the game keeps no personal data about you. Online matches connect browsers directly where they can, and through a relay service where they can't, so people you play with may be able to see your internet address.</p><p class="fine">No real dogs were barked at in the making of this game.</p>`);
   const draw = () => { const n = Object.keys(troph.got).length; T.querySelector('h2').textContent = `Trophies: ${n} of ${TROPHY.length}`; T.querySelector('.spBody').innerHTML = '<div class="tGrid">' + TROPHY.map(([id, ic, nm, d, goal]) => { const g = troph.got[id], p = goal ? Math.min(goal, tProg(id)) : 0; return `<div class="tr ${g ? 'got' : ''}"><span>${ic}</span><div><b>${nm}</b><i>${d}</i>${goal && !g ? `<div class="tb"><u style="width:${p / goal * 100}%"></u></div><small>${p}/${goal}</small>` : ''}</div></div>`; }).join('') + '</div>'; };
@@ -15309,7 +15314,7 @@ function ptAsk(on) { ptBox.classList.toggle('hidden', !on); $('ptSay').value = '
 // ---------- the report ----------
 const CAUSE = { cat: 'a cat', zone: 'the ring', strike: 'lightning', mower: 'the lawnmower', wave: 'a wave', fell: 'unknown', ...Object.fromEntries(SPECIALS.map(s => [s.id, s.name])) }, causeName = c => (own(WEAPONS, c) ? WEAPONS[c].name : CAUSE[c] || c), clock = s => (s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`), mean = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 function ptReport() {
-  const all = [['You', PT.log], ...Object.entries(PT.pals)].filter(([, L]) => L.length), out = [`DogDays playtest report, ${new Date().toISOString().slice(0, 10)}`, `Version 1.19, online version ${NET.ver}`, '']; if (!all.length) return 'Nothing recorded yet. Play a match first.';
+  const all = [['You', PT.log], ...Object.entries(PT.pals)].filter(([, L]) => L.length), out = [`DogDays playtest report, ${new Date().toISOString().slice(0, 10)}`, `Version 1.19.1, online version ${NET.ver}`, '']; if (!all.length) return 'Nothing recorded yet. Play a match first.';
   for (const [who, L] of all) {
     const done = L.filter(r => r.how === 'finished'), D = {}; for (const r of L) for (const [c] of r.deaths) D[c] = (D[c] || 0) + 1; const top = Object.entries(D).sort((a, b) => b[1] - a[1]).slice(0, 5), fun = L.filter(r => r.fun), rounds = L.flatMap(r => r.rounds), last = L[L.length - 1];
     out.push(`=== ${who} (${L.length} ${L.length === 1 ? 'match' : 'matches'}, ${L.length - done.length} left early) ===`, `Playing on: ${last.by}, ${last.size}, graphics ${last.gfx}, camera ${last.view}`, `Match length: ${clock(Math.round(mean(L.map(r => r.secs))))} on average. Rounds: ${rounds.length ? clock(Math.round(mean(rounds))) : 'none'}`, `Time spent alive: ${Math.round(100 * L.reduce((a, r) => a + r.alive, 0) / Math.max(1, L.reduce((a, r) => a + r.secs, 0)))}%`, `Frame rate: ${Math.round(mean(L.map(r => r.fps)))} on average, ${Math.min(...L.map(r => r.low))} at worst`, `Knocked out by: ${top.map(([c, n]) => `${causeName(c)} ${n}`).join(', ') || 'nobody'}`, `Fun: ${fun.length ? mean(fun.map(r => r.fun)).toFixed(1) + ' out of 4' : 'no answers'}`);

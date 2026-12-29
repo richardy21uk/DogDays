@@ -9,8 +9,8 @@ const BX = {
   quacks: { px: 2.4, dz: 4.6, rig: 1, kinds: { lob: 'egg' }, drop: 'egg' }, catnip: { px: 1.8, dz: 5.2, rig: 0.35, drop: 'bag' }, mower: { px: 2, dz: 4.6, rig: 0.5, lane: 'hay' }, grill: { px: 1.2, dz: 4, rig: 0.55, from: 'top', kinds: { flare: 'fire' }, drop: 'pan', lane: 'saus' },
   jetski: { px: 2, dz: 4.6, rig: 0.6, kinds: { pitch: 'fish' }, lane: 'wave' }, galleon: { px: 2.6, dz: 5, rig: 0.25, kinds: { lob: 'fish' } }, snowmeow: { px: 3.4, dz: 4.4, rig: 1, lane: 'snow' }, yeti: { px: 4.2, dz: 4.2, rig: 1, kinds: { slam: 'snow', hop: 'snow', swipe: 'claw' }, drop: 'icicle' },
   fork: { px: 2, dz: 4.8, rig: 0.3, drop: 'crate', lane: 'tyre' }, mech: { px: 4.4, dz: 4, rig: 1, kinds: { spew: 'star', swipe: 'star' }, drop: 'tyre' }, gurney: { px: 2, dz: 4.2, rig: 0.3, lane: 'bed' }, drpurr: { px: 3.4, dz: 3.8, rig: 1, drop: 'jab', lane: 'bed' },
-  mixer: { px: 1.6, dz: 4.6, rig: 0.4, kinds: { lob: 'egg' }, drop: 'egg' }, chef: { px: 4, dz: 4.6, fx: -4.2, rig: 1, kinds: { flare: 'fire', swipe: 'claw' }, drop: 'pan' }, heli: { px: 1.4, dz: 4, rig: 0.6, drop: 'crate' }, blimp: { px: 1.2, dz: 6, rig: 0.4, drop: 'bag' },
-  judges: { px: 3, dz: 2.6, rig: 0.15, drop: 'cup' }, nutking: { px: 1.6, dz: 3.2, rig: 1, drop: 'nut' }, postmaster: { px: 2.2, dz: 3, rig: 1, drop: 'crate', lane: 'crate' }, gander: { px: 1.5, dz: 4, rig: 1 }, dustup: { px: 1.4, dz: 3.4, rig: 1, lane: 'dust' }, whiskers: { px: 3.6, dz: 4, rig: 1, kinds: { swipe: 'claw' }, drop: 'cup', lane: 'cup' },
+  mixer: { px: 1.6, dz: 4.4, rig: 0.45, kinds: { lob: 'egg' }, drop: 'egg' }, chef: { px: 4, dz: 4.6, fx: -4.2, rig: 1, kinds: { flare: 'fire', swipe: 'claw' }, drop: 'pan' }, heli: { px: 1.4, dz: 4, rig: 0.6, drop: 'crate' }, blimp: { px: 1.2, dz: 6, rig: 0.4, drop: 'bag' },
+  judges: { px: 3, dz: 2.6, rig: 0.15, drop: 'cup' }, nutking: { px: 1.4, dz: 3.8, rig: 0.35, drop: 'nut' }, postmaster: { px: 2.2, dz: 3, rig: 1, drop: 'crate', lane: 'crate' }, gander: { px: 2.6, dz: 4, rig: 1 }, dustup: { px: 1.4, dz: 3.4, rig: 1, lane: 'dust' }, whiskers: { px: 3.6, dz: 4, rig: 1, kinds: { swipe: 'claw' }, drop: 'cup', lane: 'cup' },
 };
 const MZ = ['', 'mouth', 'pawL', 'pawR', 'tip', 'eyeL', 'eyeR', 'g0', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 't0', 't1', 't2', 't3', 'j0', 'j1', 'j2', 'top'], mz = n => Math.max(0, MZ.indexOf(n));
 const bossX = b => BX[b.k] || BX.yeti, kindOf = (b, act) => (bossX(b).kinds || {})[act] || BOSSES[b.k].shot, sideOf = i => (i % 2 ? 1 : -1);
@@ -128,7 +128,7 @@ function poseBoss(m, b, g, P, dt) {
 // places things come out of, for the ones whose shape doesn't already have them
 { const AT = {
     quacks: { mouth: [0, 3.3, 5.6] }, catnip: { mouth: [0, 2.2, 4.2] }, mower: { mouth: [0, 0.7, 4.6] }, grill: { top: [0, 3.9, 1.2] }, jetski: { mouth: [0, 0.4, 5.2] }, chef: { top: [-4.6, 2.6, 5.6] }, blimp: { mouth: [0, 1.7, 6] },
-    nutking: { mouth: [0, 4.6, 2.6], pawL: [-1.1, 3.0, 2.2], pawR: [1.1, 3.0, 2.2] }, gander: { mouth: [0, 7.9, 4.6], pawL: [-2.6, 4.4, 1.6], pawR: [2.6, 4.4, 1.6] }, dustup: { mouth: [0, 1.0, 3.6], pawL: [-1.4, 3, 2], pawR: [1.4, 3, 2] }, postmaster: { mouth: [0, 6.6, 1.8] },
+    dustup: { mouth: [0, 1.0, 3.6], pawL: [-1.4, 3, 2], pawR: [1.4, 3, 2] }, postmaster: { mouth: [0, 6.6, 1.8] },
   }, b = CWM.boss; CWM.boss = id => {
     const m = b(id); m.muz = m.muz || {}; for (const [n, p] of Object.entries(AT[id] || {})) { const e = new THREE.Object3D(); e.position.set(...p); m.g.add(e); m.muz[n] = e; }
     if (id === 'postmaster') m.arms.forEach((a, i) => { const e = new THREE.Object3D(); e.position.set((i ? 1 : -1) * 0.45, -0.75, 0.75); a.add(e); m.muz[i ? 'pawR' : 'pawL'] = e; }); return m; }; }

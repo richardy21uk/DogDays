@@ -1,0 +1,48 @@
+// =====================================================================
+// CAT WAVES 8f. WHEN THE CATS WIN there's no podium. Your pack's in the doghouse: sat in the mud under its own private rain cloud,
+//     while a cat with your crown on dances about on the roof with the trophy.
+// =====================================================================
+const catsWon = () => mode === 'waves' && !cw.won && state !== 'menu';
+{ const { kit, G, tube, BOSS } = CWM.parts, { as, turned, surf, crew } = BA;
+  BOSS.gloat = g => { const m = crew(g, { s: 1.0, fur: pick(['#e8a84a', '#6f7480', '#55565e', '#efe6d8']), hat: 'crown', legs: 1, hold: (q, s) => { if (s < 0) return; q.at(0.4, 0.02, 1.12, 0.72, 0, 1.5, 0, () => { as(q, 'gold', turned([[0.42, 0], [0.44, 0.14], [0.1, 0.32], [0.09, 0.62], [0.5, 0.95], [0.62, 1.65], [0.57, 1.66], [0.42, 1.0], [0, 0.85]], 28), '#ffc93c'); for (const e of [-1, 1]) as(q, 'gold', tube([[e * 0.55, 1.5, 0], [e * 0.98, 1.4, 0], [e * 0.86, 0.98, 0], [e * 0.42, 0.95, 0]], [0.07, 0.07], 9), '#ffc93c'); as(q, 'gloss', G.ball(12), '#ff2f5c', 0, 1.25, 0.58, [0.12, 0.12, 0.06]); }); } }); return m; };
+}
+let sadAt = -9e9;
+{ const b = sfx.fanfare; sfx.fanfare = (...a) => { if (performance.now() - sadAt < 1500) return; b(...a); }; }
+{ const b = setMusic; setMusic = function (k, ...a) { return b.call(this, k === 'victory' && catsWon() ? 'menu' : k, ...a); }; }
+function mudGeo() { return cachedGeo('dhmud', () => { const s = new THREE.Shape(); for (let i = 0; i <= 60; i++) { const a = i / 60 * 6.2832, r = 5.1 + 0.42 * Math.sin(a * 3 + 1) + 0.28 * Math.sin(a * 7) + 0.14 * Math.sin(a * 13); s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r * 1.12, Math.sin(a) * r * 0.78); } return new THREE.ShapeGeometry(s, 4); }); }
+function buildDoghouse() {
+  removePodium(); const g = new THREE.Group(), N = Math.min(4, players.length), pack = players.slice().sort((a, b) => dogOf(b).score - dogOf(a).score || a.id - b.id).slice(0, N);
+  // laid out left to right: the pack under its cloud, then the doghouse with the cat on top; the camera backs off to fit
+  const gap = 2.35, wide = (N - 1) * gap + 2.6, W = wide + 4.6, L = -W / 2, mid = L + wide / 2, hx = L + wide + 2.1, hz0 = -0.9, roofY = 3.62;
+  const mud = mk(mudGeo(), matCacheGet('dhmud', () => new THREE.MeshStandardMaterial({ color: 0x6a4a30, roughness: 0.55, map: canvasTex('dhmudt', 256, 256, (c, S) => { c.fillStyle = '#8a7a66'; c.fillRect(0, 0, S, S); for (let i = 0; i < 900; i++) { const v = 90 + (i * 37) % 90; c.fillStyle = `rgba(${v + 20},${v},${v - 25},.35)`; c.beginPath(); c.ellipse((i * 97) % S, (i * 61) % S, 2 + i % 9, 1 + i % 5, i, 0, 7); c.fill(); } }) })), 0, 0.16, 0.6, g, false); mud.rotation.x = -Math.PI / 2; mud.scale.set(W / 9.6, 0.92, 1); mud.receiveShadow = true; { const t = mud.material.map; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.2, 0.2); }
+  for (const [x, z, a, b] of [[mid - wide * 0.3, 2.7, 1.2, 0.6], [mid + wide * 0.34, 3.1, 1.4, 0.55], [hx + 0.3, 1.9, 0.9, 0.5], [mid, 0.1, 1.1, 0.5]]) { const q = mk(cachedGeo('dhpud', () => new THREE.CircleGeometry(1, 34)), matCacheGet('dhpud', () => new THREE.MeshPhysicalMaterial({ color: 0x5d6f7c, roughness: 0.06, metalness: 0.1, clearcoat: 1, transparent: true, opacity: 0.82 })), x, 0.175, z, g, false); q.rotation.x = -Math.PI / 2; q.scale.set(a, b, 1); }
+  // the doghouse, with a sign nailed over the door
+  const H = PROPS.doghouse().g; H.position.set(hx, 0.1, hz0); H.rotation.y = -0.16; H.scale.setScalar(1.3); H.children.filter(o => o.geometry && o.geometry.type === 'PlaneGeometry').forEach(o => { o.visible = false; }); g.add(H);
+  const board = new THREE.Group(); mk(boxG(2.7, 0.62, 0.1), M.plank('dhsign', '#7a4a26'), 0, 0, 0, board); board.position.set(0, 1.68, 1.36); board.scale.setScalar(1 / 1.15); board.rotation.z = 0.06; H.add(board);
+  const words = new THREE.Mesh(new THREE.PlaneGeometry(2.56, 0.5), matCacheGet('dhwords', () => new THREE.MeshStandardMaterial({ roughness: 0.8, map: canvasTex('dhwords', 1024, 200, (c, w, h) => { c.fillStyle = '#fff3d6'; c.fillRect(0, 0, w, h); c.strokeStyle = '#8c1f1a'; c.lineWidth = 12; c.strokeRect(14, 14, w - 28, h - 28); c.fillStyle = '#8c1f1a'; c.font = '900 100px Segoe UI, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('IN THE DOGHOUSE', w / 2, h / 2 + 6, w - 80); }) }))); words.position.z = 0.056; board.add(words);
+  // one little cloud, just for them
+  const cloud = new THREE.Group(), cm = matCacheGet('dhcloud', () => new THREE.MeshStandardMaterial({ color: 0x8a93a3, roughness: 1, emissive: 0x181d28 })), half = wide * 0.5 - 0.35, puffs = 8 + N * 4; for (let i = 0; i < puffs; i++) { const u = (i * 0.618 + 0.1) % 1 * 2 - 1, r = 0.4 + ((i * 0.37) % 1) * 0.34; const o = mk(cachedGeo('dhpuff', () => new THREE.SphereGeometry(1, 20, 14)), cm, u * half, (1 - u * u) * 0.32 + ((i * 0.71) % 1) * 0.3, Math.sin(i * 1.7) * 0.4, cloud); o.scale.set(r * 1.3, r * (1 - u * u * 0.35), r); } cloud.position.set(mid, 4.75, 1.2); g.add(cloud);
+  const dogs = pack.map((p, i) => {
+    const d = buildDog(p.cfg, 0x2980b9); applyCosmetics(d, p.cos); d.ring.visible = d.ptr.visible = false; d.parts.holder.visible = false; const x = mid + (i - (N - 1) / 2) * gap, z = 1.5 + (i % 2) * 0.35; d.home = new THREE.Vector3(x, 0.14, z); d.group.position.copy(d.home); d.ry = -(x / W) * 0.5; g.add(d.group); d.breed = p.cfg && p.cfg.name; d.who = p.id;
+    return d; });
+  // the winner
+  const cat = CWM.boss('gloat'); cat.home = [hx, roofY, hz0]; cat.g.position.set(...cat.home); g.add(cat.g);
+  scene.add(g); podium = { group: g, dogs, sad: 1, cat, cloud, t0: null, mid, wide, W, n: 0, free: 0 }; if (hz && hz.ph) { hz.ph = 0; hz.t = 9999; } if (hzVis && hzVis.floodA) hzVis.floodA = 0;
+  sadAt = performance.now(); setTimeout(() => { if (podium && podium.sad) { try { sting('lost'); } catch (e) {} } }, 500);
+}
+// the camera for it: level with them, and as far back as it takes to get everything in beside the results
+function sadCam(P, K, e, t) { const k = Math.tan(camera.fov * Math.PI / 360), side = endWide.matches, f = !side ? 1 : podium.free = podium.n++ % 30 && podium.free || clamp($('endTitle').parentElement.getBoundingClientRect().left / innerWidth || 0.6, 0.4, 0.72), d = Math.max(podium.W / (2 * k * camera.aspect * f * 0.92), 8.2 / (2 * k * (side ? 0.95 : 0.6))) * (0.82 + 0.18 * e) + 1; P.set(Math.sin(t * 0.0003) * 1.6 * e, 4.6, d); K.set(0, side ? 3.0 : camera.aspect < 1 ? -1.4 : 2.0, 0); const s = (1 - f) * d * k * camera.aspect; P.x += s; K.x += s; }
+{ const b = buildPodium; buildPodium = function (w) { return catsWon() ? buildDoghouse() : b(w); }; }
+{ const b = removePodium; removePodium = function () { const c = podium && podium.sad && podium.cat; b(); if (c) { cwFree(c.g); c.own.dispose(); if (c.furM) c.furM.dispose(); } }; }
+{ const b = updatePodium; updatePodium = function (dt, t) {
+  if (!podium || !podium.sad) return b(dt, t); const D = podium; if (D.t0 === null) D.t0 = t; const T = t - D.t0, s = T * 0.001;
+  D.cloud.position.y = 4.75 + Math.sin(s * 0.9) * 0.08; D.cloud.position.x = D.mid + Math.sin(s * 0.45) * 0.12;
+  D.dogs.forEach((d, i) => {      // sat down, soaked and sorry. Now and then one looks up at the cat, and wishes it hadn't
+    const P = poseKit(d, { x: d.home.x, y: d.home.y, z: d.home.z, ry: d.ry, t: T, room: 1 }, dt), c = (s + i * 2.3) % 9, up = ease(clamp((c - 5.4) * 1.6, 0, 1)) * (1 - ease(clamp((c - 7.6) * 1.8, 0, 1))), sigh = Math.sin(s * 1.5 + i), shiver = Math.sin(t * 0.055 + i) * 0.012 * (1 - up); P.sit(1); P.tilt(0.2 - 0.16 * up + sigh * 0.015, 0, shiver); P.hands([-0.3, -0.95, 0.5], [0.3, -0.95, 0.5]); P.head(0.42 - 0.72 * up + sigh * 0.03, up * 0.42, 0.16 * (i % 2 ? 1 : -1) * (1 - up)); P.wag(0.05); d.parts.holder.visible = false;
+    setFace(d, { ...NEUTRAL, grin: -1, up: 0.95, ear: 1, low: 0.25 * (1 - up), lid: 0.4 * (1 - up), ly: up ? 0.5 : -0.4, jaw: up > 0.6 ? 0.18 : 0 }, dt, 0.2); if (c < 0.05 + dt * 0.02 && c > 0 && !(d.sg > s - 3)) { d.sg = s; if (VX.n < 500) VX.put(VX.PUFF, d.home.x, 2.0, d.home.z + 1.0, { vy: 0.012, vz: 0.02, s: 0.2, e: 0.8, life: 40, in: 4, c: 0xffffff, a: 0.4 }); } });
+  // the rain falls only on them
+  const k = FX_SCALE() * dt; for (let q = k * 1.5; q > 0 && VX.n < 640; q--) { if (dice() > q) break; const x = D.cloud.position.x + rand(-1, 1) * D.wide * 0.5; VX.put(VX.DROP, x, 4.6, 1.4 + rand(-1.1, 1.2), { m: 2, st: 1.6, vy: -0.2, g: 0.004, s: 0.11, e: 0.11, life: 20, c: 0xc4dcec, a: 0.75, floor: false }); if (dice() < 0.5) { const z = 1.4 + rand(-1.1, 2.0); VX.put(VX.RING, x, 0.2, z, { m: 1, s: 0.1, e: 0.6, life: 16, c: 0xcfe6f2, a: 0.55 }); } } if (dice() < 0.1 * dt) { const d = pick(D.dogs); if (d) VX.put(VX.SPLASH, d.home.x + rand(-0.5, 0.5), 2.9, d.home.z + 0.2, { s: 0.2, e: 0.6, life: 9, c: 0xe4f1f7, a: 0.6 }); }
+  // the cat on the roof: a hop from foot to foot, the cup going up and down, laughing in bursts
+  const m = D.cat, beat = s * 5.4, ha = (s % 4.2) < 2.1 ? Math.abs(Math.sin(s * 13)) : 0, F = { y: 0, roll: 0, jaw: ha, S: { pre: 99, i: 0 }, T: {} }; m.g.position.y = m.home[1] + Math.abs(Math.sin(beat)) * 0.16; m.g.rotation.set(0, -0.3 + Math.sin(s * 0.7) * 0.25, Math.sin(beat) * 0.09); m.arms[1].rotation.set(-1.55 - 0.3 * Math.sin(beat * 2), 0.1, 0.15); m.arms[0].rotation.set(-0.5 + 0.55 * Math.sin(beat), -0.5, 0); m.head.rotation.set(-0.12 - ha * 0.16, 0.12 * Math.sin(s * 1.3) - 0.25, 0.1 * Math.sin(beat)); m.jaw.visible = ha > 0.1; m.jaw.scale.set(1, 0.3 + ha * 0.8, 1);
+  D.b = D.b || { k: 'gloat', hp: 1, max: 1, ph: 0, x: 0, z: 0, vis: 0 }; D.b.vis = T * 0.06; bossLife(m, D.b, F, dt); if (m.legs) m.legs.forEach((l, i) => { l.rotation.x = Math.sin(beat + i * Math.PI) * 0.4; });
+}; }

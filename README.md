@@ -35,6 +35,12 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## In the doghouse, and rebuilt bosses (1.16)
+
+- Losing Cat Waves no longer shows the winners' podium. The pack sits in the mud under its own rain cloud while a cat dances on the doghouse roof with the trophy (`waves/doghouse.js`). Winning is unchanged.
+- King Chestnut, the Lawn Meower, the Forklift, the Mixer and the Gander are rebuilt (`waves/bossremade.js`). King Chestnut now rides in a walnut-shell cart with his nuts heaped in front of him.
+- Other bosses had floating, hollow or badly placed parts fixed.
+
 ## Knocks and falls in Cat Waves (1.15)
 - Stay too close to a boss, a halfway boss, a captain or one of the giant cats and it winds up and throws everybody off it (`shoo` in `waves/bosses.js`, `stepNear` in `waves/knocks.js`). A ring fills up for about a second first, there's always time to walk out, and a worn-out boss never does it
 - A dog that's hit flinches away from the hit. Two hits close together, several things at once or something heavy make it stumble: about three quarters of a second of not shooting and barely steering, and nothing can hurt it meanwhile

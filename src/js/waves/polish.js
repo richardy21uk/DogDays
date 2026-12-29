@@ -24,11 +24,5 @@
   @media (max-width: 520px) and (orientation: portrait) { #cwTw, #cwHud:has(#cwBoss:not(.hidden)) #cwTw, #cwChain, #cwHud:has(#cwBoss:not(.hidden)) #cwChain { right: 12px; top: 150px; } body:has(#cwChain:not(.hidden)) #cwTw, #cwHud:has(#cwBoss:not(.hidden)):has(#cwChain:not(.hidden)) #cwTw { top: 246px; } body.inAir #coach { bottom: 268px; width: 84vw; } body.inAir #announce { bottom: 320px; } #cwHud #cwToast { top: auto; bottom: 356px; } #cwFuse, #cwHud:has(#cwBoss:not(.hidden)) #cwFuse { bottom: 270px; } }
 `; document.head.appendChild(st); }
 
-// the cats won: whoever did best still gets the podium, but nobody's a champion and nobody throws confetti
-{ const b = buildPodium; buildPodium = function (w) {
-  b(w); if (mode !== 'waves' || cw.won || state === 'menu' || !podium) return; confetti.forEach(c => scene.remove(c.mesh)); confetti = []; $('killfeed').textContent = '';
-  podium.group.traverse(o => { if (o.isSprite && o.material.map) { const t = labelTex('🐾 TOP DOG', '#8fd8ff'); if (t.isTexture) { o.material.map = t; o.material.needsUpdate = true; } } });
-}; }
-
 // nap time: a dreamy edge to the screen, and z's floating up from every cat
 { let n = 0; onFrame(dt => { const on = inAir() && cw.nap > 0; if (document.body.classList.contains('napping') !== on) document.body.classList.toggle('napping', on); if (!on || (n -= dt) > 0 || VX.n > 640) return; n = 7; const L = foes.filter(cwIn), f = L.length && pick(L); if (f) VX.put(VX.RING, f.x + 0.6, 2.6, f.z, { vy: 0.05, vx: 0.02, s: 0.5, e: 1.3, life: 44, c: 0xc6d0ff, a: 0.8, floor: false }); }); }

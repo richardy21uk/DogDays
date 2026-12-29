@@ -32,7 +32,7 @@ function updateCamera(dt, t) {
   spectating = false; let view = 'fixed', near = 1, wantFov = baseFov();
   if (ov) { P.set(...ov[0]); K.set(...ov[1]); view = 'ov'; }
   else if (state === 'menu') { menuAngle += 0.0015 * dt; P.set(Math.sin(menuAngle) * 40, 30, Math.cos(menuAngle) * 40); K.set(0, 0, 0); view = 'menu'; }
-  else if (state === 'matchEnd') { { const u = cm.endT = cm.view === 'end' ? Math.min(1, (cm.endT || 0) + dt / 190) : 0, e = u * u * (3 - 2 * u); P.set(Math.sin(t * 0.0003) * 4 * e + (1 - e) * 2.6, 4.6 + 3.6 * e, 7.2 + 6.4 * e); K.set(0, 3.4 - 0.5 * e, 0); if (endWide.matches) { const s = P.z * 0.23; P.x += s; K.x += s; } } view = 'end'; }
+  else if (state === 'matchEnd') { { const u = cm.endT = cm.view === 'end' ? Math.min(1, (cm.endT || 0) + dt / 190) : 0, e = u * u * (3 - 2 * u); P.set(Math.sin(t * 0.0003) * 4 * e + (1 - e) * 2.6, 4.6 + 3.6 * e, 7.2 + 6.4 * e); K.set(0, 3.4 - 0.5 * e, 0); if (podium && podium.sad) sadCam(P, K, e, t); else if (endWide.matches) { const s = P.z * 0.23; P.x += s; K.x += s; } } view = 'end'; }
   else {
     view = viewNow(); let who = me && me.alive ? me : null;
     if (me && !me.alive && state === 'playing') { const alive = players.filter(p => p.alive); if (alive.length) { who = alive[specIdx % alive.length]; spectating = true; view = view === 'chase' || view === 'arena' ? 'follow' : view; } }

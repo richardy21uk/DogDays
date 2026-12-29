@@ -37,6 +37,7 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 
 ## Wacky wardrobe (1.19)
 
+- 1.19.2: every costume checked on every breed. Measuring rays that slip down a seam in the mesh are tried again (this squashed hats on the poodle). `COAT` in `hats.js` says how far each coat stands out, and neckwear, capes and straps sit on top of it. Hats in `FLATTENS` press the fur flat underneath. Curly tails are carried lower under a back item (`TAIL_DROP`). New heart, star and ski-goggle models and a new wind-up key.
 - 1.19.1: a chimney or barbecue that the wardrobe camera hides stops smoking too. Chimney smoke comes out of the pots, at the same rate on any screen.
 - 42 new things to wear: 16 hats, 9 glasses, 7 for the neck, and a new Back slot with 10.
 - The models live in `src/js/art/wacky.js`; the finishing touches for each are in `src/js/art/wacky-details.js`. An item is a function that gets a kit: a still group, moving groups, a per-frame hook, and helpers for the neck, head strap and body.

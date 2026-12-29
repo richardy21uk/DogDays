@@ -76,7 +76,7 @@ const WATER = (() => {
 // the ordinary modes: every dog's shots strung together, whoever is hosting. On a friend's screen a shot doesn't say whose it is, so it goes to the nearest hose when it first turns up
 const hoseLines = new Map();
 onFrame(function (dt) {
-  if (mode === 'waves') { if (!inAir()) WATER.flush(0); return; } try {
+  if (mode === 'waves') { if (!inAir()) { WATER.flush(0); TRL.clear(); } return; } try {
     for (const L of hoseLines.values()) L.length = 0; const add = (b, o) => { if (o) (hoseLines.get(o) || hoseLines.set(o, []).get(o)).push(b); };
     for (const b of bullets) if (b.type === 'hose') add(b, b.owner);
     for (const b of clientBullets.values()) if (b.type === 'hose') { if (b._of === undefined) { b._of = null; let d = 49; for (const p of players) { const q = (p.x - b.mesh.position.x) ** 2 + (p.z - b.mesh.position.z) ** 2; if (p.weapon === 'hose' && q < d) { d = q; b._of = p; } } } add(b, b._of); }

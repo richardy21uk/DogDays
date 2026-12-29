@@ -3,18 +3,21 @@
 //     a comic burst when one lands on a dog, jaws for a bite, a warning round a live bomb, and a stink cloud that looks like one.
 //     Cat Waves has its own version of this (waves/shotglow.js), so none of it runs there.
 // =====================================================================
-const PUNCH = {      // sc: how much bigger the shot is drawn. halo: the glow. tail: length and width. pop: the burst on a dog
-  blaster: { sc: 1, halo: 0, tail: [1.5, 0.75], pop: 1.7, c: 0x3fb2ff }, kibble: { sc: 1.75, halo: 1.0, tail: [1.5, 0.5], pop: 1.0, c: 0xffa23a }, tennis: { sc: 1.5, halo: 1.35, tail: [2.7, 0.72], pop: 1.9, c: 0xc8ff2e },
-  squeaky: { sc: 1.35, halo: 1.8, tail: [1.9, 0.9], pop: 2.8, c: 0xffcf2e }, bone: { sc: 1.45, halo: 2.0, tail: [1.7, 1.0], pop: 2.4, c: 0xffe9b0 }, frisbee: { sc: 1.55, halo: 1.9, tail: [2.5, 1.15], pop: 2.4, c: 0xff5a42 },
-  flea: { sc: 2.3, halo: 0.95, tail: [1.8, 0.42], pop: 0.85, c: 0xb4ff6a }, sniper: { sc: 1.9, halo: 1.4, tail: [5.5, 0.72], pop: 3.2, c: 0xffa040 }, hose: { sc: 1, halo: 0, tail: [0, 0], pop: 0, c: 0x5cc8ff }, hairball: { sc: 1.3, halo: 1.3, tail: [1.5, 0.7], pop: 1.6, c: 0xc79a80 },
+const PUNCH = {      // sc: how much bigger the shot is drawn. halo: the soft rim of light. pop: the burst on a dog. c: its colour, t: its trail if that's different
+  blaster: { sc: 1, halo: 0, pop: 1.7, c: 0x3fb2ff }, kibble: { sc: 1.75, halo: 0.7, pop: 1.0, c: 0xffa23a }, tennis: { sc: 1.5, halo: 1.05, pop: 1.9, c: 0xc8ff2e },
+  squeaky: { sc: 1.35, halo: 1.3, pop: 2.8, c: 0xffcf2e }, bone: { sc: 1.45, halo: 1.4, pop: 2.4, c: 0xffe9b0, t: 0xfff3d6 }, frisbee: { sc: 1.55, halo: 1.45, pop: 2.4, c: 0xff5a42 },
+  flea: { sc: 2.3, halo: 0.6, pop: 0.85, c: 0xb4ff6a }, sniper: { sc: 1.9, halo: 0.9, pop: 3.2, c: 0xffa040, t: 0xffc27a }, hose: { sc: 1, halo: 0, pop: 0, c: 0x5cc8ff }, hairball: { sc: 1.3, halo: 0.9, pop: 1.6, c: 0xc79a80 },
 };
 const EDGE = 0x0c0826, HEAT = [0xc8ff2e, 0xf2ff3a, 0xffc42e, 0xff7a2a], heatOf = b => HEAT[Math.min(3, b.heat | 0)];
 const inWaves = () => mode === 'waves' && state !== 'menu';
 // effects grow with the distance to the camera, so they're as clear in the arena view as they are over the shoulder
 const punchK = (x, z) => (inWaves() ? 1 : clamp(Math.hypot(camera.position.x - x, camera.position.y - 1, camera.position.z - z) / 19, 1, 1.7));
+const popLog = [];
 function popFX(x, y, z, c, s, life = 8) {
-  if (s <= 0 || calm()) return; s *= 0.84; const r = rand(0, 6.283), P = VX.POP;
-  vput(P, x, y, z, { s: s * 0.72, e: s * 1.32, r, life: life + 1, c: EDGE, a: 0.8, fade: 0.9 }); vput(P, x, y, z, { s: s * 0.55, e: s * 1.08, r, life: life + 2, c, a: 1, fade: 0.3, glow: 0.12 }); vput(P, x, y, z, { s: s * 0.32, e: s * 0.6, r: r + 0.3, life: life * 0.8, c: 0xffffff, a: 1, fade: 0.4 });
+  if (s <= 0 || calm()) return; s *= 0.8; const now = performance.now(); while (popLog.length && now - popLog[0][2] > 130) popLog.shift();
+  if (popLog.some(q => Math.abs(q[0] - x) < 1.2 && Math.abs(q[1] - z) < 1.2)) return; popLog.push([x, z, now]);      // one burst at a time in one place, not a pile of them
+  const r = rand(0, 6.283), P = VX.POP;
+  vput(P, x, y, z, { s: s * 0.72, e: s * 1.32, r, life: life + 1, c: EDGE, a: 0.85, fade: 0.35 }); vput(P, x, y, z, { s: s * 0.55, e: s * 1.08, r, life: life + 2, c, a: 1, fade: 0.3, glow: 0.12 }); vput(P, x, y, z, { s: s * 0.32, e: s * 0.6, r: r + 0.3, life: life * 0.8, c: 0xffffff, a: 1, fade: 0.4 });
 }
 { const b = muzzleFX; muzzleFX = function (p, w) { VX.sized(p ? punchK(p.x, p.z) : 1, () => b(p, w)); }; }
 { const b = bounceFX; bounceFX = function (type, x, z) {
@@ -32,14 +35,11 @@ function shotGlow(b) {
   const m = b.mesh, K = PUNCH[b.type]; if (!m || !K) return; const p = m.position, h = b.vx !== undefined ? Math.atan2(b.vx, b.vz) : b.h || 0, gold = b.owner && b.owner.golden;
   if (!b.big && K.sc !== 1 && b.type !== 'hose') { b.big = 1; m.scale.multiplyScalar(K.sc); }
   if (b.type === 'blaster') m.scale.setScalar((1 + (b.age || 0) * 0.008) * (1 + (punchK(p.x, p.z) - 1) * 0.6));
-  const X = Math.sin(h), Z = Math.cos(h), c = b.type === 'tennis' ? (gold && !b.heat ? 0xffd23f : heatOf(b)) : b.type === 'kibble' ? (b.age < 9 ? 0xffc04a : b.age < 18 ? 0xff9a3a : 0xc47a3c) : gold ? 0xffd23f : b.type === 'blaster' ? barkInk.hoop[1] : K.c, k = 1 + (punchK(p.x, p.z) - 1) * 0.35, hot = 1 + (b.type === 'tennis' ? Math.min(3, b.heat | 0) * 0.18 : 0);
-  // the glow sits just behind the shot as you see it, so the shot itself is always drawn over the top
-  const bx = p.x + _shotDir.x * 0.55, by = p.y + _shotDir.y * 0.55, bz = p.z + _shotDir.z * 0.55, H = K.halo * k * hot;
-  if (b.type === 'hose') return;
-  VX.now(VX.BLOB, p.x, 0.09, p.z, Math.max(0.55, K.halo * 0.6), 0x000000, 0.34, { m: 1 });
-  const L = K.tail[0] * k * hot * Math.min(1, (b.age || 0) / 5), W = K.tail[1] * k * hot;
-  if (L > 0.3) { const q = { dx: X, dy: 0, dz: Z, m: 2 }, o = (L + W) / 2 - W * 0.35; VX.now(VX.TAIL, bx - X * o, by - 0.05, bz - Z * o, W * 1.2, EDGE, 0.2, { ...q, st: L }); VX.now(VX.TAIL, bx - X * o, by, bz - Z * o, W * 0.72, c, 0.55, { ...q, st: L, glow: 0.2 }); }
-  if (H) { VX.now(VX.BLOB, bx, by, bz, H * 1.15, EDGE, 0.3); VX.now(VX.BLOB, bx, by, bz, H * 0.86, c, 0.52, { glow: 0.15 }); if (gold) VX.now(VX.SPARK, bx, by, bz, H * 1.15, 0xfff3b0, 0.55, { r: b.age * 0.12, glow: 0.8 }); }
+  const c = b.type === 'tennis' ? (gold && !b.heat ? 0xffd23f : heatOf(b)) : b.type === 'kibble' ? (b.age < 9 ? 0xffc04a : b.age < 18 ? 0xff9a3a : 0xc47a3c) : gold ? 0xffd23f : b.type === 'blaster' ? barkInk.hoop[1] : K.c, k = 1 + (punchK(p.x, p.z) - 1) * 0.35, hot = 1 + (b.type === 'tennis' ? Math.min(3, b.heat | 0) * 0.18 : 0);
+  if (b.type === 'hose') return; if (b.type !== 'blaster') TRL.add(b, b.type, p.x, p.y, p.z, gold ? 0xffd23f : K.t || c, k * hot * 0.9);
+  VX.now(VX.BLOB, p.x, 0.09, p.z, Math.max(0.55, K.halo * 0.7), 0x000000, 0.34, { m: 1 }); const H = K.halo * k * hot; if (!H) return;
+  // the rim sits just behind the shot as you see it, so the shot itself is always drawn over the top
+  const bx = p.x + _shotDir.x * 0.4, by = p.y + _shotDir.y * 0.4, bz = p.z + _shotDir.z * 0.4; VX.now(VX.BLOB, bx, by, bz, H * 1.25, c, 0.5, { glow: 0.1 }); if (gold) VX.now(VX.SPARK, bx, by, bz, H * 1.3, 0xfff3b0, 0.55, { r: b.age * 0.12, glow: 0.8 });
 }
 // a squeaky duck shows who it's after, so they get the chance to dodge
 function duckLock(b, t) {
@@ -87,11 +87,11 @@ const EMPTY = { blaster: [VX.PUFF, 0xe6f4ff, 2], kibble: [VX.CRUMB, 0xb07a40, 5]
 sfx.boneCatch = id => { const p = players[id]; if (!p) return; const x = p.x + Math.sin(p.angle) * 1.1, z = p.z + Math.cos(p.angle) * 1.1; vput(VX.RING, x, 1.6, z, { s: 2.6, e: 0.4, life: 9, c: 0xfff1c4, a: 0.9, glow: 0.4 }); vput(VX.SPARK, x, 1.8, z, { s: 0.5, e: 1.9, life: 10, c: 0xfffbe6, glow: 1 }); soundAt(p.x, p.z, () => wplay('rc_bone', 0.8, 1.25)); }; SFX_OK.add('boneCatch');
 
 onFrame(function (dt, t) {
-  if (inWaves() || state === 'menu') { VX.flush(); return; } const d = paused && netRole !== 'client' ? 0 : dt * timeScale * (killcam && netRole !== 'client' ? 0.3 : 1); camera.getWorldDirection(_shotDir);
+  if (inWaves() || state === 'menu') { VX.flush(); if (state === 'menu') TRL.clear(); return; } const d = paused && netRole !== 'client' ? 0 : dt * timeScale * (killcam && netRole !== 'client' ? 0.3 : 1); camera.getWorldDirection(_shotDir);
   try {
     gasFX(d, t); for (const L of [bullets, clientBullets.values()]) for (const b of L) { if (b.mesh && ['bomb', 'stink', 'cluster', 'bomblet'].includes(b.type)) bombWarn(b.mesh, b.type, 90 - (b.age || 0), t); else { shotGlow(b); if (b.type === 'squeaky' && b.mesh) duckLock(b, t); } }
     for (const b of bombs) bombWarn(b.mesh, b.kind, b.fuse, t); const me = localDog();
     if (state === 'playing' || state === 'roundEnd') for (const p of players) { if (!p.alive || !p.model) { p._bit = 0; continue; } if (p.biteAnim > (p._bit || 0) + 3) biteFX(p); p._bit = p.biteAnim; if (p.weapon === 'sniper' && state === 'playing' && !p.carrying) laserLine(p, p === me, t); }
   } catch (e) { if (!VX.warned2) { VX.warned2 = 1; console.warn('weapon punch', e); } }
-  VX.flush();
+  VX.flush(); TRL.flush(d);
 });

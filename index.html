@@ -10920,7 +10920,7 @@ onFrame(function (dt, t) {
 (function storePanels() {
   const panel = (id, title, body) => { const o = document.createElement('div'); o.id = id; o.className = 'overlay hidden'; o.style.zIndex = 41; o.innerHTML = `<div class="panel sp"><h2>${title}</h2><div class="spBody">${body}</div><div class="row" style="margin-top:12px"><button class="big spClose" style="margin-top:0">Done</button></div></div>`; document.body.appendChild(o); o.querySelector('.spClose').addEventListener('click', () => hide(id)); o.addEventListener('click', e => { if (e.target === o) hide(id); }); return o; };
   const T = panel('trophies', '🏆 Trophies', ''); panel('credits', '🎬 Credits', `
-    <h3>DogDays</h3><p>Version 1.13, online version ${NET.ver}. Created and directed by <b>richardy21uk</b>.</p><p>Code, 3D scenery, weapons, textures, music and sound effects made with <b>Claude</b>, Anthropic's AI model, under their direction.</p>
+    <h3>DogDays</h3><p>Version 1.14, online version ${NET.ver}. Created and directed by <b>richardy21uk</b>.</p><p>Code, 3D scenery, weapons, textures, music and sound effects made with <b>Claude</b>, Anthropic's AI model, under their direction.</p>
     <h3>Built with</h3><p><b>three.js</b> r160 · MIT licence · © 2010–2023 three.js authors<br><b>PeerJS</b> 1.5.4 · MIT licence · © 2015 Michelle Bu and Eric Zhang</p><p>Announcer voice made by <b>richardy21uk</b> with <b>Chatterbox</b> by Resemble AI.</p>
     <h3>Good to know</h3><p>Contains cartoon violence, with optional blood you can swap for fluff in Settings. Flashing effects can be reduced in Settings. Your progress is saved in this browser only, and the game keeps no personal data about you. Online matches connect browsers directly where they can, and through a relay service where they can't, so people you play with may be able to see your internet address.</p><p class="fine">No real dogs were barked at in the making of this game.</p>`);
   const draw = () => { const n = Object.keys(troph.got).length; T.querySelector('h2').textContent = `Trophies: ${n} of ${TROPHY.length}`; T.querySelector('.spBody').innerHTML = '<div class="tGrid">' + TROPHY.map(([id, ic, nm, d, goal]) => { const g = troph.got[id], p = goal ? Math.min(goal, tProg(id)) : 0; return `<div class="tr ${g ? 'got' : ''}"><span>${ic}</span><div><b>${nm}</b><i>${d}</i>${goal && !g ? `<div class="tb"><u style="width:${p / goal * 100}%"></u></div><small>${p}/${goal}</small>` : ''}</div></div>`; }).join('') + '</div>'; };
@@ -12117,15 +12117,11 @@ function muzzleFX(p, w) {
 // ---------- in flight ----------
 // the bark's colours. Cat Waves swaps these for each dog's own just before drawing its flash or its hit
 const BARK_INK = { hoop: [0x9fe4ff, 0x4fb8ff, 0x2a8cff], arc: 0xb0e4ff }; let barkInk = BARK_INK;
+// the odd bit that comes off a shot. The trail itself is a ribbon: see fx/shot-trails.js
 const TRAIL = {
-  tennis: (x, y, z, d, L) => { vput(VX.STREAK, x, y, z, { ...d, m: 2, s: 0.34, e: 0.05, st: L, life: 13, c: 0xd4ff3a, a: 0.5, glow: 0.6 }); if (dice() < 0.18) vput(VX.FUZZ, x, y, z, { vy: -0.004, s: 0.12, life: 26, c: 0xe4ff7a, a: 0.8 }); },
-  squeaky: (x, y, z, d, L) => { vput(VX.STREAK, x, y, z, { ...d, m: 2, s: 0.4, e: 0.05, st: L, life: 15, c: 0xffcf3a, a: 0.45, glow: 0.7 }); if (dice() < 0.3) vput(VX.PUFF, x, y, z, { vy: 0.01, s: 0.2, e: 0.6, life: 26, c: 0xfff6da, a: 0.45, in: 2 }); },
-  bone: (x, y, z, d, L, b) => { const p = b.mesh.position, a = b.mesh.rotation.y; for (const s of [-1, 1]) { const tx = p.x + Math.sin(a) * 0.42 * s, tz = p.z + Math.cos(a) * 0.42 * s, q = s < 0 ? '_u' : '_w', o = b[q]; if (o) { const ux = tx - o[0], uz = tz - o[1], D = Math.hypot(ux, uz); if (D > 0.05 && D < 4) vput(VX.STREAK, (tx + o[0]) / 2, p.y, (tz + o[1]) / 2, { m: 2, dx: ux / D, dy: 0, dz: uz / D, r: 0, s: 0.2, e: 0.04, st: D * 1.3, life: 11, c: 0xfff1cf, a: 0.6, glow: 0.4 }); } b[q] = [tx, tz]; } },
-  frisbee: (x, y, z, d, L, b) => { for (const s of [-1, 1]) vput(VX.STREAK, x - d.dz * 0.32 * s, y, z + d.dx * 0.32 * s, { ...d, m: 2, s: 0.13, e: 0.02, st: L, life: 16, c: s < 0 ? 0xff5a4a : 0xffffff, a: 0.75, glow: 0.7 }); },
-  sniper: (x, y, z, d, L) => { vput(VX.STREAK, x, y, z, { ...d, m: 2, s: 0.2, e: 0.02, st: L * 1.5, life: 12, c: 0xffe2c4, glow: 1.8 }); vput(VX.STREAK, x, y, z, { ...d, m: 2, s: 0.42, e: 0.5, st: L * 1.6, life: 30, c: 0xff8a50, c2: 0xb8a89c, a: 0.4, glow: 0.25, vy: 0.003 }); },
-  flea: (x, y, z, d, L) => vput(VX.STREAK, x, y, z, { ...d, m: 2, s: 0.09, e: 0.02, st: L, life: 5, c: 0xffd9a8, a: 0.8, glow: 0.8 }),
+  tennis: (x, y, z) => { if (dice() < 0.12) vput(VX.FUZZ, x, y, z, { vy: -0.004, s: 0.11, life: 24, c: 0xe4ff7a, a: 0.7 }); },
+  squeaky: (x, y, z) => { if (dice() < 0.08) vput(VX.FEATHER, x, y, z, { vy: -0.004, s: 0.14, life: 30, c: 0xffe88a, a: 0.8, vr: 0.05 }); },
   hose: () => {},      // drawn as one jet: see fx/water-jet.js
-  kibble: (x, y, z, d, L) => { if (dice() < 0.5) vput(VX.STREAK, x, y, z, { ...d, m: 2, s: 0.14, e: 0.02, st: L, life: 7, c: 0xc99460, a: 0.5 }); },
 };
 function trailFX(dt) {
   if (dt <= 0) return; const go = b => { const m = b.mesh; if (!m || !TRAIL[b.type]) return; const p = m.position; if (b._tx === undefined) { const back = Math.min(1.6, b.vx !== undefined ? b.speed * b.age : 1.2), h = b.vx !== undefined ? Math.atan2(b.vx, b.vz) : b.h || 0; b._tx = p.x - Math.sin(h) * back; b._ty = p.y; b._tz = p.z - Math.cos(h) * back; if (b.type === 'hose') m.visible = false; }
@@ -12265,7 +12261,7 @@ const WATER = (() => {
 // the ordinary modes: every dog's shots strung together, whoever is hosting. On a friend's screen a shot doesn't say whose it is, so it goes to the nearest hose when it first turns up
 const hoseLines = new Map();
 onFrame(function (dt) {
-  if (mode === 'waves') { if (!inAir()) WATER.flush(0); return; } try {
+  if (mode === 'waves') { if (!inAir()) { WATER.flush(0); TRL.clear(); } return; } try {
     for (const L of hoseLines.values()) L.length = 0; const add = (b, o) => { if (o) (hoseLines.get(o) || hoseLines.set(o, []).get(o)).push(b); };
     for (const b of bullets) if (b.type === 'hose') add(b, b.owner);
     for (const b of clientBullets.values()) if (b.type === 'hose') { if (b._of === undefined) { b._of = null; let d = 49; for (const p of players) { const q = (p.x - b.mesh.position.x) ** 2 + (p.z - b.mesh.position.z) ** 2; if (p.weapon === 'hose' && q < d) { d = q; b._of = p; } } } add(b, b._of); }
@@ -12276,6 +12272,56 @@ onFrame(function (dt) {
     WATER.flush(d);
   } catch (e) { if (!WATER.warned) { WATER.warned = 1; console.warn('water', e); } }
 });
+// =====================================================================
+// SHOT TRAILS: one clean ribbon behind each shot, in every mode. It remembers where the shot has really been, so it starts at the shot, bends round a bounce,
+//     is as wide as the shot at the front and comes to a point at the back. When the shot lands its trail catches it up instead of vanishing.
+// =====================================================================
+const TRL = (() => {
+  // w: how wide at the shot. l: how long. a: how solid. hot: how white the middle is. rail: two thin lines off the edges instead, for a disc
+  const LOOK = { tennis: { w: 0.62, l: 4.4, a: 0.6, hot: 0.5 }, kibble: { w: 0.3, l: 1.5, a: 0.45, hot: 0.2 }, squeaky: { w: 0.55, l: 2.2, a: 0.4, hot: 0.35 }, bone: { w: 0.7, l: 3, a: 0.45, hot: 0.45 }, frisbee: { w: 1.1, l: 3.4, a: 0.7, hot: 0.3, rail: 1 }, flea: { w: 0.24, l: 2, a: 0.7, hot: 0.4 }, sniper: { w: 0.42, l: 7, a: 0.85, hot: 1 }, back: { w: 0.4, l: 1.6, a: 0.5, hot: 0.3 } };
+  const MAX = touchMode ? 130 : 420, PTS = 12, n = MAX * PTS * 2, geo = new THREE.BufferGeometry(), att = (k, s) => { const a = new THREE.BufferAttribute(new Float32Array(n * s), s); a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(k, a); return a; }, aP = att('position', 3), aQ = att('aQ', 4), aC = att('aC', 4), ix = [];
+  for (let d = 0; d < MAX; d++) for (let i = 0; i < PTS - 1; i++) { const a = (d * PTS + i) * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } geo.setIndex(ix);
+  // aQ: across (-1 to 1), how far back (0 at the shot), how solid, how white the middle. aC: colour, and which kind (0 trail, 1 rails, 2 a beam)
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: 'attribute vec4 aQ, aC; varying vec4 vQ, vC; void main(){ vQ = aQ; vC = aC; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec4 vQ, vC; void main(){ float e = 1.0 - abs(vQ.x), f = vQ.y, a, c;
+      if (vC.w < 0.5) { a = smoothstep(0.0, 0.7, e) * (1.0 - f) * (1.0 - 0.45 * f); c = smoothstep(0.55, 1.0, e) * (1.0 - f); }
+      else if (vC.w < 1.5) { float r = abs(abs(vQ.x) - 0.82); a = (smoothstep(0.18, 0.04, r) + 0.16 * smoothstep(0.0, 0.3, e)) * (1.0 - f) * (1.0 - f); c = smoothstep(0.12, 0.0, r) * (1.0 - f); }
+      else { a = smoothstep(0.0, 0.8, e) * smoothstep(0.0, 0.06, f) * smoothstep(1.0, 0.45, f); c = smoothstep(0.5, 0.95, e); }
+      gl_FragColor = vec4(mix(vC.rgb, vec3(1.0), c * vQ.w), a * vQ.z); if (gl_FragColor.a < 0.004) discard;
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` });
+  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 12; mesh.visible = false; scene.add(mesh);
+  const act = new Map(), lines = [], cols = new Map(), cc = new THREE.Color(), rgb = h => { let c = cols.get(h); if (!c) { cc.setHex(h); cols.set(h, c = [cc.r, cc.g, cc.b]); } return c; }, V = []; let nd = 0;
+  for (let i = 0; i < PTS; i++) V.push([0, 0, 0, 0]);
+  function ribbon(m, len, w, col, a, hot, kind, loose) {      // V[0..m-1]: the points, front first
+    if (nd >= MAX || m < 2 || a <= 0.01) return; const o = nd++ * PTS * 2, C = rgb(col), cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
+    for (let i = 0; i < PTS; i++) {
+      const j = Math.min(i, m - 1), p = V[j], q = V[Math.max(0, j - 1)], r = V[Math.min(m - 1, j + 1)], tx = r[0] - q[0], ty = r[1] - q[1], tz = r[2] - q[2], vx = p[0] - cx, vy = p[1] - cy, vz = p[2] - cz;
+      const sx = ty * vz - tz * vy, sy = tz * vx - tx * vz, sz = tx * vy - ty * vx, l = Math.hypot(sx, sy, sz) || 1, f = Math.min(1, p[3] / len), W = w * 0.5 * (kind === 2 ? 1 : kind === 1 ? 1 - 0.55 * f : 1 - 0.94 * f) * (loose && i === 0 ? 0 : 1) / l;
+      for (let s = 0; s < 2; s++) { const k = s ? W : -W, u = o + i * 2 + s; aP.setXYZ(u, p[0] + sx * k, p[1] + sy * k, p[2] + sz * k); aQ.setXYZW(u, s ? 1 : -1, f, a, hot); aC.setXYZW(u, C[0], C[1], C[2], kind); }
+    }
+  }
+  // called for every shot on every frame. k: bigger or smaller than usual. a: softer for friends' shots
+  function add(b, type, x, y, z, col, k = 1, a = 1) {
+    const K = LOOK[type]; if (!K) return; let T = act.get(b); if (!T) { if (act.size >= MAX) return; act.set(b, T = { h: [], x, y, z }); }
+    if (Math.abs(x - T.x) + Math.abs(z - T.z) > 8) T.h.length = 0; T.K = K; T.x = x; T.y = y; T.z = z; T.col = col; T.k = k; T.a = a; T.on = true; T.f = 0;
+    const L = K.l * k, h = T.h, l = h[0]; if (!l || Math.hypot(x - l[0], y - l[1], z - l[2]) > L / (PTS - 3)) { h.unshift([x, y, z]); if (h.length > PTS) h.pop(); }
+  }
+  // a straight beam from one point to another
+  const line = (x, y, z, x2, y2, z2, w, col, a, hot = 1) => { lines.push([x, y, z, x2, y2, z2, w, col, a, hot]); };
+  function flush(dt = 0) {
+    for (const [b, T] of act) {
+      if (!T.on) { T.f += dt / 7; if (T.f >= 1) { act.delete(b); continue; } } T.on = false; const L = T.K.l * T.k * (1 - T.f), h = T.h, set = (i, x, y, z, d) => { const v = V[i]; v[0] = x; v[1] = y; v[2] = z; v[3] = d; }; set(0, T.x, T.y, T.z, 0); let m = 1, d = 0, px = T.x, py = T.y, pz = T.z;
+      for (let i = 0; i < h.length && m < PTS; i++) { const q = h[i], s = Math.hypot(q[0] - px, q[1] - py, q[2] - pz); if (s < 0.02) continue; if (d + s >= L) { const u = (L - d) / s; set(m++, px + (q[0] - px) * u, py + (q[1] - py) * u, pz + (q[2] - pz) * u, L); d = L; break; } d += s; set(m++, q[0], q[1], q[2], d); px = q[0]; py = q[1]; pz = q[2]; }
+      if (d > 0.15) ribbon(m, d, T.K.w * T.k * (1 - T.f * 0.7), T.col, T.K.a * T.a * (1 - T.f * 0.6) * Math.min(1, d / 1.2), T.K.hot, T.K.rail ? 1 : 0, T.f > 0);
+    }
+    for (const q of lines) { const D = Math.hypot(q[3] - q[0], q[4] - q[1], q[5] - q[2]); for (let i = 0; i < PTS; i++) { const u = i / (PTS - 1), v = V[i]; v[0] = q[0] + (q[3] - q[0]) * u; v[1] = q[1] + (q[4] - q[1]) * u; v[2] = q[2] + (q[5] - q[2]) * u; v[3] = u * D; } ribbon(PTS, D, q[6], q[7], q[8], q[9], 2); } lines.length = 0;
+    mesh.visible = nd > 0; geo.setDrawRange(0, nd * (PTS - 1) * 6); if (nd) for (const a of [aP, aQ, aC]) { if (a.clearUpdateRanges) { a.clearUpdateRanges(); a.addUpdateRange(0, nd * PTS * 2 * a.itemSize); } a.needsUpdate = true; } nd = 0;
+  }
+  return { add, line, flush, clear: () => { act.clear(); lines.length = 0; flush(0); }, mesh, LOOK, get n() { return act.size; } };
+})();
 // 54. WEAPON SOUNDS: made once from layers (snap, body, character, moving parts, tail), three takes of each,
 //     so no two shots are quite the same. Your own dog's bark still goes on top.
 // =====================================================================
@@ -12406,18 +12452,21 @@ Object.assign(window.__dbgX = window.__dbgX || {}, { imp: (...a) => impactFx(...
 //     a comic burst when one lands on a dog, jaws for a bite, a warning round a live bomb, and a stink cloud that looks like one.
 //     Cat Waves has its own version of this (waves/shotglow.js), so none of it runs there.
 // =====================================================================
-const PUNCH = {      // sc: how much bigger the shot is drawn. halo: the glow. tail: length and width. pop: the burst on a dog
-  blaster: { sc: 1, halo: 0, tail: [1.5, 0.75], pop: 1.7, c: 0x3fb2ff }, kibble: { sc: 1.75, halo: 1.0, tail: [1.5, 0.5], pop: 1.0, c: 0xffa23a }, tennis: { sc: 1.5, halo: 1.35, tail: [2.7, 0.72], pop: 1.9, c: 0xc8ff2e },
-  squeaky: { sc: 1.35, halo: 1.8, tail: [1.9, 0.9], pop: 2.8, c: 0xffcf2e }, bone: { sc: 1.45, halo: 2.0, tail: [1.7, 1.0], pop: 2.4, c: 0xffe9b0 }, frisbee: { sc: 1.55, halo: 1.9, tail: [2.5, 1.15], pop: 2.4, c: 0xff5a42 },
-  flea: { sc: 2.3, halo: 0.95, tail: [1.8, 0.42], pop: 0.85, c: 0xb4ff6a }, sniper: { sc: 1.9, halo: 1.4, tail: [5.5, 0.72], pop: 3.2, c: 0xffa040 }, hose: { sc: 1, halo: 0, tail: [0, 0], pop: 0, c: 0x5cc8ff }, hairball: { sc: 1.3, halo: 1.3, tail: [1.5, 0.7], pop: 1.6, c: 0xc79a80 },
+const PUNCH = {      // sc: how much bigger the shot is drawn. halo: the soft rim of light. pop: the burst on a dog. c: its colour, t: its trail if that's different
+  blaster: { sc: 1, halo: 0, pop: 1.7, c: 0x3fb2ff }, kibble: { sc: 1.75, halo: 0.7, pop: 1.0, c: 0xffa23a }, tennis: { sc: 1.5, halo: 1.05, pop: 1.9, c: 0xc8ff2e },
+  squeaky: { sc: 1.35, halo: 1.3, pop: 2.8, c: 0xffcf2e }, bone: { sc: 1.45, halo: 1.4, pop: 2.4, c: 0xffe9b0, t: 0xfff3d6 }, frisbee: { sc: 1.55, halo: 1.45, pop: 2.4, c: 0xff5a42 },
+  flea: { sc: 2.3, halo: 0.6, pop: 0.85, c: 0xb4ff6a }, sniper: { sc: 1.9, halo: 0.9, pop: 3.2, c: 0xffa040, t: 0xffc27a }, hose: { sc: 1, halo: 0, pop: 0, c: 0x5cc8ff }, hairball: { sc: 1.3, halo: 0.9, pop: 1.6, c: 0xc79a80 },
 };
 const EDGE = 0x0c0826, HEAT = [0xc8ff2e, 0xf2ff3a, 0xffc42e, 0xff7a2a], heatOf = b => HEAT[Math.min(3, b.heat | 0)];
 const inWaves = () => mode === 'waves' && state !== 'menu';
 // effects grow with the distance to the camera, so they're as clear in the arena view as they are over the shoulder
 const punchK = (x, z) => (inWaves() ? 1 : clamp(Math.hypot(camera.position.x - x, camera.position.y - 1, camera.position.z - z) / 19, 1, 1.7));
+const popLog = [];
 function popFX(x, y, z, c, s, life = 8) {
-  if (s <= 0 || calm()) return; s *= 0.84; const r = rand(0, 6.283), P = VX.POP;
-  vput(P, x, y, z, { s: s * 0.72, e: s * 1.32, r, life: life + 1, c: EDGE, a: 0.8, fade: 0.9 }); vput(P, x, y, z, { s: s * 0.55, e: s * 1.08, r, life: life + 2, c, a: 1, fade: 0.3, glow: 0.12 }); vput(P, x, y, z, { s: s * 0.32, e: s * 0.6, r: r + 0.3, life: life * 0.8, c: 0xffffff, a: 1, fade: 0.4 });
+  if (s <= 0 || calm()) return; s *= 0.8; const now = performance.now(); while (popLog.length && now - popLog[0][2] > 130) popLog.shift();
+  if (popLog.some(q => Math.abs(q[0] - x) < 1.2 && Math.abs(q[1] - z) < 1.2)) return; popLog.push([x, z, now]);      // one burst at a time in one place, not a pile of them
+  const r = rand(0, 6.283), P = VX.POP;
+  vput(P, x, y, z, { s: s * 0.72, e: s * 1.32, r, life: life + 1, c: EDGE, a: 0.85, fade: 0.35 }); vput(P, x, y, z, { s: s * 0.55, e: s * 1.08, r, life: life + 2, c, a: 1, fade: 0.3, glow: 0.12 }); vput(P, x, y, z, { s: s * 0.32, e: s * 0.6, r: r + 0.3, life: life * 0.8, c: 0xffffff, a: 1, fade: 0.4 });
 }
 { const b = muzzleFX; muzzleFX = function (p, w) { VX.sized(p ? punchK(p.x, p.z) : 1, () => b(p, w)); }; }
 { const b = bounceFX; bounceFX = function (type, x, z) {
@@ -12435,14 +12484,11 @@ function shotGlow(b) {
   const m = b.mesh, K = PUNCH[b.type]; if (!m || !K) return; const p = m.position, h = b.vx !== undefined ? Math.atan2(b.vx, b.vz) : b.h || 0, gold = b.owner && b.owner.golden;
   if (!b.big && K.sc !== 1 && b.type !== 'hose') { b.big = 1; m.scale.multiplyScalar(K.sc); }
   if (b.type === 'blaster') m.scale.setScalar((1 + (b.age || 0) * 0.008) * (1 + (punchK(p.x, p.z) - 1) * 0.6));
-  const X = Math.sin(h), Z = Math.cos(h), c = b.type === 'tennis' ? (gold && !b.heat ? 0xffd23f : heatOf(b)) : b.type === 'kibble' ? (b.age < 9 ? 0xffc04a : b.age < 18 ? 0xff9a3a : 0xc47a3c) : gold ? 0xffd23f : b.type === 'blaster' ? barkInk.hoop[1] : K.c, k = 1 + (punchK(p.x, p.z) - 1) * 0.35, hot = 1 + (b.type === 'tennis' ? Math.min(3, b.heat | 0) * 0.18 : 0);
-  // the glow sits just behind the shot as you see it, so the shot itself is always drawn over the top
-  const bx = p.x + _shotDir.x * 0.55, by = p.y + _shotDir.y * 0.55, bz = p.z + _shotDir.z * 0.55, H = K.halo * k * hot;
-  if (b.type === 'hose') return;
-  VX.now(VX.BLOB, p.x, 0.09, p.z, Math.max(0.55, K.halo * 0.6), 0x000000, 0.34, { m: 1 });
-  const L = K.tail[0] * k * hot * Math.min(1, (b.age || 0) / 5), W = K.tail[1] * k * hot;
-  if (L > 0.3) { const q = { dx: X, dy: 0, dz: Z, m: 2 }, o = (L + W) / 2 - W * 0.35; VX.now(VX.TAIL, bx - X * o, by - 0.05, bz - Z * o, W * 1.2, EDGE, 0.2, { ...q, st: L }); VX.now(VX.TAIL, bx - X * o, by, bz - Z * o, W * 0.72, c, 0.55, { ...q, st: L, glow: 0.2 }); }
-  if (H) { VX.now(VX.BLOB, bx, by, bz, H * 1.15, EDGE, 0.3); VX.now(VX.BLOB, bx, by, bz, H * 0.86, c, 0.52, { glow: 0.15 }); if (gold) VX.now(VX.SPARK, bx, by, bz, H * 1.15, 0xfff3b0, 0.55, { r: b.age * 0.12, glow: 0.8 }); }
+  const c = b.type === 'tennis' ? (gold && !b.heat ? 0xffd23f : heatOf(b)) : b.type === 'kibble' ? (b.age < 9 ? 0xffc04a : b.age < 18 ? 0xff9a3a : 0xc47a3c) : gold ? 0xffd23f : b.type === 'blaster' ? barkInk.hoop[1] : K.c, k = 1 + (punchK(p.x, p.z) - 1) * 0.35, hot = 1 + (b.type === 'tennis' ? Math.min(3, b.heat | 0) * 0.18 : 0);
+  if (b.type === 'hose') return; if (b.type !== 'blaster') TRL.add(b, b.type, p.x, p.y, p.z, gold ? 0xffd23f : K.t || c, k * hot * 0.9);
+  VX.now(VX.BLOB, p.x, 0.09, p.z, Math.max(0.55, K.halo * 0.7), 0x000000, 0.34, { m: 1 }); const H = K.halo * k * hot; if (!H) return;
+  // the rim sits just behind the shot as you see it, so the shot itself is always drawn over the top
+  const bx = p.x + _shotDir.x * 0.4, by = p.y + _shotDir.y * 0.4, bz = p.z + _shotDir.z * 0.4; VX.now(VX.BLOB, bx, by, bz, H * 1.25, c, 0.5, { glow: 0.1 }); if (gold) VX.now(VX.SPARK, bx, by, bz, H * 1.3, 0xfff3b0, 0.55, { r: b.age * 0.12, glow: 0.8 });
 }
 // a squeaky duck shows who it's after, so they get the chance to dodge
 function duckLock(b, t) {
@@ -12490,13 +12536,13 @@ const EMPTY = { blaster: [VX.PUFF, 0xe6f4ff, 2], kibble: [VX.CRUMB, 0xb07a40, 5]
 sfx.boneCatch = id => { const p = players[id]; if (!p) return; const x = p.x + Math.sin(p.angle) * 1.1, z = p.z + Math.cos(p.angle) * 1.1; vput(VX.RING, x, 1.6, z, { s: 2.6, e: 0.4, life: 9, c: 0xfff1c4, a: 0.9, glow: 0.4 }); vput(VX.SPARK, x, 1.8, z, { s: 0.5, e: 1.9, life: 10, c: 0xfffbe6, glow: 1 }); soundAt(p.x, p.z, () => wplay('rc_bone', 0.8, 1.25)); }; SFX_OK.add('boneCatch');
 
 onFrame(function (dt, t) {
-  if (inWaves() || state === 'menu') { VX.flush(); return; } const d = paused && netRole !== 'client' ? 0 : dt * timeScale * (killcam && netRole !== 'client' ? 0.3 : 1); camera.getWorldDirection(_shotDir);
+  if (inWaves() || state === 'menu') { VX.flush(); if (state === 'menu') TRL.clear(); return; } const d = paused && netRole !== 'client' ? 0 : dt * timeScale * (killcam && netRole !== 'client' ? 0.3 : 1); camera.getWorldDirection(_shotDir);
   try {
     gasFX(d, t); for (const L of [bullets, clientBullets.values()]) for (const b of L) { if (b.mesh && ['bomb', 'stink', 'cluster', 'bomblet'].includes(b.type)) bombWarn(b.mesh, b.type, 90 - (b.age || 0), t); else { shotGlow(b); if (b.type === 'squeaky' && b.mesh) duckLock(b, t); } }
     for (const b of bombs) bombWarn(b.mesh, b.kind, b.fuse, t); const me = localDog();
     if (state === 'playing' || state === 'roundEnd') for (const p of players) { if (!p.alive || !p.model) { p._bit = 0; continue; } if (p.biteAnim > (p._bit || 0) + 3) biteFX(p); p._bit = p.biteAnim; if (p.weapon === 'sniper' && state === 'playing' && !p.carrying) laserLine(p, p === me, t); }
   } catch (e) { if (!VX.warned2) { VX.warned2 = 1; console.warn('weapon punch', e); } }
-  VX.flush();
+  VX.flush(); TRL.flush(d);
 });
 // 55. FACES: blinking, looking, squinting, grinning, panting. Each dog's face is a set of dials (see the head builder);
 //     this works out how it feels and turns them, a little at a time so nothing snaps.
@@ -14997,7 +15043,7 @@ function ptAsk(on) { ptBox.classList.toggle('hidden', !on); $('ptSay').value = '
 // ---------- the report ----------
 const CAUSE = { cat: 'a cat', zone: 'the ring', strike: 'lightning', mower: 'the lawnmower', wave: 'a wave', fell: 'unknown', ...Object.fromEntries(SPECIALS.map(s => [s.id, s.name])) }, causeName = c => (own(WEAPONS, c) ? WEAPONS[c].name : CAUSE[c] || c), clock = s => (s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`), mean = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 function ptReport() {
-  const all = [['You', PT.log], ...Object.entries(PT.pals)].filter(([, L]) => L.length), out = [`DogDays playtest report, ${new Date().toISOString().slice(0, 10)}`, `Version 1.13, online version ${NET.ver}`, '']; if (!all.length) return 'Nothing recorded yet. Play a match first.';
+  const all = [['You', PT.log], ...Object.entries(PT.pals)].filter(([, L]) => L.length), out = [`DogDays playtest report, ${new Date().toISOString().slice(0, 10)}`, `Version 1.14, online version ${NET.ver}`, '']; if (!all.length) return 'Nothing recorded yet. Play a match first.';
   for (const [who, L] of all) {
     const done = L.filter(r => r.how === 'finished'), D = {}; for (const r of L) for (const [c] of r.deaths) D[c] = (D[c] || 0) + 1; const top = Object.entries(D).sort((a, b) => b[1] - a[1]).slice(0, 5), fun = L.filter(r => r.fun), rounds = L.flatMap(r => r.rounds), last = L[L.length - 1];
     out.push(`=== ${who} (${L.length} ${L.length === 1 ? 'match' : 'matches'}, ${L.length - done.length} left early) ===`, `Playing on: ${last.by}, ${last.size}, graphics ${last.gfx}, camera ${last.view}`, `Match length: ${clock(Math.round(mean(L.map(r => r.secs))))} on average. Rounds: ${rounds.length ? clock(Math.round(mean(rounds))) : 'none'}`, `Time spent alive: ${Math.round(100 * L.reduce((a, r) => a + r.alive, 0) / Math.max(1, L.reduce((a, r) => a + r.secs, 0)))}%`, `Frame rate: ${Math.round(mean(L.map(r => r.fps)))} on average, ${Math.min(...L.map(r => r.low))} at worst`, `Knocked out by: ${top.map(([c, n]) => `${causeName(c)} ${n}`).join(', ') || 'nobody'}`, `Fun: ${fun.length ? mean(fun.map(r => r.fun)).toFixed(1) + ' out of 4' : 'no answers'}`);
@@ -15947,7 +15993,7 @@ function stepBang(dt) {
 }
 const F_HEAVY = new Set(['fat', 'piano', 'trojan', 'snip', 'yarn']);
 function hitWith(b, f, x, z, H) {      // what a shot does once it has hit. True: it's used up
-  const fast = b.k === 'flea' || b.k === 'hose'; if (b.k !== 'back' && b.k !== 'hose' && (!fast || r01() < 0.4)) SHO.pop(x, z, SHO.ink(b), (b.sc > 3 ? 5 : fast ? 1.7 : 2.5) * (b.small ? 0.6 : 1), b.c); if (b.k === 'back') sparkFX(x, z, 0x9dffa8, 2); else if (HIT[b.k] && b.k !== 'frisbee' && !b.small && VX.n < (b.c.p === localDog() ? 620 : 380) && (!fast || r01() < (b.k === 'hose' ? 0.8 : 0.3))) { const l = Math.hypot(b.vx, b.vz) || 1; if (b.k === 'blaster') barkInk = barkSet(b.c.p); HIT[b.k](x, b.k === 'hose' ? 2 : CWF.y, b.k === 'hose' ? z + 0.7 : z, -b.vx / l, -b.vz / l); barkInk = BARK_INK; } if (r01() < (fast ? 0.1 : 0.3)) cwSnd('hit_' + (b.k === 'back' ? 'blaster' : b.k), x, 0.3);
+  const fast = b.k === 'flea' || b.k === 'hose'; let fresh = true; if (b.k !== 'back' && b.k !== 'hose' && (!fast || r01() < 0.4)) fresh = SHO.pop(x, z, SHO.ink(b), (b.sc > 3 ? 5 : fast ? 1.7 : 2.5) * (b.small ? 0.6 : 1), b.c); if (b.k === 'back') sparkFX(x, z, 0x9dffa8, 2); else if (HIT[b.k] && b.k !== 'frisbee' && !b.small && VX.n < (b.c.p === localDog() ? 620 : 380) && (fresh || r01() < 0.2) && (!fast || r01() < (b.k === 'hose' ? 0.8 : 0.3))) { const l = Math.hypot(b.vx, b.vz) || 1; if (b.k === 'blaster') barkInk = barkSet(b.c.p); HIT[b.k](x, b.k === 'hose' ? 2 : CWF.y, b.k === 'hose' ? z + 0.7 : z, -b.vx / l, -b.vz / l); barkInk = BARK_INK; } if (r01() < (fast ? 0.1 : 0.3)) cwSnd('hit_' + (b.k === 'back' ? 'blaster' : b.k), x, 0.3);
   if (b.splash) { boomFX(x, z, 0.55, 0xffd23f); if (H) for (const g of foes.slice()) if (g !== f && Math.hypot(g.x - x, g.z - z) < b.splash + g.r) hitFoe(g, b.dmg * 0.5, b.c); }
   if (b.hop) { let n = null, bd = 150; for (const g of foes) if (g !== f && !g.dead && cwIn(g)) { const d = (g.x - x) ** 2 + (g.z - z) ** 2; if (d < bd) { bd = d; n = g; } } if (!n && cwBoss && f !== cwBoss) n = cwBoss; if (n) { b.hop--; const l = Math.hypot(n.x - b.x, n.z - b.z) || 1; b.vx = (n.x - b.x) / l; b.vz = (n.z - b.z) / l; b.t = Math.min(b.t, 30); b.dmg *= 1.15; b.heat = (b.heat | 0) + 1; return false; } return true; }
   if (b.pierce) { b.hit.set(f === cwBoss ? -1 : f.id, 1); if (b.full) b.dmg *= 1.2; return --b.pierce <= 0 && (b.k === 'frisbee' || b.k === 'pup'); } return true;
@@ -17267,26 +17313,31 @@ const shotSplat = (K, x, z, big) => { const X = SHOT_FX[K]; if (!X || VX.n > 640
 //     They have a layer of their own, so however much is going on they never get dropped to make room. Yours are strong, friends' are softer.
 // =====================================================================
 const SHO = (() => {
-  //   sc: how much bigger the shot itself is drawn. halo: the glow. tail: how long and how wide. dark: how strong the edge is
+  //   sc: how much bigger the shot itself is drawn. halo: how far across the soft rim of light round it is
   const LOOK = {
-    blaster: { sc: 1.15, halo: 0, tail: [0, 0] }, kibble: { sc: 1.9, halo: 1.9, tail: [2.6, 0.95] }, tennis: { sc: 1.55, halo: 2.2, tail: [5, 1.0] }, squeaky: { sc: 1.45, halo: 2.9, tail: [2.6, 1.3] }, bone: { sc: 1.8, halo: 3.7, tail: [4.2, 1.7] },
-    frisbee: { sc: 1.75, halo: 3.5, tail: [4.6, 1.9] }, flea: { sc: 2.2, halo: 2.0, tail: [3.2, 0.85] }, sniper: { sc: 2.0, halo: 2.4, tail: [8.5, 1.25] }, back: { sc: 1, halo: 1.7, tail: [2, 0.8] },
+    blaster: { sc: 1.15, halo: 0 }, kibble: { sc: 1.9, halo: 0.95 }, tennis: { sc: 1.55, halo: 1.45 }, squeaky: { sc: 1.45, halo: 1.45 }, bone: { sc: 1.8, halo: 1.75 },
+    frisbee: { sc: 1.75, halo: 2.3 }, flea: { sc: 2.2, halo: 1.05 }, sniper: { sc: 2.0, halo: 1.5 }, back: { sc: 1, halo: 1.2 },
   };
-  const HEAT = [0xc8ff2e, 0xe6ff4a, 0xfff06a, 0xffe9a0, 0xffffff], N = 420; let L = null, pops = [], beams = [], root = null;
+  // the colour of the trail and the thin rim of light: each shot's own colour where that's safe, and never the red and orange that mean danger
+  const TINT = { kibble: 0xffd58a, squeaky: 0xffe45a, bone: 0xc8fff2, frisbee: 0xe58cff, flea: 0x9dff6a, sniper: 0xffdf8a, back: 0x9dffa8 };
+  const HEAT = [0xc8ff2e, 0xdcff3a, 0xf0ff4a, 0xfff06a, 0xfff09a], N = 420; let L = null, pops = [], beams = [], root = null;
   const ink = b => (b.glow ? b.glow : b.k === 'blaster' ? new THREE.Color(barkOf(b.c && b.c.p).hex).getHex() : b.k === 'tennis' ? HEAT[Math.min(4, b.heat | 0)] : b.k === 'back' ? 0x9dffa8 : CWW[b.k] ? CWW[b.k].col : 0xffffff);
-  const blobTex = () => canvasTex('cwsBlob', 128, 128, (c, w) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 62); for (const [p, a] of [[0, 1], [0.42, 0.88], [0.62, 0.42], [1, 0]]) g.addColorStop(p, `rgba(255,255,255,${a})`); c.fillStyle = g; c.fillRect(0, 0, w, w); });
-  const tailTex = () => canvasTex('cwsTail', 256, 64, (c, w, h) => { const im = c.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = x / (w - 1), v = Math.abs(y / (h - 1) * 2 - 1), W = 0.12 + 0.88 * Math.pow(u, 0.8), a = Math.max(0, 1 - Math.pow(v / W, 2.2)) * Math.pow(u, 1.25) * Math.min(1, (1 - u) * 14), i = (y * w + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = a * 255; } c.putImageData(im, 0, 0); });
+  const blobTex = () => canvasTex('cwsBlob', 128, 128, (c, w) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 63); for (let i = 0; i <= 10; i++) g.addColorStop(i / 10, `rgba(255,255,255,${(0.5 + 0.5 * Math.cos(i / 10 * Math.PI)).toFixed(3)})`); c.fillStyle = g; c.fillRect(0, 0, w, w); });
   const popTex = () => canvasTex('cwsPop', 256, 256, (c, w) => { c.translate(128, 128); c.fillStyle = '#fff'; c.beginPath(); for (let i = 0; i < 20; i++) { const a = i / 20 * 6.2832, r = i % 2 ? 54 : i % 4 ? 96 : 122; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.fill(); });
   const badge = (k, e) => canvasTex('cwsB' + k, 96, 96, (c, w) => { c.fillStyle = 'rgba(14,10,34,.86)'; c.beginPath(); c.arc(48, 48, 44, 0, 7); c.fill(); c.strokeStyle = '#' + new THREE.Color(k === 'bug' ? 0x7dff5a : 0x35c4ff).getHexString(); c.lineWidth = 6; c.beginPath(); c.arc(48, 48, 43, 0, 7); c.stroke(); if (k === 'bug') { c.strokeStyle = c.fillStyle = '#b8ff9a'; c.lineWidth = 5; c.lineCap = 'round'; for (const s of [-1, 1]) for (const [y, u] of [[38, -9], [50, 0], [62, 10]]) { c.beginPath(); c.moveTo(48 + s * 12, y); c.lineTo(48 + s * 28, y + u); c.stroke(); } c.beginPath(); c.ellipse(48, 54, 14, 20, 0, 0, 7); c.fill(); c.beginPath(); c.arc(48, 28, 10, 0, 7); c.fill(); return; } c.font = '50px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(e, 48, 52); });
   function open(g) {
     close(); root = g; const V = CWM.Bills, tint = F => { F.m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(F.max * 3).fill(1), 3); const q = new THREE.Color(); F.tint = h => { const a = F.m.instanceColor.array, i = (F.n - 1) * 3; if (i < 0) return; q.setHex(h); a[i] = q.r; a[i + 1] = q.g; a[i + 2] = q.b; }; const e = F.end.bind(F); F.end = () => { e(); if (F.n) F.m.instanceColor.needsUpdate = true; }; return F; };
-    const mk = (tex, n, order, op, deep) => { const F = tint(new V(g, tex, n, order, false)); F.m.material.opacity = op; F.m.material.depthTest = !!deep; return F; };
-    // 0 is this player, 1 is everybody else
-    L = { set: [0, 1].map(i => ({ dark: mk(blobTex(), N, 17, i ? 0.16 : 0.42, 1), halo: mk(blobTex(), N, 18, i ? 0.24 : 0.5, 1), tdark: mk(tailTex(), N, 15, i ? 0.1 : 0.3, 1), tail: mk(tailTex(), N, 16, i ? 0.24 : 0.52, 1), pop: mk(popTex(), 60, 25, i ? 0.26 : 0.8) })), rib: [mk(CWM.beamTex(), 340, 14, 0.55, 1), mk(CWM.beamTex(), 340, 15, 0.88, 1), mk(CWM.beamTex(), 340, 16, 0.95, 1)], bug: new V(g, badge('bug', '🐛'), 60, 27, false), drop: new V(g, badge('drop', '💧'), 60, 27, false) };
+    const mk = (tex, n, order, op, deep) => { const F = tint(new V(g, tex, n, order, false, deep === 2 ? 1 : 0)); F.m.material.opacity = op; F.m.material.depthTest = !!deep; return F; };
+    // 0 is this player, 1 is everybody else. shade: a soft shadow on the ground, so you can see where a shot really is
+    L = { set: [0, 1].map(i => ({ shade: mk(blobTex(), N, 9, i ? 0.16 : 0.34, 2), halo: mk(blobTex(), N, 11, i ? 0.35 : 0.7, 1), pop: mk(popTex(), 60, 25, i ? 0.32 : 1) })), bug: new V(g, badge('bug', '🐛'), 60, 27, false), drop: new V(g, badge('drop', '💧'), 60, 27, false) };
   }
-  const every = () => (L ? [...L.set.flatMap(s => Object.values(s)), ...L.rib, L.bug, L.drop] : []);
+  const every = () => (L ? [...L.set.flatMap(s => Object.values(s)), L.bug, L.drop] : []);
   function close() { every().forEach(F => F.free()); L = null; pops = []; beams = []; }
-  function pop(x, z, col, s = 2.5, c = null) { s *= 0.86; if (pops.length > 70) pops.shift(); pops.push({ x, z, col, s, t: 0, a: r01() * 6.28, me: !c || c.p === localDog() ? 0 : 1 }); }
+  // shots landing one after another on the same spot keep one burst going, not a pile of them. True: it's a new one
+  function pop(x, z, col, s = 2.5, c = null) {
+    s *= 0.8; const me = !c || c.p === localDog() ? 0 : 1; for (const p of pops) if (p.me === me && Math.abs(p.x - x) < 1.5 && Math.abs(p.z - z) < 1.5) { if (p.t > 4) { p.t = 3; p.a += 0.5; p.x = x; p.z = z; } p.s = Math.max(p.s, s); p.col = col; return false; }
+    if (pops.length > 70) pops.shift(); pops.push({ x, z, col, s, t: 0, a: r01() * 6.28, me }); return true;
+  }
   // a full charge leaves its line in the air for a moment
   function beam(c, lv) { if (beams.length > 14) beams.shift(); beams.push({ x: c.p.x, z: c.p.z, a: c.a, t: 0, w: 1.5 + lv * 0.12, me: c.p === localDog() }); }
   // the hose: this dog's drops strung into one jet that starts at the nozzle (fx/water-jet.js draws it)
@@ -17298,18 +17349,18 @@ const SHO = (() => {
     if (!L) return; const all = every(), Y = CWF.y, me = localDog(), jets = new Map(), surge = []; all.forEach(F => F.begin());
     for (const b of pshots) {
       const K = LOOK[b.k], mine = b.c && b.c.p === me, S = L.set[mine ? 0 : 1]; if (b.k === 'hose') { if (b.big) surge.push(b); else if (b.small) WATER.glob(b.x, Y, b.z, b.vx, b.vz, 0.9, b.id || 0, mine ? 1 : 0.6); else { const id = (b.c ? b.c.p.id : 9) * 3 + 1 + (b.side || 0); (jets.get(id) || jets.set(id, []).get(id)).push(b); } continue; }
-      if (!K) continue; const q = K, big = (b.sc || 1) > 3, s = (b.sc || 1) * (b.small ? 0.62 : 1), col = ink(b), v = Math.hypot(b.vx, b.vz), h = b.k === 'blaster' ? (big ? 0 : s > 2 ? 3 : 0) : (big ? b.r * 2.3 : q.halo * s * 0.84) * (mine ? 1 : 0.85), hot = b.k === 'tennis' ? 1 + Math.min(4, b.heat | 0) * 0.12 : 1;
-      if (h) { S.dark.put(b.x, Y - 0.3, b.z, 0, h * hot * 1.35 + 0.3); S.dark.tint(0x0a0722); S.halo.put(b.x, Y - 0.2, b.z, 0, h * hot); S.halo.tint(col); }
-      if (v > 0.12 && q.tail[0] && !b.park) { const l = q.tail[0] * Math.min(1, b.t / 5) * Math.min(1.4, 0.55 + v * 0.55) * (big ? 1.8 : Math.sqrt(s)) * hot, w = q.tail[1] * (big ? b.r * 1.5 : s) * hot, a = CWM.heading(b.vx, b.vz), x = b.x - b.vx / v * l * 0.46, z = b.z - b.vz / v * l * 0.46; if (l > 0.3) { S.tdark.put(x, Y - 0.36, z, a, l * 1.08, w * 1.7); S.tdark.tint(0x0a0722); S.tail.put(x, Y - 0.26, z, a, l, w); S.tail.tint(col); } }
+      if (!K) continue; const big = (b.sc || 1) > 3, s = (b.sc || 1) * (b.small ? 0.62 : 1), hot = b.k === 'tennis' ? Math.min(4, b.heat | 0) : 0, col = b.glow || TINT[b.k] || ink(b), h = big ? b.r * 1.7 : K.halo * s;
+      if (h && !(b.park && b.t > b.park)) { S.shade.put(b.x, 0.12, b.z, 0, h * 0.8, h * 0.8); S.shade.tint(0x000000); S.halo.put(b.x, Y, b.z, 0, h * (1 + hot * 0.05)); S.halo.tint(col); }
+      if (!b.park) TRL.add(b, b.k, b.x, big ? 1 : Y, b.z, col, (big ? 2.4 : Math.sqrt(s)) * (1 + hot * 0.1), mine ? 1 : 0.5);
     }
     for (const [id, S] of jets) { const c = S[0].c; ribbon(S, c && c.p === me, c, id % 3 - 1, dt); } if (surge.length > 1) { surge.sort((a, b) => a.x - b.x); let run = []; for (const b of surge) { const l = run[run.length - 1]; if (l && (b.x - l.x > 5 || Math.abs(b.z - l.z) > 3)) { WATER.wall(run.map(q => [q.x, q.z]), dt); run = []; } run.push(b); } WATER.wall(run.map(q => [q.x, q.z]), dt); } WATER.flush(dt);
     for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i], life = p.s > 4 ? 15 : 9; if ((p.t += dt) > life) { pops.splice(i, 1); continue; } const u = p.t / life, s = p.s * (0.45 + 0.75 * (1 - (1 - u) ** 3)) * (u > 0.6 ? 1 - (u - 0.6) * 1.9 : 1), F = L.set[p.me].pop; F.put(p.x, Y + 0.5, p.z, p.a, s * 1.22); F.tint(0x120a2e); F.put(p.x, Y + 0.52, p.z, p.a, s); F.tint(p.col); F.put(p.x, Y + 0.54, p.z, p.a + 0.3, s * 0.5); F.tint(0xffffff); }
-    for (let i = beams.length - 1; i >= 0; i--) { const b = beams[i]; if ((b.t += dt) > 16) { beams.splice(i, 1); continue; } const k = 1 - b.t / 16, l = 40, X = Math.sin(b.a), Z = -Math.cos(b.a), a = CWM.heading(X, Z), x = b.x + X * (l / 2 + 1.6), z = b.z + Z * (l / 2 + 1.6), w = b.w * (b.me ? 1 : 0.65) * k; [[2.2, 0x3a1c00], [1.55, 0xffc53a], [0.6, 0xffffff]].forEach(([m, col], j) => { L.rib[j].put(x, Y + j * 0.04, z, a, l, w * m); L.rib[j].tint(col); }); }
+    for (let i = beams.length - 1; i >= 0; i--) { const b = beams[i]; if ((b.t += dt) > 16) { beams.splice(i, 1); continue; } const k = 1 - b.t / 16, l = 40, X = Math.sin(b.a), Z = -Math.cos(b.a), w = b.w * (b.me ? 1 : 0.65) * k; TRL.line(b.x + X * 1.9, Y, b.z + Z * 1.9, b.x + X * l, Y, b.z + Z * l, w * 0.95, 0xffc53a, b.me ? 0.8 : 0.4); }
     // where a charging acorn is going to go
-    for (const p of players) { const c = dogOf(p); if (!(c.chg > 6) || !cwUp(c) || c.w[c.cur] !== 'sniper') continue; const q = Math.min(1, c.chg / CHARGE), l = 6 + 26 * q, X = Math.sin(c.a), Z = -Math.cos(c.a), a = CWM.heading(X, Z), m = p === me, w = (m ? 0.5 : 0.25) * (q >= 0.97 ? 1.5 + Math.sin(cw.time * 0.8) * 0.4 : 0.5 + q * 0.5); L.rib[0].put(p.x + X * (l / 2 + 1.8), Y - 0.1, p.z + Z * (l / 2 + 1.8), a, l, w * 2.4); L.rib[0].tint(0x2a1500); L.rib[1].put(p.x + X * (l / 2 + 1.8), Y, p.z + Z * (l / 2 + 1.8), a, l, w * 1.3); L.rib[1].tint(q >= 0.97 ? 0xfff6cf : 0xffb63a); }
+    for (const p of players) { const c = dogOf(p); if (!(c.chg > 6) || !cwUp(c) || c.w[c.cur] !== 'sniper') continue; const q = Math.min(1, c.chg / CHARGE), l = 6 + 26 * q, X = Math.sin(c.a), Z = -Math.cos(c.a), m = p === me, w = (m ? 0.5 : 0.25) * (q >= 0.97 ? 1.5 + Math.sin(cw.time * 0.8) * 0.4 : 0.5 + q * 0.5); { const M = muzzleAt(p); TRL.line(M.x, M.y, M.z, p.x + X * l, Y, p.z + Z * l, w * 1.1, q >= 0.97 ? 0xfff0b0 : 0xffb63a, m ? 0.55 + q * 0.3 : 0.3, q); }; }
     // which cats are itchy and which are soaked
     for (const f of foes) { if (f.dead || f.en) continue; const y = 2.5 + f.r * 1.1, b = f.burn > 0, w = f.wet > 0; if (b) L.bug.put(f.x - (w ? 0.6 : 0), y + Math.sin(cw.time * 0.3 + f.id) * 0.12, f.z, Math.sin(cw.time * 0.4 + f.id) * 0.25, 1.25); if (w) L.drop.put(f.x + (b ? 0.6 : 0), y, f.z, 0, 1.15); }
-    all.forEach(F => F.end());
+    all.forEach(F => F.end()); TRL.flush(dt);
   }
   return { open, close, draw, pop, beam, ink, LOOK };
 })();
@@ -17367,12 +17418,6 @@ const CWR = (() => {
     const sp = Math.hypot(c.sgx, c.sgz); if (!down && sp > 0.05 && !(c.leap > 0)) { c.foot = (c.foot || 0) + sp * dt; if (c.foot > 2.1) { c.foot = 0; if (p === localDog()) stepSnd(0.6); if (VX.n < 500) VX.put(VX.PUFF, p.x + rr(-0.3, 0.3), 0.2, p.z + 0.7, { vz: 0.06, vy: 0.01, s: 0.35, e: 1.0, life: 18, c: DUST[themeKey] || 0xcbbba4, a: 0.4 }); } if (c.ramT > 0 && VX.n < 600) VX.put(VX.PUFF, p.x + rr(-1, 1), 0.4, p.z + 1.2, { vz: 0.1, vy: 0.02, s: 1, e: 2.2, life: 22, c: DUST[themeKey] || 0xcbbba4, a: 0.6 }); }
   }
   const DUST = { park: 0xb7a67e, yard: 0xb7a67e, beach: 0xe2c98c, snow: 0xffffff, night: 0x9a8f80 };
-  // ---------- the streaks behind shots, the same ones as the other modes ----------
-  const quiet = () => VX.n > 520 || FX_SCALE() < 1;
-  function trail(b, me) {
-    const T = b.k === 'squeaky' ? TRAIL[b.k] : null; if (!T || b.small || (b.sc > 3 && b.k !== 'squeaky') || b.park && b.t > b.park) return; const h = b.k === 'hose'; if (b._x === undefined) { b._x = b.x; b._z = b.z; return; } if (!h && !me && quiet()) { b._x = b.x; b._z = b.z; return; } const dx = b.x - b._x, dz = b.z - b._z, l = Math.hypot(dx, dz); if (l < (h ? 0.9 : 0.6)) return; const x = b._x + dx / 2, z = b._z + dz / 2; b._x = b.x; b._z = b.z; if (l > 7) return;
-    if (b.k === 'bone') { b.mesh = b.mesh || { position: { x: 0, y: Y, z: 0 }, rotation: { y: 0 } }; b.mesh.position.x = b.x; b.mesh.position.z = b.z; b.mesh.rotation.y = b.t * 0.45; } b.age = b.t; T(x, Y, z, { dx: dx / l, dy: 0, dz: dz / l, r: 0 }, l * 1.25, b);
-  }
   // ---------- a rocket cat's engine: idling while it lines up, roaring once it goes ----------
   function rocketFire(f, y, dt, t) {
     if (!(dt > 0)) return; const k = f.s || (f.cap ? 1.75 : 1), vx = (f.x - (f.rx ?? f.x)) / Math.max(dt, 0.2), vz = (f.z - (f.rz ?? f.z)) / Math.max(dt, 0.2); f.rx = f.x; f.rz = f.z; const sp = Math.min(1, Math.hypot(vx, vz) / 0.4), aim = danger.some(d => d.k === 'beam' && d.owner === f.id && d.t < d.warn); f.jet = (f.jet || 0) + ((f.st > 0 ? 0 : Math.max(sp, aim ? 0.55 : 0.25)) - (f.jet || 0)) * Math.min(1, 0.16 * dt);
@@ -17399,7 +17444,7 @@ const CWR = (() => {
     EFX.draw(dt, t);
     for (const k in B.am) B.am[k].begin(); B.ps.back.begin();
     for (const b of pshots) {
-      const h = b.vx || b.vz ? Math.atan2(b.vx, b.vz) : Math.PI, k = b.k, F = B.am[k], sc = (b.sc || 1) * (b.small ? 0.62 : 1) * ((b.sc || 1) > 3 || !SHO.LOOK[k] ? 1 : SHO.LOOK[k].sc); if (k === 'back') { B.ps.back.put(b.x, Y, b.z, 0, 1.1); continue; } if (b.glow && VX.n < 600 && r01() < (b.c.p === me0 ? 0.7 : 0.3)) VX.put(VX.DOT, b.x, Y, b.z, { s: 0.9, e: 0.15, life: 9, c: b.glow, a: 0.6, glow: 1, floor: false }); trail(b, b.c.p === me0); if (!F) continue;
+      const h = b.vx || b.vz ? Math.atan2(b.vx, b.vz) : Math.PI, k = b.k, F = B.am[k], sc = (b.sc || 1) * (b.small ? 0.62 : 1) * ((b.sc || 1) > 3 || !SHO.LOOK[k] ? 1 : SHO.LOOK[k].sc); if (k === 'back') { B.ps.back.put(b.x, Y, b.z, 0, 1.1); continue; } if (b.glow && VX.n < 600 && r01() < 0.25) VX.put(VX.SPARK, b.x + rr(-0.3, 0.3), Y, b.z + rr(-0.3, 0.3), { s: 0.3, e: 0.05, life: 12, c: b.glow, a: 0.8, glow: 0.4, floor: false }); if (!F) continue;
       if (k === 'blaster') { const q = Math.min(1, b.t / 6), e = 1 - (1 - q) * (1 - q), z = (0.86 + (b.id * 0.381 % 1) * 0.3) * sc; F.put(b.x, Y, b.z, 0, h, b.t * 0.16 + b.id, (0.5 + 0.7 * e) * z, (0.2 + 0.9 * e) * z); F.ink(barkTint(b.c && b.c.p, b.id)); }
       else if (k === 'bone' || k === 'frisbee') F.put(b.x, sc > 3 ? 1.0 : Y, b.z, 0, b.t * 0.45, 0, 1.15 * sc, 1.15 * sc); else if (k === 'tennis' || k === 'kibble') F.put(b.x, Y, b.z, b.t * 0.3, b.id, 0, 1.15 * sc, 1.15 * sc); else if (k === 'squeaky') F.put(b.x, Y, b.z, 0, h, Math.sin(b.t * (sc > 3 ? 0.12 : 0.3)) * 0.25, 1.1 * sc, 1.1 * sc); else F.put(b.x, Y, b.z, 0, h, 0, 1.2 * sc, 1.2 * sc);
     }

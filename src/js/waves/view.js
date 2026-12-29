@@ -52,12 +52,6 @@ const CWR = (() => {
     const sp = Math.hypot(c.sgx, c.sgz); if (!down && sp > 0.05 && !(c.leap > 0)) { c.foot = (c.foot || 0) + sp * dt; if (c.foot > 2.1) { c.foot = 0; if (p === localDog()) stepSnd(0.6); if (VX.n < 500) VX.put(VX.PUFF, p.x + rr(-0.3, 0.3), 0.2, p.z + 0.7, { vz: 0.06, vy: 0.01, s: 0.35, e: 1.0, life: 18, c: DUST[themeKey] || 0xcbbba4, a: 0.4 }); } if (c.ramT > 0 && VX.n < 600) VX.put(VX.PUFF, p.x + rr(-1, 1), 0.4, p.z + 1.2, { vz: 0.1, vy: 0.02, s: 1, e: 2.2, life: 22, c: DUST[themeKey] || 0xcbbba4, a: 0.6 }); }
   }
   const DUST = { park: 0xb7a67e, yard: 0xb7a67e, beach: 0xe2c98c, snow: 0xffffff, night: 0x9a8f80 };
-  // ---------- the streaks behind shots, the same ones as the other modes ----------
-  const quiet = () => VX.n > 520 || FX_SCALE() < 1;
-  function trail(b, me) {
-    const T = b.k === 'squeaky' ? TRAIL[b.k] : null; if (!T || b.small || (b.sc > 3 && b.k !== 'squeaky') || b.park && b.t > b.park) return; const h = b.k === 'hose'; if (b._x === undefined) { b._x = b.x; b._z = b.z; return; } if (!h && !me && quiet()) { b._x = b.x; b._z = b.z; return; } const dx = b.x - b._x, dz = b.z - b._z, l = Math.hypot(dx, dz); if (l < (h ? 0.9 : 0.6)) return; const x = b._x + dx / 2, z = b._z + dz / 2; b._x = b.x; b._z = b.z; if (l > 7) return;
-    if (b.k === 'bone') { b.mesh = b.mesh || { position: { x: 0, y: Y, z: 0 }, rotation: { y: 0 } }; b.mesh.position.x = b.x; b.mesh.position.z = b.z; b.mesh.rotation.y = b.t * 0.45; } b.age = b.t; T(x, Y, z, { dx: dx / l, dy: 0, dz: dz / l, r: 0 }, l * 1.25, b);
-  }
   // ---------- a rocket cat's engine: idling while it lines up, roaring once it goes ----------
   function rocketFire(f, y, dt, t) {
     if (!(dt > 0)) return; const k = f.s || (f.cap ? 1.75 : 1), vx = (f.x - (f.rx ?? f.x)) / Math.max(dt, 0.2), vz = (f.z - (f.rz ?? f.z)) / Math.max(dt, 0.2); f.rx = f.x; f.rz = f.z; const sp = Math.min(1, Math.hypot(vx, vz) / 0.4), aim = danger.some(d => d.k === 'beam' && d.owner === f.id && d.t < d.warn); f.jet = (f.jet || 0) + ((f.st > 0 ? 0 : Math.max(sp, aim ? 0.55 : 0.25)) - (f.jet || 0)) * Math.min(1, 0.16 * dt);
@@ -84,7 +78,7 @@ const CWR = (() => {
     EFX.draw(dt, t);
     for (const k in B.am) B.am[k].begin(); B.ps.back.begin();
     for (const b of pshots) {
-      const h = b.vx || b.vz ? Math.atan2(b.vx, b.vz) : Math.PI, k = b.k, F = B.am[k], sc = (b.sc || 1) * (b.small ? 0.62 : 1) * ((b.sc || 1) > 3 || !SHO.LOOK[k] ? 1 : SHO.LOOK[k].sc); if (k === 'back') { B.ps.back.put(b.x, Y, b.z, 0, 1.1); continue; } if (b.glow && VX.n < 600 && r01() < (b.c.p === me0 ? 0.7 : 0.3)) VX.put(VX.DOT, b.x, Y, b.z, { s: 0.9, e: 0.15, life: 9, c: b.glow, a: 0.6, glow: 1, floor: false }); trail(b, b.c.p === me0); if (!F) continue;
+      const h = b.vx || b.vz ? Math.atan2(b.vx, b.vz) : Math.PI, k = b.k, F = B.am[k], sc = (b.sc || 1) * (b.small ? 0.62 : 1) * ((b.sc || 1) > 3 || !SHO.LOOK[k] ? 1 : SHO.LOOK[k].sc); if (k === 'back') { B.ps.back.put(b.x, Y, b.z, 0, 1.1); continue; } if (b.glow && VX.n < 600 && r01() < 0.25) VX.put(VX.SPARK, b.x + rr(-0.3, 0.3), Y, b.z + rr(-0.3, 0.3), { s: 0.3, e: 0.05, life: 12, c: b.glow, a: 0.8, glow: 0.4, floor: false }); if (!F) continue;
       if (k === 'blaster') { const q = Math.min(1, b.t / 6), e = 1 - (1 - q) * (1 - q), z = (0.86 + (b.id * 0.381 % 1) * 0.3) * sc; F.put(b.x, Y, b.z, 0, h, b.t * 0.16 + b.id, (0.5 + 0.7 * e) * z, (0.2 + 0.9 * e) * z); F.ink(barkTint(b.c && b.c.p, b.id)); }
       else if (k === 'bone' || k === 'frisbee') F.put(b.x, sc > 3 ? 1.0 : Y, b.z, 0, b.t * 0.45, 0, 1.15 * sc, 1.15 * sc); else if (k === 'tennis' || k === 'kibble') F.put(b.x, Y, b.z, b.t * 0.3, b.id, 0, 1.15 * sc, 1.15 * sc); else if (k === 'squeaky') F.put(b.x, Y, b.z, 0, h, Math.sin(b.t * (sc > 3 ? 0.12 : 0.3)) * 0.25, 1.1 * sc, 1.1 * sc); else F.put(b.x, Y, b.z, 0, h, 0, 1.2 * sc, 1.2 * sc);
     }

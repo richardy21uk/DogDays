@@ -136,15 +136,11 @@ function muzzleFX(p, w) {
 // ---------- in flight ----------
 // the bark's colours. Cat Waves swaps these for each dog's own just before drawing its flash or its hit
 const BARK_INK = { hoop: [0x9fe4ff, 0x4fb8ff, 0x2a8cff], arc: 0xb0e4ff }; let barkInk = BARK_INK;
+// the odd bit that comes off a shot. The trail itself is a ribbon: see fx/shot-trails.js
 const TRAIL = {
-  tennis: (x, y, z, d, L) => { vput(VX.STREAK, x, y, z, { ...d, m: 2, s: 0.34, e: 0.05, st: L, life: 13, c: 0xd4ff3a, a: 0.5, glow: 0.6 }); if (dice() < 0.18) vput(VX.FUZZ, x, y, z, { vy: -0.004, s: 0.12, life: 26, c: 0xe4ff7a, a: 0.8 }); },
-  squeaky: (x, y, z, d, L) => { vput(VX.STREAK, x, y, z, { ...d, m: 2, s: 0.4, e: 0.05, st: L, life: 15, c: 0xffcf3a, a: 0.45, glow: 0.7 }); if (dice() < 0.3) vput(VX.PUFF, x, y, z, { vy: 0.01, s: 0.2, e: 0.6, life: 26, c: 0xfff6da, a: 0.45, in: 2 }); },
-  bone: (x, y, z, d, L, b) => { const p = b.mesh.position, a = b.mesh.rotation.y; for (const s of [-1, 1]) { const tx = p.x + Math.sin(a) * 0.42 * s, tz = p.z + Math.cos(a) * 0.42 * s, q = s < 0 ? '_u' : '_w', o = b[q]; if (o) { const ux = tx - o[0], uz = tz - o[1], D = Math.hypot(ux, uz); if (D > 0.05 && D < 4) vput(VX.STREAK, (tx + o[0]) / 2, p.y, (tz + o[1]) / 2, { m: 2, dx: ux / D, dy: 0, dz: uz / D, r: 0, s: 0.2, e: 0.04, st: D * 1.3, life: 11, c: 0xfff1cf, a: 0.6, glow: 0.4 }); } b[q] = [tx, tz]; } },
-  frisbee: (x, y, z, d, L, b) => { for (const s of [-1, 1]) vput(VX.STREAK, x - d.dz * 0.32 * s, y, z + d.dx * 0.32 * s, { ...d, m: 2, s: 0.13, e: 0.02, st: L, life: 16, c: s < 0 ? 0xff5a4a : 0xffffff, a: 0.75, glow: 0.7 }); },
-  sniper: (x, y, z, d, L) => { vput(VX.STREAK, x, y, z, { ...d, m: 2, s: 0.2, e: 0.02, st: L * 1.5, life: 12, c: 0xffe2c4, glow: 1.8 }); vput(VX.STREAK, x, y, z, { ...d, m: 2, s: 0.42, e: 0.5, st: L * 1.6, life: 30, c: 0xff8a50, c2: 0xb8a89c, a: 0.4, glow: 0.25, vy: 0.003 }); },
-  flea: (x, y, z, d, L) => vput(VX.STREAK, x, y, z, { ...d, m: 2, s: 0.09, e: 0.02, st: L, life: 5, c: 0xffd9a8, a: 0.8, glow: 0.8 }),
+  tennis: (x, y, z) => { if (dice() < 0.12) vput(VX.FUZZ, x, y, z, { vy: -0.004, s: 0.11, life: 24, c: 0xe4ff7a, a: 0.7 }); },
+  squeaky: (x, y, z) => { if (dice() < 0.08) vput(VX.FEATHER, x, y, z, { vy: -0.004, s: 0.14, life: 30, c: 0xffe88a, a: 0.8, vr: 0.05 }); },
   hose: () => {},      // drawn as one jet: see fx/water-jet.js
-  kibble: (x, y, z, d, L) => { if (dice() < 0.5) vput(VX.STREAK, x, y, z, { ...d, m: 2, s: 0.14, e: 0.02, st: L, life: 7, c: 0xc99460, a: 0.5 }); },
 };
 function trailFX(dt) {
   if (dt <= 0) return; const go = b => { const m = b.mesh; if (!m || !TRAIL[b.type]) return; const p = m.position; if (b._tx === undefined) { const back = Math.min(1.6, b.vx !== undefined ? b.speed * b.age : 1.2), h = b.vx !== undefined ? Math.atan2(b.vx, b.vz) : b.h || 0; b._tx = p.x - Math.sin(h) * back; b._ty = p.y; b._tz = p.z - Math.cos(h) * back; if (b.type === 'hose') m.visible = false; }

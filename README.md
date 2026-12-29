@@ -35,6 +35,13 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Weapon effects tidy-up (1.14)
+- Every shot has one clean trail (`fx/shot-trails.js`): a thin ribbon that follows where the shot has really been, bends round a bounce, comes to a point, and catches the shot up when it lands. It replaces the fog blobs, flat wedges and streaks, in every mode
+- A thin rim of light and a soft shadow on the ground instead of a thick glow, so you can see the ball, bone or flea itself
+- Shots landing on the same spot keep one burst going instead of piling up see-through stars
+- The sniper's beam and aiming line start at the gun and fade out at both ends
+- Looks only: damage, speed and range are unchanged
+
 ## Water (1.13)
 - The Hydrant Hose has a new jet in every mode (`fx/water-jet.js`): streaky, see-through water that starts at the tip of the nozzle, spreads and breaks up as it goes, sheds drops and mist, throws spray off whatever it hits and wets the ground
 - Burst Main is a rolling wave instead of blue puffs, three-way fire is three proper jets, and the pups' water is drops

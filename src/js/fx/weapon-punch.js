@@ -35,8 +35,7 @@ function shotGlow(b) {
   const X = Math.sin(h), Z = Math.cos(h), c = b.type === 'tennis' ? (gold && !b.heat ? 0xffd23f : heatOf(b)) : b.type === 'kibble' ? (b.age < 9 ? 0xffc04a : b.age < 18 ? 0xff9a3a : 0xc47a3c) : gold ? 0xffd23f : b.type === 'blaster' ? barkInk.hoop[1] : K.c, k = 1 + (punchK(p.x, p.z) - 1) * 0.35, hot = 1 + (b.type === 'tennis' ? Math.min(3, b.heat | 0) * 0.18 : 0);
   // the glow sits just behind the shot as you see it, so the shot itself is always drawn over the top
   const bx = p.x + _shotDir.x * 0.55, by = p.y + _shotDir.y * 0.55, bz = p.z + _shotDir.z * 0.55, H = K.halo * k * hot;
-  // water: one long jet, dark at the edge and white down the middle
-  if (b.type === 'hose') { const w = (0.62 + Math.min(1, b.age / 20) * 0.5) * k, q = { dx: X, dy: 0, dz: Z, m: 2, st: 1.9 }; VX.now(VX.BLOB, bx, by, bz, w * 1.15, 0x06307a, 0.4, q); VX.now(VX.BLOB, p.x, p.y, p.z, w * 0.85, gold ? 0xffd23f : 0x2a9cff, 0.75, q); VX.now(VX.BLOB, p.x - _shotDir.x * 0.2, p.y - _shotDir.y * 0.2, p.z - _shotDir.z * 0.2, w * 0.4, 0xffffff, 0.7, q); return; }
+  if (b.type === 'hose') return;
   VX.now(VX.BLOB, p.x, 0.09, p.z, Math.max(0.55, K.halo * 0.6), 0x000000, 0.34, { m: 1 });
   const L = K.tail[0] * k * hot * Math.min(1, (b.age || 0) / 5), W = K.tail[1] * k * hot;
   if (L > 0.3) { const q = { dx: X, dy: 0, dz: Z, m: 2 }, o = (L + W) / 2 - W * 0.35; VX.now(VX.TAIL, bx - X * o, by - 0.05, bz - Z * o, W * 1.2, EDGE, 0.2, { ...q, st: L }); VX.now(VX.TAIL, bx - X * o, by, bz - Z * o, W * 0.72, c, 0.55, { ...q, st: L, glow: 0.2 }); }

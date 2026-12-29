@@ -35,6 +35,12 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Water (1.13)
+- The Hydrant Hose has a new jet in every mode (`fx/water-jet.js`): streaky, see-through water that starts at the tip of the nozzle, spreads and breaks up as it goes, sheds drops and mist, throws spray off whatever it hits and wets the ground
+- Burst Main is a rolling wave instead of blue puffs, three-way fire is three proper jets, and the pups' water is drops
+- Water that hits something no longer sets off a comic star
+- Looks only: damage, range and rate of fire are unchanged
+
 ## Asset pass (1.12)
 
 - Bosses checked in the middle of every attack: nobody's head goes through their machine, and every driver's face can be seen. Hat brims, flags and sails are no longer invisible from one side (`surf` in `src/js/waves/bossart.js`).

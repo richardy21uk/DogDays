@@ -3,7 +3,7 @@
 The game itself is in good shape. These are the things a web page can't provide.
 
 1. **A desktop build.** Stores sell an installed program, so the game needs wrapping (Electron or similar), with quit, full screen and a window icon.
-2. **The relay key.** The key in `index.html` can be read by anyone. A paid release needs a small server that hands out short-lived relay logins, and a relay plan that fits the number of players.
+2. **The relay key.** The key in `game.js` can be read by anyone. A paid release needs a small server that hands out short-lived relay logins, and a relay plan that fits the number of players.
 3. **Matchmaking.** Online play uses PeerJS's free public server. A paid release needs its own, or the store's networking.
 4. **AI disclosure.** Steam's content survey asks about AI-made content that players see or hear. The voice, art, music and code here all count towards the answer.
 5. **Achievements and saves.** Trophies and progress live in the browser. They would need linking to the store's achievements and cloud saves. Epic requires its achievements if another PC store has them.

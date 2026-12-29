@@ -24,4 +24,4 @@ window.__bark = { hurt: (i, a, dx = 1, dz = 0, c = 'blaster') => damage(players[
 { const DEBUG = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) || /[?&]debug\b/.test(location.search);
   if (!DEBUG) { delete window.__bark; delete window.__b3; delete window.__THREE; window.__forceTheme = undefined; } }
 
-{ const t = setInterval(() => { if (loader.on) return; clearInterval(t); requestAnimationFrame(() => { try { window.__bootDone && window.__bootDone(); } catch (e) {} }); }, 40); }
+{ const t = setInterval(() => { if (loader.on) return; clearInterval(t); requestAnimationFrame(() => { try { loader.shown = performance.now(); window.__bootDone && window.__bootDone(); } catch (e) {} }); }, 40); }

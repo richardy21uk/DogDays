@@ -106,7 +106,7 @@ function heliSound(level) {
   } catch (e) {}
 }
 function bevRender(t) {
-  if (!bevVis || !bevVis.g.parent) bevVis = bevBuildVis();
+  if (!bevVis || !bevVis.g.parent) { if (state === 'menu' && loader.shown === undefined) return; if (state === 'menu' && performance.now() - loader.shown < 2500) return; bevVis = bevBuildVis(); }      // not while the game's still opening
   const V = bevVis, on = bev && (state === 'playing' || state === 'roundEnd') && bev.ph > 0;
   V.heads.forEach(h => h.visible = false); V.snow.visible = false; V.snowShade.visible = false; V.mag.visible = V.cable.visible = V.magRing.visible = false; V.heli.visible = false; V.wash.visible = false;
   let heliLevel = 0;

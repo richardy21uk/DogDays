@@ -2,7 +2,7 @@
 //  The finishing touches on the wacky wardrobe: each entry adds to the item of the same name in art/wacky
 // =====================================================================
 const WACKY_MORE = (() => {
-  const { E, GL, ball, rod, tubeOf, ext, limb, S, C, TAU, EX, EY, EZ } = WACKY.kit;
+  const { E, GL, ball, rod, limb, S, C, TAU, EX, EY, EZ } = WACKY.kit;
   const geo = (key, f) => cachedGeo('wm' + key, f), many = (key, f) => geo(key, () => { const L = []; f(g => L.push(g)); return mergeGeometries(L); });
   const put = (p, g, m, x = 0, y = 0, z = 0) => mk(g, m, x, y, z, p, false);
   const shade = (key, rough, draw, o = {}, w = 128, h = 128, rep) => matCacheGet('wm' + key, () => new THREE.MeshStandardMaterial({ roughness: rough, side: THREE.DoubleSide, map: canvasTex('wm' + key, w, h, draw, rep), ...o }));

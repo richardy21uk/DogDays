@@ -1,6 +1,8 @@
 // Puts the game together: src/page.html + src/css + src/js (in the order listed in src/order.json) + src/img -> index.html
 // Run with:  node build.mjs
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -19,9 +21,30 @@ try { execFileSync(process.execPath, ['--check', check], { stdio: 'pipe' }); } c
   for (const n of order) { const len = read(`js/${n}.js`).split('\n').length - 1; if (line < at + len) { where = `src/js/${n}.js, line ${line - at + 1}`; break; } at += len; }
   console.error(`Not built. ${where}\n${String(e.stderr).split('\n').slice(1, 5).join('\n').slice(0, 600)}`); process.exit(1);
 }
-const page = read('page.html')
-  .replace('/*STYLE*/', () => '\n' + read('css/game.css'))
-  .replace('/*GAME*/', () => game)
-  .replace(/\{\{(img\/[\w-]+\.(\w+))\}\}/g, (_, f, ext) => `data:image/${ext};base64,${readFileSync(join(src, f)).toString('base64')}`);
-writeFileSync(join(root, 'index.html'), page);
-console.log(`Built index.html: ${order.length} files, ${(page.length / 1e6).toFixed(2)} MB`);
+// ---------- one file with everything in it, for the tests:  node build.mjs --single somewhere.html ----------
+const css = '\n' + read('css/game.css'), kb = n => `${Math.round(n / 1024)} KB`, single = process.argv.indexOf('--single');
+if (single > 0) {
+  const page = read('page.html').replace('/*STYLE*/', () => css).replace('/*GAME*/', () => game).replace(/\{\{(img\/[\w-]+\.(\w+))\}\}/g, (_, f, ext) => `data:image/${ext};base64,${readFileSync(join(src, f)).toString('base64')}`);
+  writeFileSync(process.argv[single + 1], page); console.log(`Built index.html: ${order.length} files, ${(page.length / 1e6).toFixed(2)} MB`); process.exit(0);
+}
+// ---------- the real thing: a small page, the game, and the 3D library, each fetched side by side and remembered by the browser ----------
+// esbuild makes the code smaller. Without it (npm install) the game still builds, only bigger
+const esbuild = await import('esbuild').catch(() => null), need = !process.argv.includes('--plain'); if (!esbuild && need) { console.error('esbuild is missing. Run: npm install   (or: node build.mjs --plain)'); process.exit(1); }
+const small = async (code, loader) => esbuild ? (await esbuild.transform(code, { loader, minify: true, target: loader === 'js' ? 'es2022' : undefined, format: loader === 'js' ? 'esm' : undefined, legalComments: 'none', charset: 'utf8' })).code : code;
+const tag = b => createHash('md5').update(b).digest('hex').slice(0, 8), out = (f, d) => { mkdirSync(dirname(join(root, f)), { recursive: true }); writeFileSync(join(root, f), d); return `./${f}?v=${tag(d)}`; };
+const pics = {}, pic = s => s.replace(/\{\{(img\/[\w-]+\.\w+)\}\}/g, (_, f) => pics[f] || (pics[f] = out(f, readFileSync(join(src, f)))));
+let body = game, libUrl = './lib/three/three.module.min.js', libTag = '';
+if (esbuild) {
+  // only the parts of three.js that the game mentions, with its add-ons, in one file
+  const names = [...new Set([...game.matchAll(/\bTHREE\.([A-Za-z]\w*)/g)].map(m => m[1]))].sort(), adds = [], three = join(root, 'lib/three');
+  body = game.replace(/^import \{ ([^}]+) \} from 'three\/addons\/([^']+)';\n/gm, (_, what, from) => { adds.push(`export { ${what} } from '${join(three, 'addons', from)}';`); return ''; });
+  const extra = adds.flatMap(a => /\{ ([^}]+) \}/.exec(a)[1].split(', ')), lib = await esbuild.build({ stdin: { contents: `export { ${names.join(', ')} } from 'three';\n${adds.join('\n')}`, resolveDir: root }, bundle: true, minify: true, format: 'esm', target: 'es2022', write: false, legalComments: 'none', alias: { three: join(three, 'three.module.min.js') }, logLevel: 'error' });
+  libUrl = out('lib/three.js', '/* three.js r160, MIT licence: see lib/three/LICENSE */\n' + lib.outputFiles[0].text);
+  body = body.replace(/^import \* as THREE from 'three';\n/m, () => `import * as THREE from '${libUrl}';\nimport { ${extra.join(', ')} } from '${libUrl}';\n`); libTag = `<link rel="modulepreload" href="${libUrl}">`;
+}
+const gameUrl = out('game.js', await small(pic(body), 'js')), swap = (s, a, b) => { if (!s.includes(a)) throw new Error('page.html: ' + a); return s.replace(a, () => b); };
+let page = pic(read('page.html')); page = swap(page, '/*STYLE*/', await small(css, 'css')); page = page.replace(/<script type="module">\s*\/\*GAME\*\/\s*<\/script>/, () => `<script type="module" src="${gameUrl}"></script>`);
+if (esbuild) { page = page.replace(/<script type="importmap">.*?<\/script>\n/, '').replace(/<link rel="modulepreload"[^>]*>\n/, ''); page = swap(page, '</title>', `</title>\n${libTag}<link rel="modulepreload" href="${gameUrl}">`); }
+const peer = './lib/peerjs/peerjs.min.js'; page = swap(page, `<script src="${peer}"></script>`, `<script defer src="${peer}"></script>`);
+writeFileSync(join(root, 'index.html'), page); const size = f => { const b = readFileSync(join(root, f)); return `${f} ${kb(b.length)} (${kb(gzipSync(b).length)} sent)`; };
+console.log(`Built from ${order.length} files: ${['index.html', 'game.js', ...(esbuild ? ['lib/three.js'] : [])].map(size).join(', ')}`);

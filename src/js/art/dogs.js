@@ -329,6 +329,12 @@ function bdArm(B, half, like) {
   const lower = mergeGeometries(lo); for (const g of [upper, lower]) { for (const a in like.attributes) if (!g.attributes[a] && a !== 'skinIndex' && a !== 'skinWeight') g.setAttribute(a, new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * like.attributes[a].itemSize), like.attributes[a].itemSize)); g.computeBoundingSphere(); }
   return { upper, lower };
 }
+// the whole dog's modelled in one go, then cut up. Each piece keeps just the points it uses
+function bdPiece(geo, list) {
+  const n = geo.attributes.position.count, to = new Int32Array(n).fill(-1), from = [], ix = new Uint32Array(list.length); for (let i = 0; i < list.length; i++) { const v = list[i]; if (to[v] < 0) { to[v] = from.length; from.push(v); } ix[i] = to[v]; }
+  const g = new THREE.BufferGeometry(); for (const k in geo.attributes) { if (k === 'skinIndex' || k === 'skinWeight') continue; const a = geo.attributes[k], s = a.itemSize, A = a.array, B = new A.constructor(from.length * s); for (let i = 0; i < from.length; i++) for (let j = 0, o = from[i] * s; j < s; j++) B[i * s + j] = A[o + j]; g.setAttribute(k, new THREE.BufferAttribute(B, s, a.normalized)); }
+  g.setIndex(new THREE.BufferAttribute(from.length < 65535 ? new Uint16Array(ix) : ix, 1)); return g;
+}
 function bdParts(name, coat = 0) {
   const ck = name + '#' + coat; if (BD_CACHE[ck]) return BD_CACHE[ck];
   const key = BD_KEY[name] || 'husky', R = BAD.BREEDS[key], B = { ...R, ...(R.variants[coat] || R.variants[0]) }, q = BAD.QUAL.game;
@@ -339,7 +345,7 @@ function bdParts(name, coat = 0) {
   const pivOf = { 0: piv[0], 1: piv[0], 2: piv[2], 3: piv[3], 4: piv[4], 5: piv[5], 6: piv[6], 7: piv[7], 8: piv[2], 9: piv[2] };
   const out = {};
   for (const k in groups) {
-    const g = geo.clone(); g.setIndex(groups[+k]); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight');
+    const g = bdPiece(geo, groups[+k]);
     const pv = pivOf[k], M = new THREE.Matrix4().makeScale(S, S, S).multiply(new THREE.Matrix4().makeTranslation(-pv[0], -pv[1], -pv[2]));
     if (k == 3 || k == 4) { // arms hang straight down from the shoulder at rest; the game swings them to the gun
       const sgn = k == 3 ? 1 : -1, hv = hand(sgn), d = new THREE.Vector3(hv[0] - pv[0], hv[1] - pv[1], hv[2] - pv[2]).normalize();

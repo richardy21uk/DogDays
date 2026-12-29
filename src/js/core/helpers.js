@@ -81,3 +81,13 @@ function drawTex(key, w, h, draw, repeat) {
 }
 
 // =====================================================================
+// joins up points that are in the same place (and alike in every other way). three.js has one that does it by writing each point out as text, which is slow
+function mergeVertices(geo, tol = 1e-4) {
+  const names = Object.keys(geo.attributes), at = names.map(k => geo.attributes[k]), ix = geo.index, N = at[0].count, n = ix ? ix.count : N, w = at.reduce((q, a) => q + a.itemSize, 0), key = new Int32Array(N * w), m = Math.pow(10, Math.log10(1 / tol)), h = tol * 0.5 * m;
+  { let c = 0; for (const a of at) for (let k = 0; k < a.itemSize; k++, c++) for (let i = 0; i < N; i++) key[i * w + c] = ~~(a.getComponent(i, k) * m + h); }
+  let cap = 16; while (cap < N * 2) cap *= 2; const table = new Int32Array(cap).fill(-1), from = [], out = new Uint32Array(n), seen = new Int32Array(N).fill(-1);
+  for (let i = 0; i < n; i++) { const v = ix ? ix.getX(i) : i; if (seen[v] >= 0) { out[i] = seen[v]; continue; } const o = v * w; let q = 17; for (let k = 0; k < w; k++) q = Math.imul(q ^ key[o + k], 0x9e3779b1) ^ (q >>> 15); let s = (q ^ (q >>> 13)) & (cap - 1);
+    for (;;) { const e = table[s]; if (e < 0) { table[s] = from.length; seen[v] = from.length; from.push(v); break; } const p = from[e] * w; let same = true; for (let k = 0; k < w; k++) if (key[p + k] !== key[o + k]) { same = false; break; } if (same) { seen[v] = e; break; } s = (s + 1) & (cap - 1); }
+    out[i] = seen[v]; }
+  const g = geo.clone(); names.forEach((k, j) => { const a = at[j], s = a.itemSize, B = new a.array.constructor(from.length * s); for (let i = 0; i < from.length; i++) for (let c = 0; c < s; c++) B[i * s + c] = a.array[from[i] * s + c]; g.setAttribute(k, new THREE.BufferAttribute(B, s, a.normalized)); }); g.setIndex(new THREE.BufferAttribute(from.length < 65535 ? new Uint16Array(out) : out, 1)); return g;
+}

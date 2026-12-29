@@ -1,10 +1,18 @@
 // The head and neck are measured by firing rays at the real model, then every item is built to that shape.
-const _hr = new THREE.Raycaster(), HATFIT = {}, NECKFIT = {};
+const HATFIT = {}, NECKFIT = {};
 const skinOf = grpO => grpO.children.find(c => c.isMesh && c.geometry && c.geometry.attributes.position && c.geometry.attributes.position.count > 200);
 // fire a ray given in `space`'s own coordinates; answer in the same coordinates
-// a ray straight down a seam can slip between two triangles, so a miss is tried again a hair to either side
-function castIn(space, skin, o, d) { for (const j of [0, 0.004, -0.0047]) { const h = castOnce(space, skin, j ? o.clone().add(new THREE.Vector3(j, j * 0.7, j * 0.9)) : o, d); if (h) return h; } return null; }
-function castOnce(space, skin, o, d) { const a = space.localToWorld(o.clone()), b = space.localToWorld(o.clone().add(d)).sub(a).normalize(); _hr.set(a, b); const h = _hr.intersectObject(skin, false)[0]; return h ? space.worldToLocal(h.point.clone()) : null; }
+// where a line meets the skin, both given in the space of some part of the dog. It only looks at the outside of the shape, and every
+// triangle's a hair bigger than drawn, so nothing slips down the seam between two of them
+const _ca = new THREE.Vector3(), _cb = new THREE.Vector3(), _cm = new THREE.Matrix4();
+function castIn(space, skin, o, d) {
+  space.updateWorldMatrix(true, false); skin.updateWorldMatrix(false, false); _cm.copy(skin.matrixWorld).invert().multiply(space.matrixWorld); _ca.copy(o).applyMatrix4(_cm); _cb.copy(o).add(d).applyMatrix4(_cm).sub(_ca); const g = skin.geometry, P = g.attributes.position.array, I = g.index.array, ox = _ca.x, oy = _ca.y, oz = _ca.z, dx = _cb.x, dy = _cb.y, dz = _cb.z, E = 1e-4; let best = Infinity;
+  for (let i = 0; i < I.length; i += 3) {
+    const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ax = P[a], ay = P[a + 1], az = P[a + 2], ux = P[b] - ax, uy = P[b + 1] - ay, uz = P[b + 2] - az, vx = P[c] - ax, vy = P[c + 1] - ay, vz = P[c + 2] - az, px = dy * vz - dz * vy, py = dz * vx - dx * vz, pz = dx * vy - dy * vx, det = ux * px + uy * py + uz * pz; if (det < 1e-12) continue;
+    const tx = ox - ax, ty = oy - ay, tz = oz - az, u = (tx * px + ty * py + tz * pz) / det; if (u < -E || u > 1 + E) continue; const qx = ty * uz - tz * uy, qy = tz * ux - tx * uz, qz = tx * uy - ty * ux, v = (dx * qx + dy * qy + dz * qz) / det; if (v < -E || u + v > 1 + E) continue; const t = (vx * qx + vy * qy + vz * qz) / det; if (t > 0 && t < best) best = t;
+  }
+  return best < Infinity ? o.clone().addScaledVector(d, best) : null;
+}
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 // how far down the forehead each hat is worn (1 = just above the eyes)
 const HAT_DEPTH = { party: 0.3, beanie: 0.95, cowboy: 0.66, tophat: 0.55, propeller: 0.8, crown: 0.42, chef: 0.6, viking: 0.88, flowers: 0.72, santa: 0.82, cap: 0.88, wizard: 0.68, laurel: 0.52 };

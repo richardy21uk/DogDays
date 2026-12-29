@@ -35,6 +35,15 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Quicker loading (1.20)
+
+- The game's now three files side by side: a small `index.html`, `game.js`, and `lib/three.js` with only the parts of three.js that get used. Browsers keep the compiled code between visits, which they can't do for code inside a page.
+- Building needs `npm install` once (esbuild, which shrinks the code), then `node build.mjs`. `--plain` builds without it, and `--single file.html` puts everything in one page for the tests.
+- Textures: the noise and the bump maps are worked out by background helpers (`texMaths` in `art/textures.js`), several pictures at once. The results are the same to the pixel as doing it on the spot.
+- First time in, what the menu's camera can see is painted first. The rest has a small soft stand-in and is finished in the first second or two (`seenFirst`, `texQuick`).
+- Shaders start compiling while the painting's still going, and the ones for shadows and bloom are included. They used to be left for the first frame.
+- Each piece of a dog keeps only its own points: 191,000 in all, down from 1,046,000. `castIn` and `mergeVertices` are quicker versions of the ones in three.js.
+
 ## Wacky wardrobe (1.19)
 
 - 1.19.2: every costume checked on every breed. Measuring rays that slip down a seam in the mesh are tried again (this squashed hats on the poodle). `COAT` in `hats.js` says how far each coat stands out, and neckwear, capes and straps sit on top of it. Hats in `FLATTENS` press the fur flat underneath. Curly tails are carried lower under a back item (`TAIL_DROP`). New heart, star and ski-goggle models and a new wind-up key.

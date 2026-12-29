@@ -92,7 +92,6 @@ const WACKY = (() => {
   };
 
   // ---------- on the back: k.h hangs between the shoulder blades, z points away from the dog, one unit is about its shoulder width ----------
-  const straps = (k, col) => { for (const s of [-1, 1]) k.sash(s, HM(col, 0.7)); };
   const back = {
     windup(k) {
       const g = k.fx(), B = HM(0xe6b04a, 0.24, 0.5), D2 = HM(0x9a6b1c, 0.4, 0.5), q = grp(g, 0, 0, 0);

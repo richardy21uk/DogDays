@@ -1,18 +1,54 @@
 // 5. TEXTURES: procedural colour + normal maps
 // =====================================================================
-function mkRng(seed) { let s = seed % 2147483647 || 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
-function noiseField(size, cell, r) {
-  const n = Math.max(1, Math.round(size / cell)), g = new Float32Array(n * n), sc = n / size, out = new Float32Array(size * size), X0 = new Uint16Array(size), X1 = new Uint16Array(size), TX = new Float32Array(size);
-  for (let i = 0; i < g.length; i++) g[i] = r();
-  for (let x = 0; x < size; x++) { const f = x * sc, k = Math.floor(f), t = f - k; X0[x] = k % n; X1[x] = (X0[x] + 1) % n; TX[x] = t * t * (3 - 2 * t); }
-  for (let y = 0, o = 0; y < size; y++) { const a = X0[y] * n, b = X1[y] * n, ty = TX[y]; for (let x = 0; x < size; x++, o++) { const p = X0[x], q = X1[x], tx = TX[x], u = g[a + p] + (g[a + q] - g[a + p]) * tx; out[o] = u + (g[b + p] + (g[b + q] - g[b + p]) * tx - u) * ty; } }
-  return out;
+// a dice with a memory. skip(n) jumps n throws ahead without throwing them
+function mkRng(seed) { let s = seed % 2147483647 || 7; const f = () => (s = (s * 16807) % 2147483647) / 2147483647; f.skip = n => { const was = s; let q = 1n, b = 16807n, k = n; while (k > 0) { if (k & 1) q = q * b % 2147483647n; b = b * b % 2147483647n; k >>>= 1; } s = Number(BigInt(s) * q % 2147483647n); return was; }; return f; }
+// ---------- the heavy sums, done by helpers in the background so that every core of the computer pitches in ----------
+// Everything in texMaths has to stand on its own: the helpers get a copy of its source and nothing else
+function texMaths() {
+  // smooth noise, added to what's already in out. Each row of the grid is stretched across once, then every line is a blend of two of those
+  const noise = (out, size, n, g, w) => {
+    const sc = n / size, X0 = new Uint16Array(size), X1 = new Uint16Array(size), TX = new Float32Array(size); for (let x = 0; x < size; x++) { const f = x * sc, k = Math.floor(f), t = f - k; X0[x] = k % n; X1[x] = (X0[x] + 1) % n; TX[x] = t * t * (3 - 2 * t); }
+    let A = new Float32Array(size), B = new Float32Array(size), ia = -1, ib = -1; const row = (R, k) => { const o = k * n; for (let x = 0; x < size; x++) { const p = g[o + X0[x]]; R[x] = p + (g[o + X1[x]] - p) * TX[x]; } };
+    for (let y = 0, o = 0; y < size; y++) {
+      const a = X0[y], b = X1[y], v = TX[y] * w, u = w - v; if (a !== ia) { if (a === ib) { const q = A; A = B; B = q; ib = -1; } else row(A, a); ia = a; } if (b !== ib) { row(B, b); ib = b; }
+      for (let x = 0; x < size; x++, o++) out[o] += A[x] * u + B[x] * v;
+    }
+  };
+  return {
+    // L: layers of noise, each [cells across, weight, where its dice had got to]
+    noise(size, L) { const out = new Float32Array(size * size); for (const [n, w, seed] of L) { let s = seed; const g = new Float32Array(n * n); for (let i = 0; i < g.length; i++) g[i] = (s = (s * 16807) % 2147483647) / 2147483647; noise(out, size, n, g, w); } return out; },
+    // the bumps: slope of the height in each direction
+    bumps(size, h, strength) {
+      const N = new Uint8ClampedArray(size * size * 4), m = size - 1;
+      for (let y = 0; y < size; y++) { const r0 = y * size, up = (y ? y - 1 : m) * size, dn = (y < m ? y + 1 : 0) * size; for (let x = 0; x < size; x++) {
+        const dx = (h[r0 + (x < m ? x + 1 : 0)] - h[r0 + (x ? x - 1 : m)]) * strength, dy = (h[dn + x] - h[up + x]) * strength, l = 1 / Math.sqrt(dx * dx + dy * dy + 1), i = (r0 + x) * 4;
+        N[i] = (-dx * l * 0.5 + 0.5) * 255; N[i + 1] = (dy * l * 0.5 + 0.5) * 255; N[i + 2] = (l * 0.5 + 0.5) * 255; N[i + 3] = 255; } }
+      return N;
+    },
+  };
 }
-function fbm(size, r, cells = [128, 64, 32, 16, 8], w = [0.45, 0.25, 0.15, 0.1, 0.05]) {
-  const out = new Float32Array(size * size);
-  cells.forEach((c, i) => { const f = noiseField(size, Math.max(2, c * size / 512), r); for (let k = 0; k < out.length; k++) out[k] += f[k] * w[i]; });
-  return out;
+const texSums = texMaths(), texCrew = { L: [], n: 0, jobs: new Map(), wait: [], later: null, now: false, early: 14 };
+try {
+  const url = URL.createObjectURL(new Blob([`const M=(${texMaths})();onmessage=e=>{const [id,k,a]=e.data,r=M[k](...a);postMessage([id,r],[r.buffer]);};`], { type: 'text/javascript' }));
+  for (let i = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 2)); i > 0; i--) { const w = new Worker(url), c = { w, busy: 0 }; w.onmessage = e => { c.busy--; texDeal(); const j = texCrew.jobs.get(e.data[0]); if (j) j.end(e.data[1]); }; w.onerror = () => { texCrew.L = texCrew.L.filter(q => q !== c); }; texCrew.L.push(c); }
+} catch (e) { texCrew.L = []; }
+// each helper has one sum on the go and one waiting; the rest are in a line that anybody can take from
+function texDeal() { while (texCrew.wait.length && texCrew.L.length) { const c = texCrew.L.reduce((a, b) => (b.busy < a.busy ? b : a)); if (c.busy > 1) return; const j = texCrew.wait.shift(); if (j.done) continue; c.busy++; try { c.w.postMessage([j.id, j.kind, j.args]); } catch (e) { c.busy--; j.here(); } } }
+// hands a sum over; end(result) is called when it comes back. here() does it on the spot instead, for when nobody can wait
+function texAsk(kind, args, end) {
+  const id = ++texCrew.n, j = { id, kind, args, done: false, end(r) { if (j.done) return; j.done = true; j.args = null; texCrew.jobs.delete(id); end(r); }, here() { if (!j.done) j.end(texSums[kind](...args)); } }; if (!texCrew.L.length) { j.here(); return j; }
+  texCrew.jobs.set(id, j); texCrew.wait.push(j); texDeal(); return j;
 }
+// nothing to do but wait? then do one of those in the line
+const texLend = () => { let j; while ((j = texCrew.wait.shift())) if (!j.done) { j.here(); return true; } return false; };
+const TEX_WAIT = 1; function* texReady(L) { const t = performance.now(); while (L.some(j => !j.done)) { if (texCrew.now || performance.now() - t > 2500) L.forEach(j => j.here()); else yield TEX_WAIT; } }
+// a painter asking for noise while its picture's in the queue gets an empty sheet at once, which is filled in before the painting starts
+function noiseSheet(size, L, r) {
+  const Q = L.map(([cell, w]) => { const n = Math.max(1, Math.round(size / cell)); return [n, w, r.skip(n * n)]; }); if (!texCrew.later) return texSums.noise(size, Q);
+  const out = new Float32Array(size * size); texCrew.later.push(texAsk('noise', [size, Q], q => out.set(q))); return out;
+}
+const noiseField = (size, cell, r) => noiseSheet(size, [[cell, 1]], r);
+const fbm = (size, r, cells = [128, 64, 32, 16, 8], w = [0.45, 0.25, 0.15, 0.1, 0.05]) => noiseSheet(size, cells.map((c, i) => [Math.max(2, c * size / 512), w[i]]), r);
 function hexRGB(h) { const v = parseInt(h.replace('#', ''), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; }
 const mixC = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 // painter(px(x,y)->[r,g,b,height]) fills a canvas; returns { map, normalMap }
@@ -28,32 +64,29 @@ function paintSet(key, size, painter, repeat, strength, post) {
   map.colorSpace = THREE.SRGBColorSpace;
   for (const t of [map, normalMap]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (repeat) t.repeat.set(repeat[0], repeat[1]); }
   const set = { map, normalMap }, job = paintTex(set, c, nc, key, size, painter, strength, post);
-  texCache.set(key, set); if (texStream) texQ.push(job); else while (!job.next().done);
+  job.set = set; job.quick = () => texQuick(set, c, nc, size, painter, post);
+  texCache.set(key, set); if (texStream) { texQ.push(job); if (texCrew.early > 0 && texCrew.L.length) { texCrew.early--; job.next(); } } else { const was = texCrew.now; texCrew.now = true; try { while (!job.next().done); } finally { texCrew.now = was; } }
   return set;
 }
+// a small, soft version, ready in a blink. It stands in for something off screen until the real one's painted
+function texQuick(set, c, nc, size, painter, post) {
+  const s = Math.max(32, Math.round(size / 8)), px = painter(s), q = document.createElement('canvas'); q.width = q.height = s; const x = q.getContext('2d'), im = x.createImageData(s, s), D = im.data;
+  for (let y = 0, o = 0; y < s; y++) for (let u = 0; u < s; u++, o += 4) { const v = px(u, y), k = 0.9 + 0.2 * (v[3] < 0 ? 0 : v[3] > 1 ? 1 : v[3]); D[o] = v[0] * k; D[o + 1] = v[1] * k; D[o + 2] = v[2] * k; D[o + 3] = 255; }
+  x.putImageData(im, 0, 0); const g = c.getContext('2d'); g.drawImage(q, 0, 0, size, size); if (post) try { post(g, size, new Float32Array(size * size)); } catch (e) {} const n = nc.getContext('2d'); n.fillStyle = '#8080ff'; n.fillRect(0, 0, size, size); set.map.needsUpdate = set.normalMap.needsUpdate = true;
+}
 function* paintTex(set, c, nc, key, size, painter, strength, post) {
-  let seed = key.length * 9301 + 49297; const px = painter(size); yield;
+  let seed = key.length * 9301 + 49297; const sheets = []; let px; if (!texCrew.now) texCrew.later = sheets; try { px = painter(size); } finally { texCrew.later = null; } yield* texReady(sheets);
   const ctx = c.getContext('2d'), img = ctx.createImageData(size, size), D = img.data, h = new Float32Array(size * size);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const v = px(x, y), i = y * size + x; seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-      const grain = 0.965 + (seed / 0x7fffffff) * 0.07, k = grain * (0.9 + 0.2 * Math.max(0, Math.min(1, v[3])));
-      D[i * 4] = Math.min(255, v[0] * k); D[i * 4 + 1] = Math.min(255, v[1] * k); D[i * 4 + 2] = Math.min(255, v[2] * k); D[i * 4 + 3] = 255; h[i] = v[3] + (grain - 1) * 0.6;
+      const v = px(x, y), i = y * size + x, o = i * 4, z = v[3]; seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
+      const grain = 0.965 + (seed / 0x7fffffff) * 0.07, k = grain * (0.9 + 0.2 * (z < 0 ? 0 : z > 1 ? 1 : z)); D[o] = v[0] * k; D[o + 1] = v[1] * k; D[o + 2] = v[2] * k; D[o + 3] = 255; h[i] = z + (grain - 1) * 0.6;
     }
     if ((y & 31) === 31) yield;
   }
   ctx.putImageData(img, 0, 0); if (post) post(ctx, size, h); yield;
-  // the bumps: slope of the height in each direction
-  const nctx = nc.getContext('2d'), nimg = nctx.createImageData(size, size), N = nimg.data, m = size - 1;
-  for (let y = 0; y < size; y++) {
-    const r0 = y * size, up = (y ? y - 1 : m) * size, dn = (y < m ? y + 1 : 0) * size;
-    for (let x = 0; x < size; x++) {
-      const dx = (h[r0 + (x < m ? x + 1 : 0)] - h[r0 + (x ? x - 1 : m)]) * strength, dy = (h[dn + x] - h[up + x]) * strength, l = 1 / Math.sqrt(dx * dx + dy * dy + 1), i = (r0 + x) * 4;
-      N[i] = (-dx * l * 0.5 + 0.5) * 255; N[i + 1] = (dy * l * 0.5 + 0.5) * 255; N[i + 2] = (l * 0.5 + 0.5) * 255; N[i + 3] = 255;
-    }
-    if ((y & 63) === 63) yield;
-  }
-  nctx.putImageData(nimg, 0, 0); set.map.needsUpdate = set.normalMap.needsUpdate = true;
+  let N = null; const ask = [h.length && !texCrew.now ? texAsk('bumps', [size, h, strength], q => { N = q; }) : { done: true }]; yield* texReady(ask); if (!N) N = texSums.bumps(size, h, strength);
+  nc.getContext('2d').putImageData(new ImageData(N, size, size), 0, 0); set.map.needsUpdate = set.normalMap.needsUpdate = true;
 }
 const texMatCache = new UseMap();
 function texMat(key, set, opts = {}) {

@@ -74,6 +74,7 @@ const EFX = (() => {
     close(); g = new THREE.Group(); g.name = 'cwTrack'; scene.add(g); const V = CWM.Bills, lite = settings.quality === 'low' || window.__autoLow || touchMode; solid = !lite; for (const n of ['fish', 'yarn', 'milk', 'claw', 'star', 'mine', 'orb']) need(n); { const W = WAVES[w], L = [cw.midK || W.mid, W.end]; for (const b of L) { const X = BX[b]; if (X) for (const n of [BOSSES[b].shot, ...Object.values(X.kinds || {}), X.drop, X.lane]) if (n) need(n); if (b === 'yeti') need('goo'); if (b === 'postmaster') need('stamp'); } }
     floor = tint(new V(g, tapTex(), 60, 5, false, 1)); chev = tint(new V(g, chevTex(), 260, 6, false, 1)); tick = tint(new V(g, CWM.ringTex(), 80, 6, false, 1)); blob = tint(new V(g, softTex(), 700, 4, false, 1)); glow = tint(new V(g, softTex(), 1000, 7, false, 1)); tail = tint(new V(g, tailTex(), 1000, 8, false, 1)); hot = tint(new V(g, tailTex(), 1000, 9, true, 1));
     // drawn standing up to face you, but still hidden behind anything solid in front
+    glow.m.material.opacity = 0.62; tail.m.material.opacity = 0.62; hot.m.material.opacity = 0.5;
     for (const B of [glow, tail, hot]) { const [uy, uz] = CWM.up(); B.uy = uy; B.uz = uz; } paw = new CWM.Flock(pawKit(WAVES[w].furs[0]).geo(), 24); g.add(paw.m);
   }
   function close() { if (!g) return; for (const f of all()) f.free(); scene.remove(g); g = null; F = {}; }
@@ -91,7 +92,7 @@ const EFX = (() => {
         const u = Math.min(1, b.t / b.fuse), on = Math.sin(b.t * (0.16 + u * 0.55)) > 0; s *= 1 + (on ? 0.12 : 0) + u * 0.22; F.mine.put(bx, by + Y * 0.62 + Math.abs(Math.sin(b.t * 0.12)) * 0.12, bz, Math.sin(b.t * 0.3) * 0.12, 0, Math.sin(b.t * 0.5) * 0.06 * (1 + u * 2), s, on ? 1.6 : 0.95); tick.put(b.x, 0.2, b.z, 0, 2.6 + (1 - u) * 6); tick.col(on ? 0xffffff : 0xff2f4f); blob.put(b.x, 0.18, b.z, 0, s * (on ? 6 : 4.2)); blob.col(0xff2f4f); if (!lo && on && VX.n < 520 && r01() < 0.3) VX.put(VX.SPARK, b.x, Y + 1, b.z, { vx: rr(-0.05, 0.05), vz: rr(-0.05, 0.05), vy: 0.08, g: 0.006, s: 0.35, e: 0.05, life: 16, c: 0xffd070, glow: 1.6, floor: false }); continue;
       }
       const len = X.len * s * clamp(0.55 + sp * 3, 0.7, 1.5) * Math.min(1, b.t / 9), beat = 1 + Math.sin(b.t * 0.35 + id) * 0.06, ux = sp ? b.vx / sp : 0, uz = sp ? b.vz / sp : 0;
-      if (!F[K].m.castShadow) { blob.put(b.x, 0.16, b.z, 0, s * 2.2); blob.col(0x101018, 1); } glow.put(bx, Y - 0.12 + by, bz, 0, s * 3.5 * beat); glow.col(X.c, 0.8);
+      if (!F[K].m.castShadow) { blob.put(b.x, 0.16, b.z, 0, s * 2.2); blob.col(0x101018, 1); } glow.put(bx, Y - 0.12 + by, bz, 0, s * 2.9 * beat); glow.col(X.c, 0.8);
       if (len > 0.2) { const w = s * 2.3; tail.put(bx - ux * len * 0.42, Y - 0.06 + by, bz - uz * len * 0.42, a, len + w * 0.6, w * beat); tail.col(X.c); hot.put(bx - ux * len * 0.3, Y - 0.02 + by, bz - uz * len * 0.3, a, len * 0.72 + w * 0.4, w * 0.5); hot.col(X.h, dim); }
       const q = X.spin ? b.t * X.spin + id : h + (K === 'fish' ? Math.sin(b.t * 0.5 + id) * 0.32 : 0), rx = X.roll || X.tumble ? b.t * 0.24 + id : X.spin ? 0.25 : X.flap ? Math.sin(b.t * 0.3 + id) * 0.5 : 0, rz = X.flap ? Math.sin(b.t * 0.21 + id) * 0.6 : K === 'fish' ? Math.sin(b.t * 0.25 + id) * 0.4 : 0; F[K].put(bx, Y + by, bz, q, rx, rz, s * (K === 'honk' ? 0.8 + 0.3 * ((b.t * 0.06 + id) % 1) : 1) * beat, 1.12);
     }

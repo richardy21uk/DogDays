@@ -99,9 +99,9 @@ Object.assign(PROPS, {
   },
   agtunnel: () => {
     const g = new THREE.Group(), fab = stdM(0x7e57c2, { roughness: 0.8, side: THREE.DoubleSide });
-    const t = mk(new THREE.CylinderGeometry(0.85, 0.85, 3.6, 32, 8, true), fab, 0, 0.85, 0, g); t.rotation.z = Math.PI / 2;
-    for (let i = 0; i < 7; i++) { const r = mk(torG(0.87, 0.04, 32), stdM(0xffd54f), -1.6 + i * 0.53, 0.85, 0, g, false); r.rotation.y = Math.PI / 2; }
-    for (const sx of [-1.2, 1.2]) mk(boxG(0.3, 0.2, 1.6), stdM(0x424242), sx, 0.1, 0, g);
+    const t = mk(cachedGeo('agtun', () => { const q = new THREE.CylinderGeometry(0.85, 0.85, 3.6, 36, 36, true), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const u = (p.getY(i) + 1.8) / 0.6 % 1, k = 1 - 0.055 * Math.sin(Math.min(1, u) * Math.PI); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } q.computeVertexNormals(); return q; }), fab, 0, 0.87, 0, g); t.rotation.z = Math.PI / 2;      // the cloth sags in between the hoops
+    for (let i = 0; i < 7; i++) { const r = mk(torG(0.87, 0.04, 32), stdM(0xffd54f), -1.8 + i * 0.6, 0.87, 0, g); r.rotation.y = Math.PI / 2; }
+    for (const sx of [-1.2, 1.2]) for (const s of [-1, 1]) { const b = mk(sphG(0.3, 14), stdM(0x424a55, { roughness: 0.95 }), sx, 0.2, s * 0.78, g); b.scale.set(0.7, 0.62, 0.62); const p = pB(g, stdM(0xffd54f), 0.16, 0.03, 0.3, sx, 0.36, s * 0.84); p.rotation.x = s * 1.1; }      // sandbags either side, not through the floor
     return { g, hx: 1.8, hz: 0.85, rotatable: true };
   },
   // rooftop

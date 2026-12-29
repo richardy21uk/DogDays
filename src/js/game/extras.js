@@ -413,7 +413,7 @@ function updateAmbient(dt, t) {
 // ---------- graphics: bloom, shadows, auto quality ----------
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.3, 0.4, 1.0);
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.3, 0.32, 1.5);
 // one blinding pixel (sun on a wet floor) would come out of the glow as a big white square: cap what goes in
 { const hp = bloomPass.materialHighPassFilter, a = 'vec4 texel = texture2D( tDiffuse, vUv );'; if (hp && hp.fragmentShader.includes(a)) { hp.fragmentShader = hp.fragmentShader.replace(a, a + ' texel.rgb = clamp( texel.rgb, vec3( 0.0 ), vec3( 5.0 ) );'); hp.needsUpdate = true; } }
 composer.addPass(bloomPass);
@@ -484,7 +484,7 @@ frame = function (now) {
   updateSprites(realDt); updateAmbient(realDt, now); updateFeedback(realDt); footsteps(realDt);
   for (const f of fans) f.rotation.y += 0.3 * realDt;
   const many = players.length > 4; $('cards').classList.toggle('many', many);
-  if (bloomOn) { bloomPass.strength = mode === 'waves' && themeKey === 'show' && state !== 'menu' ? 0.14 : BLOOM_TH[themeKey] ?? 0.3; composer.render(); } else renderer.render(scene, camera);
+  if (bloomOn) { bloomPass.strength = mode === 'waves' && themeKey === 'show' && state !== 'menu' ? 0.12 : (BLOOM_TH[themeKey] ?? 0.3) * 0.8; composer.render(); } else renderer.render(scene, camera);
   afterRender(now); autoQuality(now);
 };
 function updateFeedback(dt) {

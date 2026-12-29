@@ -13,7 +13,7 @@ const inWaves = () => mode === 'waves' && state !== 'menu';
 // effects grow with the distance to the camera, so they're as clear in the arena view as they are over the shoulder
 const punchK = (x, z) => (inWaves() ? 1 : clamp(Math.hypot(camera.position.x - x, camera.position.y - 1, camera.position.z - z) / 19, 1, 1.7));
 function popFX(x, y, z, c, s, life = 8) {
-  if (s <= 0 || calm()) return; const r = rand(0, 6.283), P = VX.POP;
+  if (s <= 0 || calm()) return; s *= 0.84; const r = rand(0, 6.283), P = VX.POP;
   vput(P, x, y, z, { s: s * 0.72, e: s * 1.32, r, life: life + 1, c: EDGE, a: 0.8, fade: 0.9 }); vput(P, x, y, z, { s: s * 0.55, e: s * 1.08, r, life: life + 2, c, a: 1, fade: 0.3, glow: 0.12 }); vput(P, x, y, z, { s: s * 0.32, e: s * 0.6, r: r + 0.3, life: life * 0.8, c: 0xffffff, a: 1, fade: 0.4 });
 }
 { const b = muzzleFX; muzzleFX = function (p, w) { VX.sized(p ? punchK(p.x, p.z) : 1, () => b(p, w)); }; }
@@ -36,11 +36,11 @@ function shotGlow(b) {
   // the glow sits just behind the shot as you see it, so the shot itself is always drawn over the top
   const bx = p.x + _shotDir.x * 0.55, by = p.y + _shotDir.y * 0.55, bz = p.z + _shotDir.z * 0.55, H = K.halo * k * hot;
   // water: one long jet, dark at the edge and white down the middle
-  if (b.type === 'hose') { const w = (0.62 + Math.min(1, b.age / 20) * 0.5) * k, q = { dx: X, dy: 0, dz: Z, m: 2, st: 1.9 }; VX.now(VX.BLOB, bx, by, bz, w * 1.35, 0x06307a, 0.55, q); VX.now(VX.BLOB, p.x, p.y, p.z, w, gold ? 0xffd23f : 0x2a9cff, 0.95, q); VX.now(VX.BLOB, p.x - _shotDir.x * 0.2, p.y - _shotDir.y * 0.2, p.z - _shotDir.z * 0.2, w * 0.45, 0xffffff, 0.9, q); return; }
+  if (b.type === 'hose') { const w = (0.62 + Math.min(1, b.age / 20) * 0.5) * k, q = { dx: X, dy: 0, dz: Z, m: 2, st: 1.9 }; VX.now(VX.BLOB, bx, by, bz, w * 1.15, 0x06307a, 0.4, q); VX.now(VX.BLOB, p.x, p.y, p.z, w * 0.85, gold ? 0xffd23f : 0x2a9cff, 0.75, q); VX.now(VX.BLOB, p.x - _shotDir.x * 0.2, p.y - _shotDir.y * 0.2, p.z - _shotDir.z * 0.2, w * 0.4, 0xffffff, 0.7, q); return; }
   VX.now(VX.BLOB, p.x, 0.09, p.z, Math.max(0.55, K.halo * 0.6), 0x000000, 0.34, { m: 1 });
   const L = K.tail[0] * k * hot * Math.min(1, (b.age || 0) / 5), W = K.tail[1] * k * hot;
-  if (L > 0.3) { const q = { dx: X, dy: 0, dz: Z, m: 2 }, o = (L + W) / 2 - W * 0.35; VX.now(VX.TAIL, bx - X * o, by - 0.05, bz - Z * o, W * 1.5, EDGE, 0.34, { ...q, st: L }); VX.now(VX.TAIL, bx - X * o, by, bz - Z * o, W, c, 1, { ...q, st: L, glow: 0.45 }); }
-  if (H) { VX.now(VX.BLOB, bx, by, bz, H * 1.35 + 0.1, EDGE, 0.42); VX.now(VX.BLOB, bx, by, bz, H, c, 1, { glow: 0.4 }); if (gold) VX.now(VX.SPARK, bx, by, bz, H * 1.5, 0xfff3b0, 0.8, { r: b.age * 0.12, glow: 0.8 }); }
+  if (L > 0.3) { const q = { dx: X, dy: 0, dz: Z, m: 2 }, o = (L + W) / 2 - W * 0.35; VX.now(VX.TAIL, bx - X * o, by - 0.05, bz - Z * o, W * 1.2, EDGE, 0.2, { ...q, st: L }); VX.now(VX.TAIL, bx - X * o, by, bz - Z * o, W * 0.72, c, 0.55, { ...q, st: L, glow: 0.2 }); }
+  if (H) { VX.now(VX.BLOB, bx, by, bz, H * 1.15, EDGE, 0.3); VX.now(VX.BLOB, bx, by, bz, H * 0.86, c, 0.52, { glow: 0.15 }); if (gold) VX.now(VX.SPARK, bx, by, bz, H * 1.15, 0xfff3b0, 0.55, { r: b.age * 0.12, glow: 0.8 }); }
 }
 // a squeaky duck shows who it's after, so they get the chance to dodge
 function duckLock(b, t) {
@@ -59,8 +59,8 @@ function laserLine(p, me, t) {
 // a live bomb: the ring is as big as the blast, and it blinks faster as the fuse runs out
 function bombWarn(m, kind, left, t) {
   const p = m.position, R = kind === 'stink' ? THROWABLES.stink.radius : kind === 'bomblet' ? 3.4 : kind === 'cluster' ? 3.2 : THROWABLES.bomb.radius, c = kind === 'stink' ? 0xa6e04a : 0xff4a3a, u = clamp(1 - left / 90, 0, 1), on = Math.sin(t * (0.008 + u * 0.03)) > 0;
-  VX.now(VX.BLOB, p.x + _shotDir.x * 0.6, p.y + _shotDir.y * 0.6, p.z + _shotDir.z * 0.6, 1.9, EDGE, 0.5); VX.now(VX.BLOB, p.x + _shotDir.x * 0.6, p.y + _shotDir.y * 0.6, p.z + _shotDir.z * 0.6, on ? 1.6 : 1.2, on ? 0xffffff : c, 0.85, { glow: 0.2 });
-  if (kind === 'bomblet') return; VX.now(VX.LINE, p.x, 0.1, p.z, R * 2.17, on ? 0xffffff : c, 0.45 + u * 0.5, { m: 1, r: t * 0.0008 }); if (u > 0.15) VX.now(VX.BLOB, p.x, 0.095, p.z, R * 2.2 * u, c, on ? 0.3 : 0.16, { m: 1 });
+  VX.now(VX.BLOB, p.x + _shotDir.x * 0.6, p.y + _shotDir.y * 0.6, p.z + _shotDir.z * 0.6, 1.5, EDGE, 0.35); VX.now(VX.BLOB, p.x + _shotDir.x * 0.6, p.y + _shotDir.y * 0.6, p.z + _shotDir.z * 0.6, on ? 1.25 : 1.05, on ? 0xffffff : c, 0.5, { glow: 0.1 });
+  if (kind === 'bomblet') return; VX.now(VX.LINE, p.x, 0.1, p.z, R * 2.17, on ? 0xffffff : c, 0.45 + u * 0.5, { m: 1, r: t * 0.0008 }); if (u > 0.15) VX.now(VX.BLOB, p.x, 0.095, p.z, R * 2.2 * u, c, on ? 0.17 : 0.1, { m: 1 });
 }
 
 // ---------- a bite: jaws snap shut in front of the dog ----------

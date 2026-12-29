@@ -50,7 +50,7 @@ const EMPTY_G = new THREE.BufferGeometry(); EMPTY_G.setAttribute('position', new
       const big = o => o.isMesh && o.geometry.type === 'PlaneGeometry' && o.geometry.parameters && o.geometry.parameters.width >= ARENA - 0.01;
       const anims = backdropAnim.slice(), fanA = fans.map(f => f.rotation.y);
       mergeRigid(arenaGroup, k => { for (const f of anims) { try { f(k * 1371 + 113); } catch (e) {} } }, { skip: o => own3.has(o) || big(o), sectors: true });
-      for (const o of obstacles) mergeRigid(o.mesh, k => { for (const f of fans) f.rotation.y += 0.7; });
+      for (const o of obstacles) mergeRigid(o.mesh, k => { for (const f of fans) f.rotation.y += 0.7; LIFE.sample(o, k); });
       fans.forEach((f, i) => { f.rotation.y = fanA[i]; });
       arenaGroup.traverse(o => { if (o.isMesh && o.castShadow && Math.max(Math.abs(o.position.x), Math.abs(o.position.z)) > HALF + 14) o.castShadow = false; });
     } catch (e) { console.warn('merge', e); }

@@ -35,6 +35,13 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Asset pass (1.12)
+
+- Bosses checked in the middle of every attack: nobody's head goes through their machine, and every driver's face can be seen. Hat brims, flags and sails are no longer invisible from one side (`surf` in `src/js/waves/bossart.js`).
+- Less glow on shots, trails, bursts, cat shots and bright objects, in every mode.
+- Props move: trees sway, swings and seesaws swing, washing flaps, fans and vents spin, fish swim, fires flicker, fountains run, kettles steam. Some pick up when a dog runs past. `src/js/arena/prop-life.js`. Not on phones or on Low.
+- Every prop checked from three sides. Fixed: fountain water, mast dishes, trolley handles, cart wheels, tunnel, treasure chest, barbecue lid, spring duck. Sandcastle and jet ski rebuilt with more detail.
+
 ## Weapons and weapon effects (1.11)
 
 - Every shot has a glow, a dark edge and a tail, so it reads from the match camera on every map. Effects grow with the distance to the camera. `src/js/fx/weapon-punch.js`

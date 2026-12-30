@@ -34,7 +34,7 @@ function makePeerRoom() {
       const pr = new window.Peer(id, { config: { iceServers } }); let up = false; pr._waiters = new Set();
       const t = setTimeout(() => { if (!up) { pr.destroy(); rej({ code: 'timeout' }); } }, 12000);
       pr.on('open', () => { if (up) return; up = true; clearTimeout(t); res(pr); });
-      pr.on('error', e => { const code = (e && e.type) || 'error'; if (!up) { clearTimeout(t); pr.destroy(); rej({ code }); return; } pr._waiters.forEach(f => f(code)); });
+      pr.on('error', e => { const code = (e && e.type) || 'error'; if (!up) { clearTimeout(t); pr.destroy(); rej({ code }); return; } pr._waiters.forEach(f => f(code, String((e && e.message) || ''))); });
       // losing the matchmaking server doesn't end a game in progress, but new friends need it, so keep trying to get back
       pr._keep = setInterval(() => { if (up && pr.disconnected && !pr.destroyed) try { pr.reconnect(); } catch (e) {} }, 3000);
     });
@@ -58,8 +58,8 @@ function makePeerRoom() {
         c._seen = performance.now(); const prev = conns.get(c.peer); if (prev !== c) { conns.set(c.peer, c); c._full = true; c._ev = []; if (prev) try { prev.close(); } catch (e) {} }
         let e = b.others.get(c.peer), fresh = !e; if (!e) b.others.set(c.peer, e = { peer: c.peer, isMe: false, presence: {} }); if (!c._hi && c.open) { c._hi = 1; say(c, { t: 'hi', v: NET.ver }); } if (fresh || prev !== c) b.fire([e]); return e; };
       c.on('open', register);
-      c.on('data', d => { if (c._dead || !d || typeof d !== 'object') return; const e = register(); if (d.t === 'bye') { c._dead = 1; drop(c, true); try { c.close(); } catch (x) {} return; }
-        if (d.t === 'pres' && d.p && typeof d.p === 'object') { const js = JSON.stringify(d.p); if (js.length < 4096 && js !== e.js) { e.js = js; e.presence = { ...e.presence, ...d.p }; b.fire(); } } });
+      c.on('data', d => { if (c._dead || !d || typeof d !== 'object') return; const e = register(); if (d.t === 'ping') { say(c, { t: 'pong', n: d.n }); return; } if (d.t === 'bye') { c._dead = 1; drop(c, true); try { c.close(); } catch (x) {} return; }
+        if (d.t === 'pres' && d.p && typeof d.p === 'object') { const js = JSON.stringify(d.p); if (js.length < 4096 && js !== e.js) { const first = !e.presence.role && d.p.role; e.js = js; e.presence = { ...e.presence, ...d.p }; if (first) c._full = true; b.fire(first ? [e] : []); } } });
       c.on('close', () => drop(c, false)); c.on('error', () => { if (!c.open) drop(c, false); });      // an error on a line that still works is not a goodbye
     });
     const beat = setInterval(() => { const now = performance.now(); for (const c of [...conns.values()]) { if (now - c._seen > NET.lost) { drop(c, false); try { c.close(); } catch (e) {} } else say(c, { t: 'beat' }); } }, NET.beat);
@@ -74,18 +74,23 @@ function makePeerRoom() {
   // connect, then wait for the host's hello: a line can report 'open' and never carry anything
   function dial(peer, id) { return new Promise((res, rej) => {
     if (peer.destroyed) return rej({ code: 'closed' }); const c = peer.connect(id, { serialization: 'json' }); if (!c) return rej({ code: 'network' }); let done = false; const end = (ok, v) => { if (done) return; done = true; clearTimeout(t); peer._waiters.delete(err); if (ok) res(v); else { try { c.close(); } catch (e) {} rej(v); } };
-    const err = code => end(false, { code: code === 'peer-unavailable' ? 'gone' : code }); let t = setTimeout(() => end(false, { code: 'no-answer' }), NET.dial); peer._waiters.add(err);
+    const err = (code, why) => (code === 'peer-unavailable' && why && !why.includes(id)) || end(false, { code: code === 'peer-unavailable' ? 'gone' : code }); let t = setTimeout(() => end(false, { code: 'no-answer' }), NET.dial); peer._waiters.add(err);
     c.on('open', () => { clearTimeout(t); t = setTimeout(() => end(false, { code: 'no-answer' }), NET.hello); }); c.on('error', () => end(false, { code: 'no-answer' })); c.on('close', () => end(false, { code: 'no-answer' })); c.on('data', d => { if (d && d.t === 'hi') end(true, { c, ver: d.v | 0 }); });
   }); }
 
   async function join(code) {
-    const id = PEER_PREFIX + code.slice(5), peer = await openPeer(`ddj-${Array.from(crypto.getRandomValues(new Uint8Array(12)), v => (v % 36).toString(36)).join('')}`), b = shared(peer); let c = null, over = false, pres = {}, pend = null, timer = null, seen = 0, onLost = () => {};
+    const id = PEER_PREFIX + code.slice(5), peer = await openPeer(`ddj-${Array.from(crypto.getRandomValues(new Uint8Array(12)), v => (v % 36).toString(36)).join('')}`), b = shared(peer); let c = null, over = false, pres = {}, pend = null, timer = null, seen = 0, onLost = () => {}, friends = () => [], pong = new Map(), pingN = 0;
     const lost = (from, why) => { if (over || from !== c) return; c = null; try { from.close(); } catch (e) {} onLost(why); };
-    const wire = conn => { c = conn; seen = performance.now(); conn.on('data', d => { if (conn !== c || !d) return; seen = performance.now(); if (d.t === 'emit' && typeof d.topic === 'string') b.deliver(d.topic, d.data); else if (d.t === 'snap') b.deliver('snap', d); else if (d.t === 'bye') lost(conn, 'left'); else if (d.t === 'kick') lost(conn, 'kick'); }); conn.on('close', () => lost(conn, 'drop')); conn.on('error', () => { if (!conn.open) lost(conn, 'drop'); }); say(c, { t: 'pres', p: pres }); };
+    const wire = conn => { c = conn; seen = performance.now(); conn.on('data', d => { if (conn !== c || !d) return; seen = performance.now(); if (d.t === 'pong') { const f = pong.get(d.n); if (f) f(); return; } if (d.t === 'emit' && typeof d.topic === 'string') b.deliver(d.topic, d.data); else if (d.t === 'snap') b.deliver('snap', d); else if (d.t === 'bye') lost(conn, 'left'); else if (d.t === 'kick') lost(conn, 'kick'); }); conn.on('close', () => lost(conn, 'drop')); conn.on('error', () => { if (!conn.open) lost(conn, 'drop'); }); say(c, { t: 'pres', p: pres }); };
     const connect = async tries => { let last; for (let i = 0; i < tries; i++) { try { const r = await dial(peer, id); if (over) { r.c.close(); throw { code: 'closed' }; } if (r.ver !== NET.ver) { r.c.close(); throw { code: 'version' }; } return r.c; } catch (e) { last = e; if (['gone', 'version', 'closed'].includes(e.code)) throw e; } } throw last; };
     try { wire(await connect(3)); } catch (e) { shut(peer); throw e; }
+    // friends in the same party may time their line to this browser. That's all they can do with it
+    peer.on('connection', q => { if (q.label !== 'ddping' || !friends().includes(q.peer) || over) { setTimeout(() => { try { q.close(); } catch (e) {} }, 0); return; } let k = 0; q.on('data', d => { if (d && d.t === 'ping' && ++k < 12) say(q, { t: 'pong', n: d.n }); }); q.on('error', () => {}); setTimeout(() => { try { q.close(); } catch (e) {} }, 9000); });
+    // the middle one of five round trips, in milliseconds, or null if nothing came back
+    const trips = async line => { const L = []; for (let i = 0; i < 5; i++) { const n = ++pingN, t = performance.now(); const ok = await new Promise(r => { const w = setTimeout(() => r(false), 1500); pong.set(n, () => { clearTimeout(w); r(true); }); say(line, { t: 'ping', n }); }); pong.delete(n); if (ok) L.push(performance.now() - t); else if (i > 1 && !L.length) return null; await new Promise(r => setTimeout(r, 60)); } return L.length ? Math.round(L.sort((a, b) => a - b)[L.length >> 1]) : null; };
+    const probe = async id => { let q; try { q = peer.connect(id, { serialization: 'json', label: 'ddping' }); } catch (e) {} if (!q) return null; const up = await new Promise(r => { const w = setTimeout(() => r(false), 6000), no = () => { clearTimeout(w); r(false); }; q.on('open', () => { clearTimeout(w); r(true); }); q.on('error', no); q.on('close', no); }); if (up) q.on('data', d => { const f = d && d.t === 'pong' && pong.get(d.n); if (f) f(); }); const ms = up ? await trips(q) : null; try { q.close(); } catch (e) {} return ms; };
     const beat = setInterval(() => { if (!c) return; if (performance.now() - seen > NET.silent) lost(c, 'drop'); else say(c, { t: 'pres', p: pres }); }, NET.beat);
-    return { name: code, _cut: () => c && c.close(), peers: b.list, onPeers: b.onPeers, on: b.on, myId: peer.id, onLost: f => { onLost = f; }, redial: async () => { if (!c) wire(await connect(1)); },
+    return { name: code, _cut: () => c && c.close(), peers: b.list, onPeers: b.onPeers, on: b.on, myId: peer.id, onLost: f => { onLost = f; }, allow: f => { friends = f; }, alive: () => !!c, ping: () => (c ? trips(c) : Promise.resolve(null)), probe, quit: () => { onLost = () => {}; }, redial: async () => { if (!c) wire(await connect(1)); },
       presence: p => { b.setMine(p); pres = { ...pres, ...p }; pend = { ...pend, ...p }; if (!timer) timer = setTimeout(() => { timer = null; say(c, { t: 'pres', p: pend }); pend = null; }, 30); },
       leave: () => { over = true; clearInterval(beat); say(c, { t: 'bye' }); setTimeout(() => shut(peer), 350); } };
   }

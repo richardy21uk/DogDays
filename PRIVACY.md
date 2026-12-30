@@ -10,7 +10,7 @@ Your settings, progress, wardrobe, name and scores are saved by your own browser
 ## What other players see
 When you play online, everybody in the match sees the name you type, your dog and what it's wearing, your chat messages, and your scores for the friends leaderboard. Their browser may remember your name and scores for that leaderboard. Don't use your full name if you'd rather they didn't have it.
 
-Online matches connect browsers directly to each other where they can. That means the people you play with may be able to see your internet address (IP address). Only join games from people you trust.
+Online matches connect browsers directly to each other where they can. In the lobby, players' browsers also time their connections to each other, to work out who'd host best. That means the people you play with may be able to see your internet address (IP address). Only join games from people you trust.
 
 ## Services the game uses
 Each of these sees your internet address, the way any website does:

@@ -35,6 +35,13 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## The best host (1.23)
+One player's browser runs each online match. Now the game helps pick whose. (`src/js/online/best-host.js`)
+- **In the lobby** everybody's browser times its connection to everybody else's and notes how smoothly the game's running. If a friend would clearly host better, the host is asked whether to let them. Phones, tablets and anybody with the game in a hidden tab are never suggested.
+- **Make host**, beside each friend in the lobby, hands over to anybody you like.
+- **Handing over** keeps everybody connected to the old host until they've all reached the new one. If anything goes wrong, the old host carries on. Seats, mode, map and match settings come along, and the old invite link still works.
+- **If the host leaves**, the best remaining player takes over, not the next one in the list. Somebody on an older version in the party means it goes by seat order, as before.
+
 ## Ready-to-publish check (1.22)
 - **Credits:** the people behind the real dog barks are now named in the game, as their licence asks. There's a link to the full list.
 - **Privacy:** a plain notice in the game and in `PRIVACY.md`. Playing alone contacts nothing but the page itself.

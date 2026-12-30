@@ -454,7 +454,7 @@ function updateLobby(dt) {
   if (netRole === 'host' && state === 'menu') {
     const rem = players.filter(p => p.remotePeer), watchers = groom ? groom.peers().filter(pr => !pr.isMe && pr.presence && pr.presence.role === 'watch').length : 0;
     const el = $('lobbyList');
-    const html = rem.length ? `<b>Friends in the lobby</b>` + rem.map(p => `<div class="lob"><span style="color:${p.hex}">●</span> ${esc(p.netName || 'Pup')} <i>as ${p.name}</i> ${friendReady(p) ? '<span class="rdy">✅ ready</span>' : '<span class="nrdy">⏳ not ready</span>'}<button class="kick" data-p="${p.id}" title="Remove from the party">Remove</button></div>`).join('') + (watchers ? `<div class="lob">👀 ${watchers} watching</div>` : '') : 'Waiting for players… bots fill the empty slots.' + (watchers ? ` 👀 ${watchers} watching` : '');
+    const html = rem.length ? `<b>Friends in the lobby</b>` + rem.map(p => `<div class="lob"><span style="color:${p.hex}">●</span> ${esc(p.netName || 'Pup')} <i>as ${p.name}</i> ${friendReady(p) ? '<span class="rdy">✅ ready</span>' : '<span class="nrdy">⏳ not ready</span>'}${canSwap(p) ? `<button class="mkHost" data-p="${p.id}" title="Let them run the game instead of you">Make host</button>` : ''}<button class="kick" data-p="${p.id}" title="Remove from the party">Remove</button></div>`).join('') + (watchers ? `<div class="lob">👀 ${watchers} watching</div>` : '') : 'Waiting for players… bots fill the empty slots.' + (watchers ? ` 👀 ${watchers} watching` : '');
     if (el.innerHTML !== html) el.innerHTML = html;
     const r = rem.filter(friendReady).length, sb = $('startBtn');
     const txt = rem.length ? `START (${r}/${rem.length} ready)` : 'START MATCH';

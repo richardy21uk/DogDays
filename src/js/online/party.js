@@ -10,7 +10,7 @@ addEventListener('pagehide', () => party.save()); setInterval(() => { party.save
 // ---------- host ----------
 function openParty(room, code) {      // everything that has to happen when this browser becomes the host, however it got there
   groom = room; roomCode = code; netRole = 'host'; netEvents = []; mySlot = -1; lastSent = {}; room.presence({ role: 'host' });
-  room.onPeers(ch => { syncRemotePlayers(ch.left); if (ch.joined.length) sendArena(); shareBoard(); }); $('linkBox').value = linkFor(code); show('lobby'); hide('hostBtn'); netMsg(''); party.save(); sendArena(); lobbyTick = 0;
+  room.onPeers(ch => { if (groom !== room) return; syncRemotePlayers(ch.left); if (ch.joined.length) sendArena(); shareBoard(); }); $('linkBox').value = linkFor(code); show('lobby'); hide('hostBtn'); netMsg(''); party.save(); sendArena(); lobbyTick = 0;
 }
 async function startHosting() {
   if (netRole !== 'local') return; const lib = await roomReady; if (!lib) { netMsg('Couldn’t load the online play library. Check your internet connection and reload.'); return; }
@@ -56,7 +56,7 @@ function gateOpen(dt) {
 let lastSent = {};
 function netTick(dt) {
   if (!groom || netRole !== 'host') { netEvents.length = 0; return; } snapTimer += dt; if (snapTimer < 3) return; snapTimer = Math.min(snapTimer - 3, 3);
-  const s = buildSnap(), events = s.e, delta = {}, now = {}; delete s.e; s.nm[hostSlot] = myName() || null; s.nx = fixedMap() ? [] : lineup.slice(0, 2);
+  const s = buildSnap(), events = s.e, delta = {}, now = {}; delete s.e; s.nm[hostSlot] = myName() || null; s.nx = fixedMap() ? [] : lineup.slice(0, 2); s.ho = hostLine();
   for (const k in s) { const js = now[k] = JSON.stringify(s[k]) ?? 'null'; if (lastSent[k] !== js) delta[k] = s[k] ?? null; } for (const k in lastSent) if (!(k in now)) delta[k] = null; lastSent = now; groom.sendSnap(s, delta, events);
 }
 
@@ -69,7 +69,7 @@ async function joinGame(code, quiet = false) {
     ensureAudio(); musicOn = true; const name = ($('nameBox').value.trim() || myName() || 'Pup').slice(0, 14); store('name', name); $('joinStatus').textContent = 'Connecting…'; const lib = await roomReady; if (!lib) { $('joinStatus').textContent = 'Couldn’t load the online play library. Check your internet connection and reload.'; return false; }
     // the party may have moved on to a new host since the link was sent, so look there too
     const base = partyBase(code), g0 = +((/m(\d+)$/.exec(code) || [])[1] || 0); let room = null, err = null;
-    await new Promise(done => { const gens = quiet ? [g0] : [g0, g0 + 1, g0 + 2]; let left = gens.length; gens.forEach(async (g, i) => { if (i) await sleep(1500 + i * 400); if (!room) try { const r = await lib.join(partyCode(base, g)); if (room) r.leave(); else { room = r; code = partyCode(base, g); done(); } } catch (e) { if (!err || err.code === 'gone') err = e; } if (!--left) done(); }); });
+    await new Promise(done => { const gens = quiet ? [g0] : [0, 1, 2, 3, 4, 5].map(k => g0 + k); let left = gens.length; gens.forEach(async (g, i) => { if (i) await sleep(1500 + i * 400); if (!room) try { const r = await lib.join(partyCode(base, g)); if (room) r.leave(); else { room = r; code = partyCode(base, g); done(); } } catch (e) { if (!err || err.code === 'gone') err = e; } if (!--left) done(); }); });
     if (!room) { $('joinStatus').textContent = JOIN_ERR[err && err.code] || `Couldn’t join (${(err && err.code) || 'error'}). Try again in a moment.`; return false; }
     enterParty(room, code, name); return true;
   } finally { joinGame.busy = false; }
@@ -77,8 +77,8 @@ async function joinGame(code, quiet = false) {
 function enterParty(room, code, name) {
   groom = room; roomCode = code; netRole = 'client'; mySlot = -1; myPeer = room.myId; arenaMsg = null; arenaId = -1; lastSnapAt = performance.now(); lostShown = false; hostGen = +((/m(\d+)$/.exec(code) || [])[1] || 0); baseCode = partyBase(code); hide('menu'); netMsg(''); clearTransient(); hideCenter(); hide('endScreen'); players.forEach(p => { p.removeModel(); p.alive = false; p.remotePeer = null; });
   let cur = null; room.on('snap', m => { if (!m || !m.s || typeof m.s !== 'object') return; if (m.k) cur = { ...m.s }; else if (!cur) return; else for (const k in m.s) if (m.s[k] === null) delete cur[k]; else cur[k] = m.s[k]; try { applySnap({ ...cur, e: m.e }); } catch (e) { console.warn('snap', e); } });
-  room.on('arena', d => { if (d && typeof d === 'object') arenaMsg = d; }); room.on('board', takeBoard); room.onLost(why => linkLost(room, why));
-  room.presence({ role: watchMode ? 'watch' : 'join', name, cid: partyId, t: Date.now(), cos: cosIdx(myCos), br: myBreed, co: myCoat, bc: myBark, rdy: false, inp: {}, pf: myCard() }); myReady = false; party.save();
+  room.on('arena', d => { if (d && typeof d === 'object') arenaMsg = d; }); room.on('board', takeBoard); room.on('swap', d => onSwap(room, d)); room.onLost(why => linkLost(room, why)); room.allow(partyPeers); if (!room.alive()) setTimeout(() => linkLost(room, 'drop'), 0);
+  room.presence({ role: watchMode ? 'watch' : 'join', name, cid: partyId, t: Date.now(), cos: cosIdx(myCos), br: myBreed, co: myCoat, bc: myBark, rdy: false, inp: {}, pf: myCard(), hv: 1, hq: mySide() }); probeAt = -1e9; myReady = false; party.save();
   show('joinPanel'); $('joinRow').style.display = 'none'; $('joinTitle').textContent = `In the party ${code}`; $('joinStatus').textContent = 'Connected! Waiting for the host…'; $('leaveBtn').textContent = 'Leave party';
 }
 function leaveGame() {
@@ -89,7 +89,7 @@ function leaveGame() {
 // ---------- when the line goes quiet ----------
 // First assume it's a blip and dial the same host again. Only when the matchmaking server says the host has really gone does the party move to somebody else.
 async function linkLost(room, why) {
-  if (groom !== room || netRole !== 'client') return; if (why === 'kick') { leaveGame(); netMsg('The host removed you from the party.'); return; }
+  if (groom !== room || netRole !== 'client') return; swap = null; dropSpare(); if (why === 'kick') { leaveGame(); netMsg('The host removed you from the party.'); return; }
   const t0 = performance.now(); let gone = why === 'left'; if (!gone) showCenter('📡', 'Connection dropped. Getting you back in…', 0);
   while (!gone && groom === room) {
     try { await room.redial(); if (groom === room) { hideCenter(); lastSnapAt = performance.now(); killFeed('🌐 You’re back in the party'); } return; }
@@ -100,11 +100,11 @@ async function linkLost(room, why) {
 // Everybody works down the same list, so the first friend who can host does, and the rest find them
 async function handOver(room) {
   const s = lastSnapM; if (!s) { leaveGame(); netMsg('The host closed the party.'); return; }
-  const cids = (Array.isArray(s.ci) ? s.ci : []).map(c => (typeof c === 'string' ? c.slice(0, 24) : null)), hs = s.hs | 0, line = cids.map((c, i) => ({ c, i })).filter(q => q.c && q.i !== hs), base = partyBase(baseCode || roomCode), gen0 = (s.hg | 0) + 1, lib = await roomReady;
+  const cids = (Array.isArray(s.ci) ? s.ci : []).map(c => (typeof c === 'string' ? c.slice(0, 24) : null)), hs = s.hs | 0, rank = i => { const k = Array.isArray(s.ho) ? s.ho.indexOf(i) : -1; return k < 0 ? 50 + i : k; }, line = cids.map((c, i) => ({ c, i })).filter(q => q.c && q.i !== hs).sort((a, b) => rank(a.i) - rank(b.i)), base = partyBase(baseCode || roomCode), gen0 = (s.hg | 0) + 1, lib = await roomReady;
   groom = null; netRole = 'local'; room.leave(); migrating = true; clientBullets.forEach(b => scene.remove(b.mesh)); clientBullets.clear(); hide('hostAway');
   try { for (let k = 0; k < Math.max(1, line.length); k++) {
     const gen = gen0 + k, code = partyCode(base, gen), next = line[k], nm = next && Array.isArray(s.nm) && s.nm[next.i] ? String(s.nm[next.i]).slice(0, 14) : 'a friend';
-    if (next && next.c === partyId) { showCenter('👑', 'The host left, so you’re hosting now. Friends are reconnecting…', 0); for (let i = 0; i < 4; i++) { try { const r = await lib.host(code); if (!migrating) { r.leave(); return; } takeOver(r, code, base, gen, s, cids, next.i); return; } catch (e) { await sleep(1200); } } }
+    if (next && next.c === partyId) { showCenter('👑', 'The host left, so you’re hosting now. Friends are reconnecting…', 0); for (let i = 0; i < 4; i++) { try { const r = await lib.host(code); if (!migrating) { r.leave(); return; } takeOver(r, code, base, gen, s, cids, next.i); return; } catch (e) { if (e && e.code === 'unavailable-id' && i > 0 && await joinGame(code, true)) { hideCenter(); return; } await sleep(1200); } } }
     else { showCenter('📡', `The host left. ${nm} is taking over…`, 0); for (const t0 = performance.now(); performance.now() - t0 < 16000;) { await sleep(1300); if (!migrating) return; if (await joinGame(code, true)) { hideCenter(); killFeed(`🌐 Back together. ${esc(nm)} is hosting now`); return; } } }
   } } finally { migrating = false; }
   leaveGame(); netMsg('The party has ended: nobody was able to take over hosting.');

@@ -11,4 +11,4 @@ The game itself is in good shape. These are the things a web page can't provide.
 7. **Age rating.** Cartoon blood is on by default, and the loading screen says so. An online game with chat also counts. Epic's portal includes IARC ratings; Steam has its own content survey.
 8. **Testing on real machines.** Frame rate on a range of PCs, a Steam Deck, and phones, plus online play between real homes.
 9. **Store page.** Capsule art, screenshots, a trailer, system requirements and a support address. `PRIVACY.md` is written for the web version and needs checking for a store.
-10. **Licences.** The barks are CC BY 3.0, which allows selling with credit, and the credits are in the game. Check Chatterbox's licence and the sample voice's rights before charging money.
+10. **Licences.** The barks are CC BY 3.0, which allows selling with credit, and the credits are in the game. Chatterbox is MIT, so the tool is fine to sell with. The sample voice (`hostC.wav`) has no record of where it came from: re-record the 293 lines in a voice you have written permission for, or your own, before charging money.

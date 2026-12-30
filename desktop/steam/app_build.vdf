@@ -1,0 +1,12 @@
+"AppBuild"
+{
+	// Replace 1000000 with your app ID and 1000001 with your depot ID, here and in depot_windows.vdf
+	"AppID" "1000000"
+	"Desc" "DogDays Windows build"
+	"ContentRoot" "..\dist\DogDays-win"
+	"BuildOutput" "..\dist\steam-logs"
+	"Depots"
+	{
+		"1000001" "depot_windows.vdf"
+	}
+}

@@ -18,10 +18,10 @@
   <div style="width:min(320px,70vw);height:10px;border-radius:99px;background:rgba(255,255,255,0.12);overflow:hidden"><div id="bootBar" style="height:100%;width:8%;border-radius:99px;background:linear-gradient(90deg,#4fd8ea,#ffe08a,#ff6472);transition:width .3s"></div></div>
   <div id="bootMsg" style="font-size:0.9rem;opacity:0.8">Fetching the dogs…</div>
   <div style="font-size:0.78rem;opacity:0.75;max-width:min(420px,84vw);text-align:center;line-height:1.45">Contains cartoon violence and blood, flashing lights and lightning. You can turn the blood and the flashing down in Settings, under Game.</div>
-  <button id="bootRetry" style="display:none;padding:8px 18px;border-radius:99px;border:none;background:#ffd56b;font-weight:800;color:#1b1740;cursor:pointer" onclick="location.reload()">Try again</button>
+  <button id="bootRetry" style="display:none;padding:8px 18px;border-radius:99px;border:none;background:#ffd56b;font-weight:800;color:#1b1740;cursor:pointer">Try again</button>
 </div>
 <script>
-(function(){ var t0=Date.now(), bar=document.getElementById('bootBar'), msg=document.getElementById('bootMsg'), steps=['Fetching the dogs…','Fetching the arenas…','Sniffing out the network…','Building the arena…','Brushing fur…'];
+(function(){ document.getElementById('bootRetry').addEventListener('click',function(){location.reload()}); var t0=Date.now(), bar=document.getElementById('bootBar'), msg=document.getElementById('bootMsg'), steps=['Fetching the dogs…','Fetching the arenas…','Sniffing out the network…','Building the arena…','Brushing fur…'];
   window.__bootStep=function(p,m){ if(bar) bar.style.width=Math.max(parseFloat(bar.style.width)||0,p)+'%'; if(m&&msg) msg.textContent=m; };
   window.__bootTick=setInterval(function(){ var s=(Date.now()-t0)/1000; window.__bootStep(Math.min(85, 8+s*9), steps[Math.min(steps.length-1, Math.floor(s/2.2))]);
     if(s>25){ msg.textContent='This is taking a while. A slow connection can take a minute the first time.'; document.getElementById('bootRetry').style.display='inline-block'; } },300);
@@ -183,7 +183,7 @@
     <div class="label">Pick your dog</div><div class="row breedRow" id="joinBreeds"></div>
     <div class="tag" id="joinStatus"></div>
     <div class="row"><button id="readyBtn" class="big hidden">✋ I'm ready!</button></div>
-    <div class="row" style="margin:8px 0"><button onclick="document.getElementById('wardrobeBtn').click()">👕 Wardrobe</button></div>
+    <div class="row" style="margin:8px 0"><button id="joinWardrobe">👕 Wardrobe</button></div>
     <div class="row" style="margin-top:12px"><button id="leaveBtn">Play offline instead</button></div>
   </div>
 </div>

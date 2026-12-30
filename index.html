@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: 'sha256-PIGiJTfe9gtMTs36dh0zz9ynLNodmTCl78HIA/jb31I='; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://*.metered.live https://0.peerjs.com wss://0.peerjs.com https://*.googleapis.com https://*.firebaseio.com https://*.firebasedatabase.app; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#120f1e">
 <title>DogDays</title>
-<link rel="modulepreload" href="./lib/three.js?v=7de41d61"><link rel="modulepreload" href="./game.js?v=c5f1ebd4">
+<link rel="modulepreload" href="./lib/three.js?v=7de41d61"><link rel="modulepreload" href="./game.js?v=57240d97">
 <meta name="description" content="DogDays: cartoon dogs, silly weapons, nine arenas. Play free in your browser, solo or online with friends.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="DogDays"><meta property="og:url" content="https://richardy21uk.github.io/DogDays/"><meta property="og:title" content="DogDays"><meta property="og:description" content="Cartoon dogs, silly weapons, nine arenas. Free in your browser."><meta property="og:image" content="https://richardy21uk.github.io/DogDays/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Four cartoon dogs in fancy dress holding megaphone blasters in a park"><meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./img/apple-touch-icon.png">
@@ -20,10 +21,10 @@
   <div style="width:min(320px,70vw);height:10px;border-radius:99px;background:rgba(255,255,255,0.12);overflow:hidden"><div id="bootBar" style="height:100%;width:8%;border-radius:99px;background:linear-gradient(90deg,#4fd8ea,#ffe08a,#ff6472);transition:width .3s"></div></div>
   <div id="bootMsg" style="font-size:0.9rem;opacity:0.8">Fetching the dogs…</div>
   <div style="font-size:0.78rem;opacity:0.75;max-width:min(420px,84vw);text-align:center;line-height:1.45">Contains cartoon violence and blood, flashing lights and lightning. You can turn the blood and the flashing down in Settings, under Game.</div>
-  <button id="bootRetry" style="display:none;padding:8px 18px;border-radius:99px;border:none;background:#ffd56b;font-weight:800;color:#1b1740;cursor:pointer" onclick="location.reload()">Try again</button>
+  <button id="bootRetry" style="display:none;padding:8px 18px;border-radius:99px;border:none;background:#ffd56b;font-weight:800;color:#1b1740;cursor:pointer">Try again</button>
 </div>
 <script>
-(function(){ var t0=Date.now(), bar=document.getElementById('bootBar'), msg=document.getElementById('bootMsg'), steps=['Fetching the dogs…','Fetching the arenas…','Sniffing out the network…','Building the arena…','Brushing fur…'];
+(function(){ document.getElementById('bootRetry').addEventListener('click',function(){location.reload()}); var t0=Date.now(), bar=document.getElementById('bootBar'), msg=document.getElementById('bootMsg'), steps=['Fetching the dogs…','Fetching the arenas…','Sniffing out the network…','Building the arena…','Brushing fur…'];
   window.__bootStep=function(p,m){ if(bar) bar.style.width=Math.max(parseFloat(bar.style.width)||0,p)+'%'; if(m&&msg) msg.textContent=m; };
   window.__bootTick=setInterval(function(){ var s=(Date.now()-t0)/1000; window.__bootStep(Math.min(85, 8+s*9), steps[Math.min(steps.length-1, Math.floor(s/2.2))]);
     if(s>25){ msg.textContent='This is taking a while. A slow connection can take a minute the first time.'; document.getElementById('bootRetry').style.display='inline-block'; } },300);
@@ -185,12 +186,12 @@
     <div class="label">Pick your dog</div><div class="row breedRow" id="joinBreeds"></div>
     <div class="tag" id="joinStatus"></div>
     <div class="row"><button id="readyBtn" class="big hidden">✋ I'm ready!</button></div>
-    <div class="row" style="margin:8px 0"><button onclick="document.getElementById('wardrobeBtn').click()">👕 Wardrobe</button></div>
+    <div class="row" style="margin:8px 0"><button id="joinWardrobe">👕 Wardrobe</button></div>
     <div class="row" style="margin-top:12px"><button id="leaveBtn">Play offline instead</button></div>
   </div>
 </div>
 
 <script defer src="./lib/peerjs/peerjs.min.js"></script>
-<script type="module" src="./game.js?v=c5f1ebd4"></script>
+<script type="module" src="./game.js?v=57240d97"></script>
 </body>
 </html>

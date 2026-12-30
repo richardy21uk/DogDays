@@ -1,0 +1,24 @@
+{
+  "name": "dogdays-desktop-build",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "win": "node build.mjs win",
+    "linux": "node build.mjs linux"
+  },
+  "electron": {
+    "version": "45.8.3",
+    "sha256": {
+      "win32-x64": "ecd177071a451c969516cc945187ea1c9dcd5c95804c852081e8d36a994c7600",
+      "linux-x64": "274b637d90afc70e027efac2423161769b4ccc953c3af248d0287af6e6fe5d4c"
+    }
+  },
+  "devDependencies": {
+    "@electron/asar": "^4.3.4",
+    "@electron/fuses": "^2.1.3",
+    "resedit": "^3.1.1"
+  },
+  "optionalDependencies": {
+    "steamworks.js": "^0.4.0"
+  }
+}

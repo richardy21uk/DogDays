@@ -46,5 +46,9 @@ const gameUrl = out('game.js', await small(pic(body), 'js')), swap = (s, a, b) =
 let page = pic(read('page.html')); page = swap(page, '/*STYLE*/', await small(css, 'css')); page = page.replace(/<script type="module">\s*\/\*GAME\*\/\s*<\/script>/, () => `<script type="module" src="${gameUrl}"></script>`);
 if (esbuild) { page = page.replace(/<script type="importmap">.*?<\/script>\n/, '').replace(/<link rel="modulepreload"[^>]*>\n/, ''); page = swap(page, '</title>', `</title>\n${libTag}<link rel="modulepreload" href="${gameUrl}">`); }
 const peer = './lib/peerjs/peerjs.min.js'; page = swap(page, `<script src="${peer}"></script>`, `<script defer src="${peer}"></script>`);
+// what the page may load, and from where: its own scripts (the ones written into the page are known by their fingerprints), and the online services
+const prints = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`).join(' ');
+const policy = `default-src 'self'; script-src 'self' blob: ${prints}; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://*.metered.live https://0.peerjs.com wss://0.peerjs.com https://*.googleapis.com https://*.firebaseio.com https://*.firebasedatabase.app; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'`;
+page = swap(page, '<meta charset="UTF-8">', `<meta charset="UTF-8">\n<meta http-equiv="Content-Security-Policy" content="${policy}">`);
 writeFileSync(join(root, 'index.html'), page); const size = f => { const b = readFileSync(join(root, f)); return `${f} ${kb(b.length)} (${kb(gzipSync(b).length)} sent)`; };
 console.log(`Built from ${order.length} files: ${['index.html', 'game.js', ...(esbuild ? ['lib/three.js'] : [])].map(size).join(', ')}`);

@@ -1,0 +1,4 @@
+{
+  "steamAppId": 0,
+  "note": "Put your Steam app ID here once Valve gives you one. 0 leaves Steam switched off, which is right for Epic, itch.io or a plain download."
+}

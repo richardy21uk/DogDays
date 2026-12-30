@@ -3,7 +3,7 @@
 // =====================================================================
 // Where friends open the game. Leave empty to use this page's own address.
 // If you run the game from a file on your computer, set this to the web address where you put a copy, e.g. 'https://you.github.io/DogDays/'.
-const JOIN_URL = '';
+const JOIN_URL = window.dogdaysDesktop ? 'https://richardy21uk.github.io/DogDays/' : '';      // friends of somebody on the desktop version can play from the web page
 const PEER_PREFIX = 'barkarena3d-';
 // Relay for friends whose network blocks direct connections (some home routers, most mobile data, school/work Wi-Fi).
 // Make a free account at metered.ca (Open Relay: 20 GB a month), then put your app name and API key here.

@@ -84,6 +84,7 @@ const howBtn = id => { const b = mkEl('button', '', 'How to play'); b.id = id; b
 $('againBtn').textContent = 'Play again'; $('menuBtn').textContent = 'Main menu';
 for (const [q, t] of [['#wardrobe h2', 'Wardrobe'], ['#board h2', 'Leaderboard'], ['#credits h2', 'Credits'], ['#editor h2', 'Arena editor']]) { const h = document.querySelector(q); if (h) h.textContent = t; }
 
+$('joinWardrobe').addEventListener('click', () => $('wardrobeBtn').click());
 // ---------- wardrobe: tiles in tabs, with how to earn each one written on it ----------
 { let tab = 'hat'; const names = { hat: 'Hats', glasses: 'Glasses', band: 'Neck', back: 'Back', win: 'Poses', step: 'Paws', ko: 'Knockouts' }, bar = mkEl('div', 'tabBar'); $('wardrobeRows').before(bar);
   for (const k in names) { const b = mkEl('button', '', names[k]); b.dataset.k = k; b.addEventListener('click', () => { tab = k; pick1(); }); bar.appendChild(b); }

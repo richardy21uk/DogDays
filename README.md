@@ -35,6 +35,13 @@ Press **V** in a match (or the View button on a controller) to switch, or pick o
 - **Playtest report:** see `PLAYTEST.md`.
 - **The code is now split into named files** in `src/`. `node build.mjs` puts them together into `index.html`. See `src/README.md`.
 
+## Ready for the stores (1.24)
+- **A Windows version:** the same game in its own window, with full screen, a Quit button and a save file. It plays online with the web version. How to make it: `desktop/README.md`.
+- **Steam:** trophies become Steam achievements and saves can follow you through Steam Cloud, once there's an app ID in `desktop/app/store.json`.
+- **Store page:** draft text, survey answers and requirements in `store/STORE-PAGE.md`. What's still to do is in `PUBLISHING.md`.
+- **First hint:** the first lesson for new players sat on top of the round details. It's now at the bottom of the screen, or lower down on phones.
+- **Locked down:** the page now only runs its own code and only contacts the services it needs.
+
 ## The best host (1.23)
 One player's browser runs each online match. Now the game helps pick whose. (`src/js/online/best-host.js`)
 - **In the lobby** everybody's browser times its connection to everybody else's and notes how smoothly the game's running. If a friend would clearly host better, the host is asked whether to let them. Phones, tablets and anybody with the game in a hidden tab are never suggested.

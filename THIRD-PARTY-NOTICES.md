@@ -44,3 +44,7 @@
   - thunder: “Thunder.wav” by chrscrwfrd18, https://freesound.org/people/chrscrwfrd18/sounds/156993/
   - thunder: “Lightening.wav” by chrscrwfrd18, https://freesound.org/people/chrscrwfrd18/sounds/156999/
   - yelp: “Freesound 742053” by T_saurus, https://freesound.org/people/T_saurus/sounds/742053/
+
+## Only in the Windows version
+- **Electron** 45.8.3, MIT licence, © Electron contributors and GitHub Inc. It includes Chromium and other open-source work: the full list is in `LICENSES.chromium.html` beside the game.
+- **steamworks.js** 0.4.0, MIT licence, © Gabriel Francisco Dos Santos. It includes Valve's Steamworks library, which is covered by Valve's own SDK agreement.

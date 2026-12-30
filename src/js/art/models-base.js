@@ -373,7 +373,7 @@ function buildNpcModel(type, seed = 0) {
     }
     mk(sphG(0.05, 8), stdM(0xff8fa8), 0, -0.04, 0.29, head, false);
     const tail = mk(capG(0.06, 0.6, 4, 8), fur, 0, 1.0, -0.65, inner); tail.rotation.x = -0.6; parts.tail = tail;
-    if (type === 'boss') { const c = mk(cylG(0.22, 0.24, 0.16, 10, true), GOLD(), 0, 0.35, 0, head); const patch = mk(cylG(0.08, 0.08, 0.02, 10), DARK(), 0.12, 0.05, 0.28, head, false); patch.rotation.x = Math.PI / 2; }
+    if (type === 'boss') { mk(cylG(0.22, 0.24, 0.16, 10, true), GOLD(), 0, 0.35, 0, head); const patch = mk(cylG(0.08, 0.08, 0.02, 10), DARK(), 0.12, 0.05, 0.28, head, false); patch.rotation.x = Math.PI / 2; }
     parts.head = head;
   }
   const s = NPC_TYPES[type].scale; g.scale.setScalar(s);
